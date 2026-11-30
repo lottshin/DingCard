@@ -1704,7 +1704,8 @@ test.describe('freeform text auto size', () => {
     await lineHeight.fill('0.7')
     await lineHeight.press('Enter')
     await page.getByTestId('text-vertical-align').getByRole('button', { name: '文字靠下' }).click()
-    await expect(page.getByTestId('freeform-textbox')).toHaveCSS('justify-content', 'safe flex-end')
+    // Chrome 158 reports the flex-end it was given as flow-end; both put the words at the bottom.
+    await expect(page.getByTestId('freeform-textbox')).toHaveCSS('justify-content', /^safe (flex|flow)-end$/)
 
     // 一行字放得进 150px：盒子不该长。
     expect(await element.evaluate((el) => el.offsetHeight)).toBe(150)
