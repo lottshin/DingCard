@@ -115,6 +115,17 @@ export function preferNearbyBreak(best: number, preferred: number[], window: num
   return best
 }
 
+/**
+ * The two parts of a cut block say they belong together, so a look can leave
+ * out the marks it draws around a whole block: no closing mark where the
+ * first part stops, no opening mark where the rest picks up. A part cut again
+ * keeps what it had, so a middle part carries both.
+ */
+function markContinuation(left: Element, right: Element): void {
+  left.setAttribute('data-continues', '')
+  right.setAttribute('data-continued', '')
+}
+
 function parseSingleRoot(html: string): Element | null {
   const template = document.createElement('template')
   template.innerHTML = html
@@ -199,6 +210,7 @@ export function splitOversizedTextBlock(
     if (!split) return null
     const [left, right] = split
     if (block.kind === 'code') trimTrailingLineBreak(left)
+    markContinuation(left, right)
     return [
       { ...block, html: left.outerHTML },
       { ...block, html: right.outerHTML },
@@ -263,7 +275,7 @@ export function splitOversizedTable(
   const rows = bodySection ? Array.from(bodySection.children) : rest
   if (rows.length < 2 || rows.some((element) => element.tagName !== 'TR')) return null
 
-  const htmlOf = (tableRows: Element[]): string => {
+  const tableOf = (tableRows: Element[]): Element => {
     const table = root.cloneNode(false) as Element
     if (headSection) table.appendChild(headSection.cloneNode(true))
     if (bodySection) {
@@ -273,7 +285,7 @@ export function splitOversizedTable(
     } else {
       for (const row of tableRows) table.appendChild(row.cloneNode(true))
     }
-    return table.outerHTML
+    return table
   }
 
   let low = 1
@@ -281,7 +293,7 @@ export function splitOversizedTable(
   let best = -1
   while (low <= high) {
     const mid = (low + high) >> 1
-    if (fits({ ...block, html: htmlOf(rows.slice(0, mid)) })) {
+    if (fits({ ...block, html: tableOf(rows.slice(0, mid)).outerHTML })) {
       best = mid
       low = mid + 1
     } else {
@@ -290,8 +302,11 @@ export function splitOversizedTable(
   }
   if (best < 1) return null
 
+  const left = tableOf(rows.slice(0, best))
+  const right = tableOf(rows.slice(best))
+  markContinuation(left, right)
   return [
-    { ...block, html: htmlOf(rows.slice(0, best)) },
-    { ...block, html: htmlOf(rows.slice(best)) },
+    { ...block, html: left.outerHTML },
+    { ...block, html: right.outerHTML },
   ]
 }

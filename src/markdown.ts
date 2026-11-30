@@ -191,9 +191,10 @@ function tokenKind(tokenType: string): MarkdownBlockKind {
 const SENTENCE_END = '。！？!?；;'
 
 /**
- * The stretches of a line that must not be cut: code spans and the
- * destinations of links and pictures. A picture's address can hold a ";" or
- * an "!" of its own, and cutting there would tear the picture apart.
+ * The stretches of a line that must not be cut: code spans, and links and
+ * pictures whole — their words as well as their addresses. A picture's
+ * description or address can hold a "！" or a ";" of its own, and cutting
+ * there would tear the picture apart.
  */
 function protectedRanges(line: string): Array<[number, number]> {
   const ranges: Array<[number, number]> = []
@@ -207,22 +208,40 @@ function protectedRanges(line: string): Array<[number, number]> {
       index = end + 1
       continue
     }
-    if (character === ']' && line[index + 1] === '(') {
-      // The destination ends at the ")" that closes it, nested ones count.
-      let depth = 1
-      let cursor = index + 2
-      while (cursor < line.length && depth > 0) {
-        if (line[cursor] === '(') depth += 1
-        else if (line[cursor] === ')') depth -= 1
-        cursor += 1
+    if (character === '[') {
+      const end = linkEnd(line, index)
+      if (end !== -1) {
+        // A picture's "!" belongs to it.
+        ranges.push([index > 0 && line[index - 1] === '!' ? index - 1 : index, end])
+        index = end
+        continue
       }
-      ranges.push([index, cursor])
-      index = cursor
-      continue
     }
     index += 1
   }
   return ranges
+}
+
+/**
+ * Where the `[words](address)` that opens at `open` ends, nested brackets and
+ * parentheses counted; -1 when the bracket opens no link.
+ */
+function linkEnd(line: string, open: number): number {
+  let depth = 0
+  let cursor = open
+  for (; cursor < line.length; cursor += 1) {
+    if (line[cursor] === '[') depth += 1
+    else if (line[cursor] === ']' && --depth === 0) break
+  }
+  if (depth !== 0 || line[cursor + 1] !== '(') return -1
+  depth = 1
+  cursor += 2
+  while (cursor < line.length && depth > 0) {
+    if (line[cursor] === '(') depth += 1
+    else if (line[cursor] === ')') depth -= 1
+    cursor += 1
+  }
+  return depth === 0 ? cursor : -1
 }
 
 function splitLongLine(line: string): string[] {
@@ -234,7 +253,8 @@ function splitLongLine(line: string): string[] {
   // opens with "!" is a picture, and dropping that mark would turn the
   // picture into a plain link. A "!" that opens a picture ("![alt](…)") is
   // part of the picture's syntax, not the end of a sentence, and a mark
-  // inside a code span or a link's address is part of that syntax too.
+  // inside a code span or a link (its words or its address) is part of that
+  // syntax too.
   const protectedSpans = protectedRanges(text)
   const isProtected = (index: number) =>
     protectedSpans.some(([start, end]) => index >= start && index < end)

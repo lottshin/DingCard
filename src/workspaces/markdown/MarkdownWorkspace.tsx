@@ -240,25 +240,42 @@ export function MarkdownWorkspace({
   useEffect(() => {
     let cancelled = false
     const frame = requestAnimationFrame(() => {
-      // paginate() throws — deliberately, never silently — when a block is
-      // taller than a page and can be neither split nor shrunk: say so and
-      // keep the pages that were already laid out. The pictures are awaited
-      // first, so a page is measured around the space they really take.
-      void paginateWhenImagesSettled(blocks, config, profile.headerFirstPageOnly).then(
-        (next) => {
-          if (!cancelled) setPages(next)
-        },
-        (error: unknown) => {
-          if (cancelled) return
-          showOperationError(t('这一页排不下'), error, t('有一个内容块超过一页高度且无法安全拆分，请缩短内容、缩小图片或拆分表格'))
-        },
-      )
+      // The pictures are awaited first, so a page is measured around the
+      // space they really take.
+      void paginateWhenImagesSettled(blocks, config, profile.headerFirstPageOnly).then((next) => {
+        if (!cancelled) setPages(next)
+      })
     })
     return () => {
       cancelled = true
       cancelAnimationFrame(frame)
     }
-  }, [blocks, config, profile.headerFirstPageOnly, showOperationError])
+  }, [blocks, config, profile.headerFirstPageOnly])
+
+  // A block taller than any page (it could be neither cut nor shrunk) keeps a
+  // page of its own, which clips it. Say so once for each such block — not
+  // on every keystroke, so a dismissed notice stays dismissed — mark its page
+  // in the pager, and take the notice down once the block fits again.
+  const clippedPage = pages.findIndex((page) => page.overflow)
+  const clippedKey = pages
+    .flatMap((page) => (page.overflow ? [`${page.overflow.kind}:${page.overflow.excerpt}`] : []))
+    .join('\n')
+  const clippedNotice = useRef<WorkspaceNotice | null>(null)
+  useEffect(() => {
+    if (!clippedKey) {
+      const shown = clippedNotice.current
+      clippedNotice.current = null
+      if (shown) setOperationNotice((notice) => (notice === shown ? null : notice))
+      return
+    }
+    const notice: WorkspaceNotice = {
+      title: t('第 {n} 页排不下', { n: clippedPage + 1 }),
+      detail: t('有一块内容比一页还高，拆不开也缩不小：缩短它、缩小图片或拆开表格'),
+      tone: 'error',
+    }
+    clippedNotice.current = notice
+    setOperationNotice(notice)
+  }, [clippedKey])
 
   const editorViewRef = useRef<EditorView | null>(null)
 
@@ -654,11 +671,14 @@ export function MarkdownWorkspace({
     const startW = wrap.getBoundingClientRect().width / previewScale
     // Clamp to the content column so it can't exceed the card width.
     const maxW = config.width - config.padding * 2
+    // A look centres its pictures, so one grows on both sides at once: twice
+    // the pointer's travel keeps the handle under the pointer.
+    const travel = wrap.closest('.card-content[data-look]') ? 2 : 1
     wrap.classList.add('resizing')
 
     let finalW = startW
     const onMove = (ev: PointerEvent) => {
-      finalW = Math.max(60, Math.min(maxW, startW + (ev.clientX - startX) / previewScale))
+      finalW = Math.max(60, Math.min(maxW, startW + (travel * (ev.clientX - startX)) / previewScale))
       wrap.style.width = `${Math.round(finalW)}px`
     }
     const onUp = () => {
@@ -1221,13 +1241,13 @@ export function MarkdownWorkspace({
                 <ChevronLeftIcon />
               </button>
               <div className="pager" role="group" aria-label={t('页码')}>
-                {pages.map((_, i) => (
+                {pages.map((page, i) => (
                   <button
                     key={i}
                     type="button"
-                    className={i === active ? 'page-dot active' : 'page-dot'}
+                    className={['page-dot', i === active ? 'active' : '', page.overflow ? 'clipped' : ''].filter(Boolean).join(' ')}
                     aria-current={i === active ? 'page' : undefined}
-                    title={t('第 {n} 页', { n: i + 1 })}
+                    title={page.overflow ? t('第 {n} 页排不下', { n: i + 1 }) : t('第 {n} 页', { n: i + 1 })}
                     onClick={() => setActive(i)}
                   >
                     {i + 1}

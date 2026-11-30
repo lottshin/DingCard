@@ -41,7 +41,7 @@
 //       editable freeform document (htmlImportRun.ts), written as
 //       { ok: true; imported: { document, notes } }.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { toCanvas, toPng } from 'html-to-image'
@@ -54,7 +54,7 @@ import { slideBackgroundToCss } from '../freeform/paint'
 import type { FreeformDocument } from '../freeform/types'
 import { isMarkdownDocument, type MarkdownCardDocument } from '../drafts'
 import { parseBlocks } from '../markdown'
-import { paginateWhenImagesSettled, type Page } from '../paginate'
+import { overflowMessage, paginateWhenImagesSettled, type Page } from '../paginate'
 import { Card } from '../Card'
 import { buildFontEmbedPlanCSS } from '../fontEmbed'
 import { markdownFontPlan, markdownRunningTitle } from '../markdownLooks'
@@ -647,7 +647,13 @@ function MarkdownRenderApp({ markdown }: { markdown: MarkdownCardDocument }) {
 
   const platform = PLATFORMS.find((candidate) => candidate.id === markdown.platformId) ?? PLATFORMS[0]
   const theme = resolveTheme(markdown.themeId)
-  const config = buildConfig(platform, theme, markdown.fontFamily)
+  // One config for the page's life: the pagination effect below depends on
+  // it, and a new object on every render would lay the article out again
+  // after every render — while the export is walking the pages.
+  const config = useMemo(
+    () => buildConfig(platform, theme, markdown.fontFamily),
+    [platform, theme, markdown.fontFamily],
+  )
   // Same CSS variable set the workspace mounts around the Card, so the Card
   // renders with identical dimensions, colors, typography, and radius.
   const cssVars = cardVars(config, markdown.radius) as CSSProperties
@@ -662,25 +668,21 @@ function MarkdownRenderApp({ markdown }: { markdown: MarkdownCardDocument }) {
         store.images.register(ref, url)
       }
     }
-    // paginate() throws — deliberately, never silently — when a block is
-    // taller than a page and can be neither split nor shrunk. Report it as
-    // the render result instead of leaving the client waiting on pages that
-    // will never come. The pictures are awaited first, so the pages are
-    // measured around the space they really take.
+    // The pictures are awaited first, so the pages are measured around the
+    // space they really take. A block taller than any page (it could be
+    // neither cut nor shrunk) would be clipped on its card: the client gets
+    // an error naming it instead of pages that quietly lose it.
     let cancelled = false
     const blocks = parseBlocks(markdown.source)
-    void paginateWhenImagesSettled(blocks, config, markdown.profile.headerFirstPageOnly).then(
-      (next) => {
-        if (!cancelled) setPages(next)
-      },
-      (error: unknown) => {
-        if (cancelled) return
-        writeResult({
-          ok: false,
-          error: error instanceof Error && error.message.trim() ? error.message : '分页失败',
-        })
-      },
-    )
+    void paginateWhenImagesSettled(blocks, config, markdown.profile.headerFirstPageOnly).then((next) => {
+      if (cancelled) return
+      const clipped = next.findIndex((candidate) => candidate.overflow)
+      if (clipped >= 0) {
+        writeResult({ ok: false, error: overflowMessage(clipped + 1, next[clipped].overflow!) })
+        return
+      }
+      setPages(next)
+    })
     return () => {
       cancelled = true
     }

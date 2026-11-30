@@ -1,14 +1,23 @@
-import type { Block } from './markdown'
+import type { Block, MarkdownBlockKind } from './markdown'
 import {
   resolveMarkdownPageRole,
   type MarkdownPageRole,
 } from './templates/markdownPresentation'
 import type { CardConfig } from './theme'
-import { splitOversizedTable, splitOversizedTextBlock } from './splitOversizedBlock'
+import { splitOversizedTable, splitOversizedTextBlock, type BlockPair } from './splitOversizedBlock'
+
+/** A block no page can hold: it could be neither cut nor shrunk, so its card clips it. */
+export interface PageOverflow {
+  kind: MarkdownBlockKind
+  /** The block's opening words, to say which one it is. */
+  excerpt: string
+}
 
 export interface Page {
   blocks: Block[]
   role: MarkdownPageRole
+  /** Set when the page holds a block taller than any page. */
+  overflow?: PageOverflow
 }
 
 // A small visual breathing room at the bottom. Measurements can be off by a few
@@ -26,8 +35,8 @@ const MIN_SCALED_IMAGE_WIDTH = 48
 /** How long a picture may take to arrive before the pages are laid out anyway. */
 const IMAGE_WAIT_MS = 600
 
-/** Words for the block kinds, for the error that names what would not fit. */
-const KIND_LABELS: Record<string, string> = {
+/** Words for the block kinds, for the message that names what would not fit. */
+const KIND_LABELS: Record<MarkdownBlockKind, string> = {
   paragraph: '段落',
   heading: '标题',
   blockquote: '引用',
@@ -35,6 +44,20 @@ const KIND_LABELS: Record<string, string> = {
   code: '代码块',
   image: '图片',
   other: '内容块',
+}
+
+function overflowOf(block: Block): PageOverflow {
+  return { kind: block.kind, excerpt: block.raw.slice(0, 30).replace(/\s+/g, ' ').trim() }
+}
+
+/** What the render page tells its client about a page that cannot hold its block. */
+export function overflowMessage(pageNumber: number, overflow: PageOverflow): string {
+  const label = KIND_LABELS[overflow.kind] ?? '内容块'
+  return (
+    `第 ${pageNumber} 页有一个${label}超过了一页的高度，拆不开也缩不小` +
+    (overflow.excerpt ? `（开头：${overflow.excerpt}…）` : '') +
+    '。请缩短内容、缩小图片或拆分表格后重试。'
+  )
 }
 
 /** Every picture a document asks for, and how long each one took to arrive. */
@@ -50,12 +73,12 @@ function whenImageArrives(src: string): Promise<void> {
     image.addEventListener('error', () => resolve(), { once: true })
     image.src = src
   })
-  // Keep the map from growing without end over a long session.
+  // Keep the map from growing without end over a long session: drop the
+  // oldest entries (a Map iterates in insertion order).
   if (imageArrivals.size > 200) {
-    for (const [key, value] of imageArrivals) {
+    for (const key of imageArrivals.keys()) {
       if (imageArrivals.size <= 100) break
       imageArrivals.delete(key)
-      void value
     }
   }
   imageArrivals.set(src, arrival)
@@ -79,7 +102,6 @@ function collectImageSources(blocks: Block[]): string[] {
 
 const delay = (ms: number) => new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms))
 
-
 /**
  * Measure the candidate page as a whole inside a hidden probe element that
  * mirrors the real card's width and typography. Measuring whole pages (instead
@@ -87,12 +109,12 @@ const delay = (ms: number) => new Promise<undefined>((resolve) => setTimeout(() 
  * blocks, and last-child margin behavior in sync with the exported card.
  *
  * A `---` block is a manual page break: it forces a flush without emitting
- * content. A block taller than the content area is never clipped onto a page
- * of its own: text blocks are cut at a measured boundary and flow across
- * pages, tables are cut between rows with their header repeated, pictures are
- * shrunk proportionally, and a block that can be neither cut nor shrunk throws
- * so the caller can say so — nothing disappears silently under the card's
- * `overflow: hidden`.
+ * content. A block taller than the content area is never clipped quietly:
+ * text blocks are cut at a measured boundary and flow across pages, starting
+ * in the room the page before them has left; tables are cut between rows
+ * with their header repeated; pictures are shrunk proportionally. A block
+ * that can be neither cut nor shrunk keeps a page of its own, and that page
+ * carries `overflow` so the caller can say so.
  */
 export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnly = false): Page[] {
   const probe = document.createElement('div')
@@ -150,21 +172,19 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
       }
     }
 
-    // Close a page, verifying one last time that it really fits — a page is
-    // never emitted on the strength of a measurement made of other blocks.
-    const closePage = (pageBlocks: Block[]) => {
+    // Close a page, measuring it once more as the page it is: one that still
+    // runs over says so instead of clipping quietly.
+    const closePage = (pageBlocks: Block[], overflow?: PageOverflow) => {
       const closing = measure(pageBlocks)
-      if (closing.height > pageLimit()) {
-        throw new Error('分页校验失败：收尾测量时这一页仍高于页面的可用高度，内容没有放进卡片。')
-      }
-      pages.push({ blocks: pageBlocks, role: closing.role })
+      const over = overflow ?? (closing.height > pageLimit() ? overflowOf(pageBlocks[pageBlocks.length - 1]) : undefined)
+      pages.push(over ? { blocks: pageBlocks, role: closing.role, overflow: over } : { blocks: pageBlocks, role: closing.role })
     }
 
-    const flush = () => {
+    const flush = (overflow?: PageOverflow) => {
       if (!current.length) return
       const pageBlocks = current
       current = []
-      closePage(pageBlocks)
+      closePage(pageBlocks, overflow)
     }
 
     /**
@@ -212,7 +232,25 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
       return height <= pageLimit() ? { ...block, html } : null
     }
 
+    /** Cut a text block or a table so that its first part passes `fits`. */
+    const cut = (block: Block, fits: (part: Block) => boolean): BlockPair | null =>
+      splitOversizedTextBlock(block, fits) ?? splitOversizedTable(block, fits)
+
+    // Two lines of body text: a cut block never starts with less than this at
+    // the foot of a page.
+    const shortestHead = config.fontSize * config.lineHeight * 2
+
     const work = [...blocks]
+
+    /** Close the page with a cut block's first part on it; the rest is laid out next. */
+    const placeHead = (index: number, block: Block, [head, tail]: BlockPair) => {
+      // The tail now holds the article's ending, so the closing page style
+      // follows it.
+      if (lastContentBlock === block) lastContentBlock = tail
+      current = [...current, head]
+      flush()
+      work.splice(index, 1, tail) // The rest retries, cut again if it still runs over.
+    }
 
     for (let i = 0; i < work.length;) {
       const block = work[i]
@@ -225,40 +263,47 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
 
       // Fits on the current page: in it goes, measured as the page it joins.
       const candidate = [...current, block]
-      const measured = measure(candidate)
-      if (measured.height <= pageLimit()) {
+      if (measure(candidate).height <= pageLimit()) {
         current = candidate
         i += 1
         continue
       }
 
-      // The current page already has content: close it and let the block try
-      // again as the first block of a fresh page.
       if (current.length > 0) {
+        // A block taller than any page is going to be cut anyway: start it in
+        // the room this page has left, when at least two lines fit there.
+        const oversized = measure([block]).height > pageLimit()
+        if (oversized) {
+          const pair = cut(block, (part) => measure([...current, part]).height <= pageLimit())
+          if (pair && measure([pair[0]]).height >= shortestHead) {
+            placeHead(i, block, pair)
+            continue
+          }
+        }
+
         // A page doesn't end on a heading: headings at its foot move over with
-        // the block they introduce, when the two fit on the next page.
+        // the block they introduce.
         let carried: Block[] = []
         let kept = current
         while (kept.length > 1 && kept[kept.length - 1].kind === 'heading') {
           carried = [kept[kept.length - 1], ...carried]
           kept = kept.slice(0, -1)
         }
-        if (carried.length > 0) {
-          const keptPage = measure(kept)
-          if (keptPage.height <= pageLimit()) {
-            closePage(kept)
-            // Measured after the close: the opening is laid out as the first
-            // page content of the NEXT page (its own header rules apply).
-            const opening = measure([...carried, block])
-            if (opening.height <= pageLimit()) {
-              current = [...carried, block]
-              i += 1
-              continue
-            }
-            pages.pop() // The headings stay on this page instead.
+        if (carried.length > 0 && measure(kept).height <= pageLimit()) {
+          closePage(kept)
+          if (oversized) {
+            // The block is cut on the next page, under its headings.
+            current = carried
+            continue
           }
-          // The headings cannot open the next page either: they stay on this
-          // one, and the block moves on alone.
+          // Measured after the close: the opening is laid out as the first
+          // page content of the NEXT page (its own header rules apply).
+          if (measure([...carried, block]).height <= pageLimit()) {
+            current = [...carried, block]
+            i += 1
+            continue
+          }
+          pages.pop() // The headings stay on this page instead.
         }
         flush()
         continue // The same block retries on the now-empty page.
@@ -271,26 +316,17 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
         continue
       }
 
-      const pair =
-        splitOversizedTextBlock(block, (part) => measure([part]).height <= pageLimit()) ??
-        splitOversizedTable(block, (part) => measure([part]).height <= pageLimit())
-      if (!pair) {
-        const label = KIND_LABELS[block.kind] ?? '内容块'
-        const excerpt = block.raw.slice(0, 30).replace(/\s+/g, ' ').trim()
-        throw new Error(
-          `有一个${label}超过了一页的高度，且无法安全拆分或缩小` +
-            (excerpt ? `（开头：${excerpt}…）` : '') +
-            '。请缩短内容、缩小图片或拆分表格后重试。',
-        )
+      const pair = cut(block, (part) => measure([part]).height <= pageLimit())
+      if (pair) {
+        placeHead(i, block, pair)
+        continue
       }
 
-      const [head, tail] = pair
-      // The tail now holds the article's ending, so the closing page style
-      // follows it.
-      if (lastContentBlock === block) lastContentBlock = tail
-      current = [head]
-      flush()
-      work.splice(i, 1, tail) // The rest retries, split again if it still overflows.
+      // Nothing makes it fit: it keeps a page of its own, which clips it, and
+      // the page says so.
+      current = [block]
+      flush(overflowOf(block))
+      i += 1
     }
 
     flush()
@@ -308,7 +344,7 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
  * measures as nothing: the pages would be laid out around a picture that is
  * not there yet, and the card would clip it when it does arrive. This waits
  * for the pictures (briefly — a document whose picture never arrives must
- * still lay out) and measures again, so a picture is placed on the space it
+ * still lay out) before measuring, so a picture is placed on the space it
  * really takes.
  */
 export async function paginateWhenImagesSettled(
@@ -317,35 +353,14 @@ export async function paginateWhenImagesSettled(
   headerFirstPageOnly = false,
 ): Promise<Page[]> {
   const sources = collectImageSources(blocks)
-  let pages: Page[] = []
-  let failure: unknown = null
-  try {
-    pages = paginate(blocks, config, headerFirstPageOnly)
-  } catch (error) {
-    failure = error
-  }
-  if (!sources.length) {
-    if (failure) throw failure
-    return pages
-  }
-
-  // Two rounds: the pictures that arrive first get measured, and a picture
-  // that is still on its way gets one more chance before the pages are laid
-  // out as they are.
-  for (let round = 0; round < 2; round += 1) {
+  // Two waits at most: a picture that is still on its way after the first
+  // gets one more chance before the pages are laid out as they are.
+  for (let round = 0; sources.length > 0 && round < 2; round += 1) {
     const arrived = await Promise.race([
       Promise.all(sources.map(whenImageArrives)),
       delay(IMAGE_WAIT_MS),
     ])
-    try {
-      pages = paginate(blocks, config, headerFirstPageOnly)
-      failure = null
-    } catch (error) {
-      failure = error
-    }
     if (arrived !== undefined) break
   }
-
-  if (failure) throw failure
-  return pages
+  return paginate(blocks, config, headerFirstPageOnly)
 }

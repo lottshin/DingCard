@@ -30,6 +30,22 @@ describe('parseBlocks', () => {
     expect(joined).toContain('内容'.repeat(60))
   })
 
+  it('keeps a long picture line whole when its description ends a sentence', () => {
+    const url = `data:image/png;base64,${'A'.repeat(200)}`
+    const blocks = parseBlocks(`![海边的早晨！很好看](${url})`)
+
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0].html).toContain('<img')
+    expect(blocks[0].html).toContain(url)
+  })
+
+  it('does not cut a line inside the words of a link', () => {
+    const url = 'https://example.com/a'
+    const blocks = parseBlocks(`${'字'.repeat(60)}，看这个[好文章！推荐](${url})，后面还有${'内容'.repeat(30)}。`)
+
+    expect(blocks.some((block) => block.html.includes(`href="${url}"`) && plainText(block.html).includes('好文章！推荐'))).toBe(true)
+  })
+
   it('splits a long line at its punctuation and keeps every character', () => {
     const first = '第一句'.repeat(30)
     const second = '第二句'.repeat(30)

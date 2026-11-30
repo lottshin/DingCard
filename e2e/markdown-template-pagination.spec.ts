@@ -582,21 +582,136 @@ test('a picture taller than a page is scaled down to fit instead of clipped', as
   }
 })
 
-test('content that can be neither split nor scaled reports an explicit error', async ({ page }) => {
+test('content that can be neither split nor scaled marks its page and says so once', async ({ page }) => {
   await chooseTheme(page, '简约白')
   // A raw SVG 900px tall inside one HTML block: no text to cut, no table rows,
-  // no picture wrapper to shrink — the paginator must say so instead of
-  // clipping it behind the card's overflow.
-  await setDoc(page, [
+  // no picture wrapper to shrink. It keeps a page of its own, which the pager
+  // marks and a notice names; the rest of the article still lays out.
+  const svg = [
     '<svg width="300" height="900" xmlns="http://www.w3.org/2000/svg">',
     '<rect width="300" height="900" fill="#4080c0" />',
     '</svg>',
     '',
-    '后面的正文。',
-  ].join('\n'))
+  ]
+  await setDoc(page, [...svg, '后面的正文。'].join('\n'))
 
   const notice = page.locator('.operation-notice--error')
   await expect(notice).toBeVisible()
-  await expect(notice).toContainText('这一页排不下')
-  await expect(notice).toContainText('超过了一页的高度')
+  await expect(notice).toContainText('第 1 页排不下')
+  await expect(page.locator('.page-dot')).toHaveCount(2)
+  await expect(page.locator('.page-dot').nth(0)).toHaveClass(/\bclipped\b/)
+  await expect(page.locator('.page-dot').nth(1)).not.toHaveClass(/\bclipped\b/)
+
+  // Dismissed, it stays dismissed while typing elsewhere.
+  await notice.getByRole('button', { name: '关闭提示' }).click()
+  await expect(notice).toHaveCount(0)
+  await setDoc(page, [...svg, '后面的正文，又写了几个字。'].join('\n'))
+  await page.locator('.page-dot').nth(1).click()
+  await expect(page.locator('.stage .card-content')).toContainText('又写了几个字')
+  await expect(notice).toHaveCount(0)
+
+  // Once nothing runs over, the mark goes.
+  await setDoc(page, '后面的正文。')
+  await expect(page.locator('.page-dot')).toHaveCount(1)
+  await expect(page.locator('.page-dot.clipped')).toHaveCount(0)
+})
+
+test('a block taller than a page starts in the room the page before it has left', async ({ page }) => {
+  await chooseTheme(page, '简约白')
+  const opening = '开头一段正文，后面紧跟着一段很长的引用。'
+  const lines = Array.from({ length: 30 }, (_, index) => `撑高度的引用文字第${String(index).padStart(2, '0')}句。`)
+  await setDoc(page, [opening, '', `> ${lines.join('\n> ')}`].join('\n'))
+
+  await expect.poll(() => page.locator('.page-dot').count()).toBeGreaterThanOrEqual(2)
+  await expectPagesInside(page, 2)
+
+  // The first page holds the opening paragraph and the start of the quote.
+  await page.locator('.page-dot').nth(0).click()
+  await expect(page.locator('.stage .card-content')).toContainText(opening)
+  await expect(page.locator('.stage .card-content blockquote')).toContainText('第00句')
+
+  // Every sentence is still there, exactly once, in order.
+  const joined = normalizeText((await collectCardText(page)).join(''))
+  expect(joined).toBe(normalizeText(opening + lines.join('')))
+})
+
+test('a quote cut across cards opens once', async ({ page }) => {
+  await chooseTheme(page, '专栏')
+  const lines = Array.from({ length: 30 }, (_, index) => `撑高度的引用文字第${String(index).padStart(2, '0')}句。`)
+  await setDoc(page, `> ${lines.join('\n> ')}`)
+  await expect.poll(() => page.locator('.page-dot').count()).toBeGreaterThanOrEqual(2)
+
+  // The look's big opening mark stands on the quote's first part only.
+  const marks: string[] = []
+  const count = await page.locator('.page-dot').count()
+  for (let index = 0; index < count; index += 1) {
+    await page.locator('.page-dot').nth(index).click()
+    const quote = page.locator('.stage .card-content blockquote')
+    if ((await quote.count()) === 0) continue
+    marks.push(await quote.evaluate((element) => getComputedStyle(element, '::before').content))
+  }
+  expect(marks.length).toBeGreaterThanOrEqual(2)
+  expect(marks[0]).toBe('"“"')
+  expect(marks.slice(1)).toEqual(marks.slice(1).map(() => 'none'))
+})
+
+test('a tall picture in a look shows whole, narrowed to the height cap and centred', async ({ page }) => {
+  await chooseTheme(page, '专栏')
+  // 400×1200: at the column's width it would stand 900px tall.
+  const tall = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 400
+    canvas.height = 1200
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#c0402a'
+    context.fillRect(0, 0, 400, 1200)
+    return canvas.toDataURL('image/png')
+  })
+
+  /** The picture's box on the page that holds it, and that page's role. */
+  const measurePicture = async () => {
+    const count = await page.locator('.page-dot').count()
+    for (let index = 0; index < count; index += 1) {
+      await page.locator('.page-dot').nth(index).click()
+      const picture = page.locator('.stage .card-content .img-wrap img')
+      if ((await picture.count()) === 0) continue
+      await expect.poll(() => picture.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+      return picture.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        // The content box the picture is centred in: the card's content minus its side padding.
+        const content = element.closest('.card-content') as HTMLElement
+        const area = content.getBoundingClientRect()
+        const scale = area.width / content.offsetWidth
+        const padding = getComputedStyle(content)
+        const image = element as HTMLImageElement
+        return {
+          role: element.closest('.card')!.getAttribute('data-page-role'),
+          width: image.offsetWidth,
+          height: image.offsetHeight,
+          ratio: box.width / box.height,
+          naturalRatio: image.naturalWidth / image.naturalHeight,
+          fit: getComputedStyle(image).objectFit,
+          leftGap: box.left - (area.left + parseFloat(padding.paddingLeft) * scale),
+          rightGap: area.right - parseFloat(padding.paddingRight) * scale - box.right,
+        }
+      })
+    }
+    throw new Error('no page holds the picture')
+  }
+
+  await setDoc(page, ['# 标题', '', '第一段正文。', '', `![很高的图](${tall})`, '', '第二段正文。'].join('\n'))
+  const capped = await measurePicture()
+  expect(capped.fit).not.toBe('cover')
+  expect(capped.height).toBeLessThanOrEqual(capped.role === 'cover' ? 176 : 240)
+  expect(capped.height).toBeGreaterThan(120)
+  // Whole: the box keeps the picture's own proportions, so nothing is cut off.
+  expect(Math.abs(capped.ratio - capped.naturalRatio)).toBeLessThan(0.02)
+  expect(Math.abs(capped.leftGap - capped.rightGap)).toBeLessThan(2)
+
+  // A width set by dragging is kept, past the cap, while it still fits a page.
+  await setDoc(page, ['# 标题', '', '第一段正文。', '', `![很高的图|100](${tall})`, '', '第二段正文。'].join('\n'))
+  await expect.poll(async () => (await measurePicture()).width).toBe(100)
+  const sized = await measurePicture()
+  expect(sized.height).toBe(300)
+  expect(Math.abs(sized.leftGap - sized.rightGap)).toBeLessThan(2)
 })

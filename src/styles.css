@@ -4599,6 +4599,18 @@ html.theme-anim * {
   box-shadow: var(--shadow-sm);
 }
 
+/* A page that clips a block taller than any page. */
+.page-dot.clipped {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.page-dot.clipped.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-accent);
+}
+
 .pager-hint {
   flex: 0 0 auto;
   text-align: center;

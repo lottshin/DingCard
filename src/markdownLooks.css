@@ -270,9 +270,29 @@
   opacity: 1;
 }
 
-/* A picture spans the column unless it was given a width. */
-.card-content[data-look] .img-wrap[style=""] {
+/* A picture sits centred and always shows whole. Without a width of its own
+   it spans the column up to a height cap, lower on a cover page: a tall one is
+   narrowed to the cap, never cropped. A width set by dragging is kept as
+   given, and the paginator shrinks a picture still taller than a page. */
+.card-content[data-look] .img-wrap {
   display: block;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.card-content[data-look] .img-wrap[style=""] img {
+  width: auto;
+  max-height: 240px;
+  margin-inline: auto;
+}
+
+.card-content[data-look][data-page-role="cover"] .img-wrap[style=""] img {
+  max-height: 176px;
+}
+
+/* A picture that could not load keeps the column's width for its placeholder. */
+.card-content[data-look] .img-wrap.image-load-error {
+  width: auto;
 }
 
 /* The resize handle sits inside the picture's corner: a full-width one leaves no room outside. */
@@ -423,6 +443,11 @@
   font-size: 46px;
   font-weight: 700;
   line-height: 1;
+}
+
+/* A quote cut across pages opens once: its later parts keep the indent, not the mark. */
+.card-content[data-look="column"] blockquote[data-continued]::before {
+  content: none;
 }
 
 .card-content[data-look="column"] pre {
@@ -1017,6 +1042,11 @@
   text-align: center;
 }
 
+/* A note cut across pages shows its mark once, on its first part. */
+.card-content[data-look="doc"] blockquote[data-continued]::before {
+  content: none;
+}
+
 .card-content[data-look="doc"] code {
   color: #d83931;
 }
@@ -1185,6 +1215,12 @@
 .card-content[data-look="xuan"] blockquote > :last-child::after {
   content: "」";
   color: var(--look-accent);
+}
+
+/* A quote cut across pages is bracketed once: 「 where it starts, 」 where it ends. */
+.card-content[data-look="xuan"] blockquote[data-continued] > :first-child::before,
+.card-content[data-look="xuan"] blockquote[data-continues] > :last-child::after {
+  content: none;
 }
 
 .card-content[data-look="xuan"] ul > li::before {
