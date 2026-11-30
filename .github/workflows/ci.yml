@@ -3,6 +3,11 @@ name: CI
 on:
   push:
   pull_request:
+  # Every Monday as well: the browser job installs the current stable Chrome,
+  # and a new one can break a test with no change in the repository (Chrome
+  # 158 did). A weekly run shows that within days, not on the next push.
+  schedule:
+    - cron: '0 2 * * 1'
 
 permissions:
   contents: read
