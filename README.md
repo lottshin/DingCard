@@ -15,6 +15,7 @@
     <a href="https://github.com/lottshin/DingCard/actions/workflows/ci.yml"><img src="https://github.com/lottshin/DingCard/actions/workflows/ci.yml/badge.svg" alt="GitHub CI"></a>
     <a href="https://dingcard.vercel.app"><img src="https://img.shields.io/badge/demo-online-2f855a" alt="在线 Demo"></a>
     <a href="https://github.com/lottshin/DingCard/pkgs/container/dingcard"><img src="https://img.shields.io/badge/GHCR-0.61.1-2496ED?logo=docker&amp;logoColor=white" alt="GHCR 镜像 0.61.1"></a>
+    <a href="https://glama.ai/mcp/servers/lottshin/DingCard"><img src="https://glama.ai/mcp/servers/lottshin/DingCard/badges/score.svg" alt="Glama 上的叮卡 MCP 服务器评分"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555" alt="MIT 许可"></a>
   </p>
 </div>

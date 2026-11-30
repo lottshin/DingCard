@@ -15,6 +15,7 @@
     <a href="https://github.com/lottshin/DingCard/actions/workflows/ci.yml"><img src="https://github.com/lottshin/DingCard/actions/workflows/ci.yml/badge.svg" alt="GitHub CI"></a>
     <a href="https://www.npmjs.com/package/dingcard-mcp"><img src="https://img.shields.io/npm/v/dingcard-mcp?label=dingcard-mcp&amp;color=cb3837" alt="dingcard-mcp on npm"></a>
     <a href="https://dingcard.vercel.app"><img src="https://img.shields.io/badge/demo-online-2f855a" alt="Live demo"></a>
+    <a href="https://glama.ai/mcp/servers/lottshin/DingCard"><img src="https://glama.ai/mcp/servers/lottshin/DingCard/badges/score.svg" alt="DingCard MCP server on Glama"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555" alt="MIT license"></a>
   </p>
 </div>
