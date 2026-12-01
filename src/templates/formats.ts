@@ -21,6 +21,8 @@ export const TEMPLATE_FORMATS: readonly TemplateFormat[] = [
   { id: 'a4-landscape', name: 'A4 横版', ratio: 'A4 横', width: 1754, height: 1240 },
   // One square page, cut into nine for WeChat Moments when exported (切成九宫格).
   { id: 'moments-grid', name: '朋友圈九宫格', ratio: '3×3', width: 3240, height: 3240 },
+  { id: 'og', name: 'OG 预览图', ratio: '1.91:1', width: 1200, height: 630 },
+  { id: 'portrait-4x5', name: '海外竖卡', ratio: '4:5', width: 1080, height: 1350 },
 ]
 
 export function templateFormat(id: TemplateFormatId): TemplateFormat {

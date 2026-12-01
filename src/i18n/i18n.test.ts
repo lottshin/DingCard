@@ -19,7 +19,7 @@ const SOURCES = Object.entries(
 function translationKeys(): Map<string, string> {
   const keys = new Map<string, string>()
   for (const [file, source] of SOURCES) {
-    if (!source.includes('t(')) continue
+    if (!/\bt\s*\(/.test(source)) continue
     const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 't') {

@@ -54,7 +54,7 @@ export function registerDingcardPrompts(server: McpServer): void {
       description: 'Generate a single-page poster, cover, menu, certificate, or promo card using DingCard.',
       argsSchema: {
         brief: z.string().describe('What the poster is for, key headline, details, call-to-action, and any image path'),
-        format: z.string().optional().describe('Preferred size id: xhs, story, square, landscape, wechat-cover, a4, a4-landscape, moments-grid'),
+        format: z.string().optional().describe('Preferred size id: xhs, story, square, landscape, wechat-cover, a4, a4-landscape, moments-grid, og, portrait-4x5'),
         language: z.string().optional().describe('Output language (defaults to matching the brief)'),
       },
     },

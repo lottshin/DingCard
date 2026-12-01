@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增 2 种国际高频尺寸预设（`og` 社交预览图 `1200×630`、`portrait-4x5` 海外竖卡 `1080×1350`，总预设尺寸达 10 种）和 6 套原生英文国际模板（总模板数 94 套）：两套三页套图「英文路演」（`founder-pitch-freeform`，16:9，含完整 4 种自动版式）、「海外轮播」（`linkedin-carousel-freeform`，4:5，含完整 4 种自动版式），以及四张单页「OG 分享图」（`og-card-freeform`）、「产品发布卡」（`product-launch-freeform`）、「X 观点卡」（`x-thread-freeform`）和「竖版观点卡」（`creator-card-freeform`）。模板中心和模板弹框按当前界面语言自然排序（中文界面优先展示中文模板，英文界面优先展示国际模板），所有模板均可自由检索。评测新增 6 道国际模板题目，共 90 题。
 - `dingcard-mcp` 新增 4 个内置 MCP Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、附带轻量命令行入口 `dingcard`（支持 `templates`、`outline`、`poster`、`html`、`markdown`、`check`、`render`），并在仓库提供标准 Agent Skill（`skills/dingcard/SKILL.md`）。
 
 ### Changed

@@ -78,6 +78,8 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   blueprint: facets(['carousel'], ['business'], ['blue']),
   spotlight: facets(['carousel', 'office'], ['minimal', 'business'], ['orange', 'white']),
   thesis: facets(['carousel', 'office'], ['business', 'elegant'], ['blue', 'white']),
+  'founder-pitch': facets(['carousel', 'office'], ['business', 'bold'], ['black', 'blue', 'purple']),
+  'linkedin-carousel': facets(['carousel', 'social'], ['editorial', 'minimal'], ['beige', 'blue']),
   // Posters
   'note-cover': facets(['social'], ['fresh'], ['beige', 'yellow']),
   'photo-cover': facets(['social'], ['retro'], ['beige', 'black']),
@@ -150,6 +152,10 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'event-banner': facets(["event"], ["retro"], ["blue", "beige"]),
   'mood-square': facets(["social"], ["minimal", "bold"], ["beige", "red"]),
   'article-hero': facets(["social"], ["literary"], ["green", "white"]),
+  'og-card': facets(['social', 'promo'], ['bold', 'business'], ['black', 'blue']),
+  'product-launch': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'orange']),
+  'x-thread': facets(['social'], ['minimal', 'bold'], ['white', 'black', 'blue']),
+  'creator-card': facets(['social'], ['editorial', 'elegant'], ['green', 'beige']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {

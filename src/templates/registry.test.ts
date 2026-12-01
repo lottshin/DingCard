@@ -36,9 +36,9 @@ function geometrySignature(nodes: FreeformSceneNode[]): string {
 }
 
 describe('template registry', () => {
-  it('exposes nine markdown series, eight freeform decks and seventy-one posters with unique IDs', () => {
-    expect(TEMPLATE_REGISTRY).toHaveLength(88)
-    expect(new Set(TEMPLATE_REGISTRY.map((template) => template.id)).size).toBe(88)
+  it('exposes nine markdown series, ten freeform decks and seventy-five posters with unique IDs', () => {
+    expect(TEMPLATE_REGISTRY).toHaveLength(94)
+    expect(new Set(TEMPLATE_REGISTRY.map((template) => template.id)).size).toBe(94)
     expect(templatesForWorkspace('markdown').map((template) => template.series)).toEqual([
       'column',
       'memo',
@@ -51,10 +51,10 @@ describe('template registry', () => {
       'journal',
     ])
     const freeform = templatesForWorkspace('freeform')
-    expect(freeform.filter((template) => template.kind === 'deck')).toHaveLength(8)
-    expect(freeform.filter((template) => template.kind === 'poster')).toHaveLength(71)
+    expect(freeform.filter((template) => template.kind === 'deck')).toHaveLength(10)
+    expect(freeform.filter((template) => template.kind === 'poster')).toHaveLength(75)
     // Posters come in every size the template center filters by.
-    expect(new Set(freeform.map((template) => template.format))).toEqual(new Set(['xhs', 'story', 'square', 'landscape', 'wechat-cover', 'a4', 'a4-landscape', 'moments-grid']))
+    expect(new Set(freeform.map((template) => template.format))).toEqual(new Set(['xhs', 'story', 'square', 'landscape', 'wechat-cover', 'a4', 'a4-landscape', 'moments-grid', 'og', 'portrait-4x5']))
   })
 
   it('creates editable markdown documents with independent profile data', () => {
@@ -113,7 +113,7 @@ describe('template registry', () => {
         expect(leaves.some((node) => node.type === 'line' || (node.type === 'path' && node.strokeWidth > 0)), `${template.id}/${slide.name}`).toBe(true)
       }
     }
-    expect(new Set(seriesGeometry).size).toBe(79)
+    expect(new Set(seriesGeometry).size).toBe(85)
   })
 
   it('overscans full-bleed rectangles past artboard corners', () => {

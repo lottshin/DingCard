@@ -702,4 +702,118 @@ export const EVAL_PROMPTS: EvalPrompt[] = [
 ## 结尾
 恳请各位老师批评指正。`,
   },
+  {
+    id: 'deck-founder-pitch',
+    kind: 'deck',
+    templateId: 'founder-pitch-freeform',
+    content: {
+      title: 'Local-First Design Engine',
+      subtitle: 'Seed pitch for AI-native visual workflows',
+      pages: [
+        {
+          title: 'The Last-Mile Problem',
+          body: 'AI generates first drafts fast, yet teams still rebuild static PNGs by hand whenever copy changes.',
+          points: [
+            'Editable schema: Every node stays live in the browser',
+            'Automated QA: Catch clipped text before export',
+            'Self-hosted: Keep brand assets on your own server',
+          ],
+          quote: 'Editable output beats one-shot pixels. — Product Lead',
+        },
+        {
+          title: 'Traction In Six Months',
+          body: 'Organic adoption across Claude Code, Cursor, and open-source teams.',
+          chart: { kind: 'bar', labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], series: [{ name: 'Decks', values: [90, 150, 240, 380, 560, 790] }] },
+        },
+      ],
+      ending: {
+        title: 'Join The Open Beta',
+        body: 'Start in ten seconds with zero vendor lock-in.',
+        points: ['Run npx -y dingcard-mcp', 'Inspect the MIT repo on GitHub', 'Schedule a team demo'],
+      },
+    },
+  },
+  {
+    id: 'deck-linkedin-carousel',
+    kind: 'deck',
+    templateId: 'linkedin-carousel-freeform',
+    content: {
+      title: 'How Small Teams Ship Weekly',
+      subtitle: 'Four lightweight rituals that protect focus and quality',
+      pages: [
+        {
+          title: 'Write Decisions Before Meetings',
+          body: 'A crisp one-page brief eliminates half of all sync calls.',
+          points: [
+            'State the goal: Name one metric that matters',
+            'List tradeoffs: Show what you are intentionally skipping',
+            'Pick one owner: Clear accountability speeds shipping',
+          ],
+        },
+        {
+          title: 'Checklist For Every Release',
+          points: [
+            'Verify mobile contrast: Readable outdoors',
+            'Test edge cases: Long copy and tall images',
+            'Keep diffs small: Easier to review and revert',
+            'Automate checks: Never rely on memory',
+          ],
+        },
+      ],
+      ending: {
+        title: 'Save For Your Next Sprint',
+        body: 'Share one slide with a teammate this week.',
+      },
+    },
+  },
+  {
+    id: 'poster-og-card',
+    kind: 'poster',
+    templateId: 'og-card-freeform',
+    content: {
+      title: 'DingCard MCP:\nCards For AI Agents',
+      subtitle: 'Generate posters, carousels, and slide decks from any MCP client, then polish visually.',
+      tag: 'OPEN SOURCE · v0.63',
+      details: ['MIT License', 'npx dingcard-mcp'],
+      brand: 'github.com/lottshin/DingCard',
+    },
+  },
+  {
+    id: 'poster-product-launch',
+    kind: 'poster',
+    templateId: 'product-launch-freeform',
+    content: {
+      title: 'DingCard CLI\n& English MCP',
+      subtitle: 'Automate posters and carousels right from CI or your favorite coding agent.',
+      tag: 'NEW RELEASE',
+      details: ['Warm browser reuse cuts render times', 'Four built-in MCP workflow prompts', 'New OG and 4:5 carousel templates'],
+      cta: 'Explore Docs →',
+      brand: 'DINGCARD.PAGES.DEV',
+    },
+  },
+  {
+    id: 'poster-x-thread',
+    kind: 'poster',
+    templateId: 'x-thread-freeform',
+    content: {
+      title: 'Why Text-To-Image\nIsn\'t Enough For Slides',
+      subtitle: 'Real teams need crisp fonts, exact charts, and layers they can still edit five minutes before a talk.',
+      tag: 'THREAD · 1/6',
+      details: ['Structured templates keep hierarchy consistent', 'Automated layout checks prevent clipped words', 'One-click handoff to a browser canvas'],
+      brand: '@dingcard_dev',
+    },
+  },
+  {
+    id: 'poster-creator-card',
+    kind: 'poster',
+    templateId: 'creator-card-freeform',
+    content: {
+      title: 'Three Rules For\nReadable Cards',
+      subtitle: 'Small typography adjustments that double saves.',
+      body: 'Most social cards fail not from weak ideas, but from cramped margins and low contrast.',
+      tag: 'DESIGN NOTES',
+      details: ['Keep one focal headline per slide', 'Stay above 4.5:1 text contrast', 'Leave breathing room around edges'],
+      brand: 'DINGCARD FIELD NOTES',
+    },
+  },
 ]

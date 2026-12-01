@@ -21,6 +21,16 @@ import { createDecorationNode, decorationById } from '../freeform/decorations'
 import { createDefaultImageFraming } from '../freeform/imageFraming'
 import { DEFAULT_PROFILE, type Profile } from '../theme'
 import { TIMETABLE_SAMPLE, TIMETABLE_TABLE, tableNodes } from './tables'
+import {
+  createCreatorCardDocument,
+  createFounderPitchDocument,
+  createLinkedinCarouselDocument,
+  createOgCardDocument,
+  createProductLaunchDocument,
+  createXThreadDocument,
+  FOUNDER_PITCH_LAYOUTS,
+  LINKEDIN_CAROUSEL_LAYOUTS,
+} from './international'
 import type {
   DeckLayoutId,
   FreeformDeckSeriesId,
@@ -5171,7 +5181,7 @@ function createArticleHeroDocument(): FreeformDocument {
   ])
 }
 
-type TemplateMeta = Pick<TemplateDefinition, 'title' | 'description' | 'pageCount' | 'tags' | 'format'>
+type TemplateMeta = Pick<TemplateDefinition, 'title' | 'description' | 'pageCount' | 'tags' | 'format' | 'locale'>
 
 const markdownSeriesMeta: Record<MarkdownTemplateSeriesId, TemplateMeta> = {
   column: {
@@ -5251,6 +5261,8 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   blueprint: deck('蓝图', '工程网格、尺寸标注和图签，适合计划与结构拆解。', ['计划', '结构']),
   thesis: { title: '答辩', description: '16:9 答辩套图：深蓝封面上一枚金色细线校徽，桂枝围着一本打开的书，配衬线大标题；内页米白底，左边一道深蓝书脊，章节号和罗马数字编号用金色斜体，结尾页写着「恳请各位老师批评指正」，适合毕业答辩、开题报告和学术汇报。', pageCount: 3, tags: ['答辩', '学术'], format: 'landscape' },
   spotlight: { title: '聚光', description: '16:9 演示套图：暖白底上一轮橙色大圆，黑色粗体大标题、细线和大页码，观点页整页铺橙色，适合汇报、路演、课程和分享。', pageCount: 3, tags: ['演示', '汇报'], format: 'landscape' },
+  'founder-pitch': { title: '英文路演', description: '16:9 英文演示套图：深炭蓝底配电光靛蓝光晕与圆角要点卡，含观点、清单、数据和收尾版式，适合创业路演、产品评审和全球团队汇报。', pageCount: 3, tags: ['路演', 'Pitch', 'SaaS'], format: 'landscape', locale: 'en' },
+  'linkedin-carousel': { title: '海外轮播', description: '4:5 英文轮播套图：暖纸白配钴蓝顶条与圆角卡片，带滑动提示和页码，适合 LinkedIn 和 Instagram 多页知识轮播。', pageCount: 3, tags: ['LinkedIn', '轮播', 'Instagram'], format: 'portrait-4x5', locale: 'en' },
   'talk-poster': poster('讲座', '大图配大标题，时间、地点、嘉宾一目了然，适合讲座、分享会和活动报名。', ['活动', '讲座'], 'story'),
   'sale-poster': poster('促销', '大字优惠配产品插画，适合新品、折扣和门店活动。', ['促销', '门店'], 'story'),
   'hiring-poster': poster('招聘', '团队头像排成一格，空着的那格留给新人，下面列职位和投递方式，适合招聘和团队介绍。', ['招聘', '团队'], 'story'),
@@ -5322,6 +5334,10 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'event-banner': poster('活动门票', '横版横幅：深蓝底上一张米色门票，左边是活动名、时间和地点，虚线撕口右边是票号和条码，适合读书节、展览、演出和市集。', ["活动", "门票"], 'landscape'),
   'mood-square': poster('情绪电量', '方图：一节只剩一格红色电量的电池，配宋体大字的心情和一句话，适合心情分享、打工日常和朋友圈。', ["朋友圈", "心情"], 'square'),
   'article-hero': poster('专栏封面', '横版封面：墨绿桌面上一张红格稿纸，标题一字一格写在格子里，右边是期数和导语，适合专栏、随笔和公众号长文的横版封面。', ["专栏", "随笔"], 'landscape'),
+  'og-card': { ...poster('OG 分享图', '1200×630 社交预览图：深蓝夜空渐变配细环光斑、标签胶囊、粗体标题与底部信息栏，适合 GitHub 仓库、技术博客和文档站 OG 图。', ['OG', 'GitHub', '博客'], 'og'), locale: 'en' },
+  'product-launch': { ...poster('产品发布卡', '1200×630 发布横幅：暖米白底配珊瑚红标签、行动按钮和右侧亮点卡，适合 Product Hunt、版本更新日志和新功能上线。', ['发布', 'Launch', 'Product Hunt'], 'og'), locale: 'en' },
+  'x-thread': { ...poster('X 观点卡', '1:1 英文观点首图：冷白细框、顶部标签、超大引号、醒目标题与三条编号要点，适合 X / Twitter 长推首图和观点摘要。', ['X', 'Twitter', '观点'], 'square'), locale: 'en' },
+  'creator-card': { ...poster('竖版观点卡', '4:5 单页笔记卡：深翠绿底衬暖米纸卡，衬线大标题配导语、正文与三条清单，适合 Instagram 和 LinkedIn 单页干货分享。', ['Instagram', 'LinkedIn', '干货'], 'portrait-4x5'), locale: 'en' },
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5333,6 +5349,8 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   blueprint: createBlueprintDocument,
   spotlight: createSpotlightDocument,
   thesis: createThesisDocument,
+  'founder-pitch': createFounderPitchDocument,
+  'linkedin-carousel': createLinkedinCarouselDocument,
   'talk-poster': createTalkPosterDocument,
   'sale-poster': createSalePosterDocument,
   'hiring-poster': createHiringPosterDocument,
@@ -5404,6 +5422,10 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'event-banner': createEventBannerDocument,
   'mood-square': createMoodSquareDocument,
   'article-hero': createArticleHeroDocument,
+  'og-card': createOgCardDocument,
+  'product-launch': createProductLaunchDocument,
+  'x-thread': createXThreadDocument,
+  'creator-card': createCreatorCardDocument,
 }
 
 /**
@@ -5420,6 +5442,8 @@ export const FREEFORM_DECK_LAYOUTS: Partial<Record<FreeformDeckSeriesId, Record<
   blueprint: BLUEPRINT_LAYOUTS,
   spotlight: SPOTLIGHT_LAYOUTS,
   thesis: THESIS_LAYOUTS,
+  'founder-pitch': FOUNDER_PITCH_LAYOUTS,
+  'linkedin-carousel': LINKEDIN_CAROUSEL_LAYOUTS,
 }
 
 /**
@@ -5459,6 +5483,8 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'blueprint',
   'spotlight',
   'thesis',
+  'founder-pitch',
+  'linkedin-carousel',
   // Posters, the scenes asked for most first.
   'note-cover',
   'photo-cover',
@@ -5531,6 +5557,11 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'stat-card',
   'compare-table',
   'growth-timeline',
+  // International single-page cards (sorted first automatically when UI is in English).
+  'og-card',
+  'product-launch',
+  'x-thread',
+  'creator-card',
 ]
 
 function createMarkdownTemplate(series: MarkdownTemplateSeriesId): TemplateDefinition {

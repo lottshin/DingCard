@@ -22,6 +22,8 @@ export type FreeformDeckSeriesId =
   | 'blueprint'
   | 'spotlight'
   | 'thesis'
+  | 'founder-pitch'
+  | 'linkedin-carousel'
 
 /**
  * Pages a deck can draw besides its section and closing pages, picked by what
@@ -104,6 +106,10 @@ export type FreeformPosterSeriesId =
   | 'event-banner'
   | 'mood-square'
   | 'article-hero'
+  | 'og-card'
+  | 'product-launch'
+  | 'x-thread'
+  | 'creator-card'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId
@@ -113,7 +119,17 @@ export type TemplateWorkspace = 'markdown' | 'freeform'
 export type TemplateKind = 'deck' | 'poster'
 
 /** The page size a template is drawn at (formats.ts). */
-export type TemplateFormatId = 'xhs' | 'story' | 'square' | 'landscape' | 'wechat-cover' | 'a4' | 'a4-landscape' | 'moments-grid'
+export type TemplateFormatId =
+  | 'xhs'
+  | 'story'
+  | 'square'
+  | 'landscape'
+  | 'wechat-cover'
+  | 'a4'
+  | 'a4-landscape'
+  | 'moments-grid'
+  | 'og'
+  | 'portrait-4x5'
 
 export interface MarkdownTemplateDocument {
   source: string
@@ -134,6 +150,8 @@ export interface TemplateDefinition {
   tags: readonly string[]
   kind: TemplateKind
   format: TemplateFormatId
+  /** Native copy language; omitted defaults to Chinese ('zh'). Used for natural locale ordering. */
+  locale?: 'zh' | 'en'
   createMarkdown?: () => MarkdownTemplateDocument
   createFreeform?: () => FreeformDocument
 }

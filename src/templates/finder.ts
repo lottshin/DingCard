@@ -2,7 +2,7 @@
 // gallery down, and the templates like a given one. Shared by the template
 // center, the editors' galleries and the command palette.
 
-import { t } from '../i18n'
+import { getLang, t } from '../i18n'
 import { templateFormat } from './formats'
 import {
   TEMPLATE_COLORS,
@@ -21,15 +21,15 @@ import type { TemplateDefinition, TemplateFormatId } from './types'
  * not of every invitation).
  */
 const USE_ALIASES: Record<TemplateUseId, readonly string[]> = {
-  article: ['长文', '笔记', 'Markdown', '文章', '图文'],
-  carousel: ['套图', '多页', '图文', '轮播'],
-  social: ['封面', '配图', '头图'],
-  event: ['活动', '海报', '宣传', '报名'],
-  promo: ['促销', '电商', '打折', '新品', '优惠', '海报'],
-  menu: ['菜单', '价目', '餐厅', '饮品'],
-  festival: ['节日', '节气', '问候', '祝福'],
-  invite: ['请柬', '请帖', '邀请', '贺卡'],
-  office: ['办公', '工作', '汇报', 'PPT', '学习', '学校'],
+  article: ['长文', '笔记', 'Markdown', '文章', '图文', 'long read', 'article', 'blog'],
+  carousel: ['套图', '多页', '图文', '轮播', 'carousel', 'deck', 'slides'],
+  social: ['封面', '配图', '头图', 'social', 'cover', 'card', 'og', 'open graph', 'twitter', 'linkedin', 'instagram'],
+  event: ['活动', '海报', '宣传', '报名', 'event', 'poster', 'flyer'],
+  promo: ['促销', '电商', '打折', '新品', '优惠', '海报', 'launch', 'promo', 'sale'],
+  menu: ['菜单', '价目', '餐厅', '饮品', 'menu', 'price list'],
+  festival: ['节日', '节气', '问候', '祝福', 'holiday', 'festival'],
+  invite: ['请柬', '请帖', '邀请', '贺卡', 'invite', 'invitation', 'greeting'],
+  office: ['办公', '工作', '汇报', 'PPT', '学习', '学校', 'pitch', 'presentation', 'resume', 'certificate'],
 }
 
 export interface TemplateQuery {
@@ -103,13 +103,25 @@ export function matchesFacets(template: TemplateDefinition, query: TemplateQuery
   return true
 }
 
-/** The templates a query finds, best matches first (in gallery order among equals). */
+/** Whether a template's native copy language matches the active UI language (0 = match first, 1 = other). */
+function localeRank(template: TemplateDefinition, lang: 'zh' | 'en'): number {
+  const native = template.locale ?? 'zh'
+  return native === lang ? 0 : 1
+}
+
+/** The templates a query finds, best matches first, with native-locale templates prioritised naturally. */
 export function findTemplates(templates: readonly TemplateDefinition[], query: TemplateQuery): TemplateDefinition[] {
   const text = query.text?.trim() ?? ''
+  const lang = getLang()
   const found = templates
-    .map((template, index) => ({ template, index, score: matchesFacets(template, query) ? templateScore(template, text) : 0 }))
+    .map((template, index) => ({
+      template,
+      index,
+      localeRank: localeRank(template, lang),
+      score: matchesFacets(template, query) ? templateScore(template, text) : 0,
+    }))
     .filter((entry) => entry.score > 0)
-  if (text) found.sort((a, b) => b.score - a.score || a.index - b.index)
+  found.sort((a, b) => (text ? b.score - a.score : 0) || a.localeRank - b.localeRank || a.index - b.index)
   return found.map((entry) => entry.template)
 }
 

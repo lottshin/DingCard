@@ -441,6 +441,79 @@ export const FREEFORM_TEMPLATE_SLOTS: Record<FreeformDeckSeriesId, TemplateSlots
       closing: { title: '主标题', lead: '收束句', numbers: ['页码'], generic: ['主标题', '收束句'] },
     },
   },
+  // 16:9 dark founder pitch deck: headline/lead left, rounded cards or data right.
+  'founder-pitch': {
+    cover: {
+      title: '主标题',
+      lead: '导语',
+      remove: [
+        { text: '刊头', extras: ['刊头底'] },
+        { text: '署名', extras: ['封面线'] },
+        { text: '日期' },
+      ],
+    },
+    section: {
+      title: '标题',
+      lead: '导语',
+      items: (['一', '二', '三'] as const).map((n) => ({ text: `要点${n}`, note: `说明${n}`, extras: [`卡片${n}`, `标记${n}`] })),
+      quote: { text: '引文', extras: ['引文竖线'] },
+      numbers: ['大页码', '页码'],
+    },
+    ending: {
+      title: '主标题',
+      lead: '收束句',
+      items: (['一', '二', '三'] as const).map((n) => ({ text: `行动${n}`, extras: [`行动卡${n}`, `编号底${n}`, `编号${n}`] })),
+      numbers: ['页码'],
+    },
+    layouts: {
+      statement: { title: '主标题', lead: '导语', numbers: ['大页码', '页码'] },
+      list: {
+        title: '标题',
+        lead: '导语',
+        items: FIVE.map((n) => ({ text: `要点${n}`, note: `说明${n}`, extras: [`编号底${n}`, `编号${n}`, `要点线${n}`] })),
+        spreadItems: true,
+        numbers: ['大页码', '页码'],
+      },
+      data: { title: '标题', lead: '导语', numbers: ['大页码', '页码'], remove: [{ text: '示例图表' }] },
+      closing: { title: '主标题', lead: '收束句', numbers: ['页码'] },
+    },
+  },
+  // 4:5 LinkedIn / Instagram carousel: warm paper, cobalt badge, rounded point cards.
+  'linkedin-carousel': {
+    cover: {
+      title: '主标题',
+      lead: '导语',
+      remove: [
+        { text: '刊头', extras: ['刊头底'] },
+        { text: '署名', extras: ['封面线'] },
+      ],
+    },
+    section: {
+      title: '标题',
+      lead: '导语',
+      items: (['一', '二', '三'] as const).map((n) => ({ text: `要点${n}`, note: `说明${n}`, extras: [`卡片${n}`, `标记${n}`] })),
+      quote: { text: '引文', extras: ['引文竖线'] },
+      numbers: ['大页码', '页码'],
+    },
+    ending: {
+      title: '主标题',
+      lead: '收束句',
+      items: (['一', '二', '三'] as const).map((n) => ({ text: `行动${n}`, extras: [`行动卡${n}`, `编号底${n}`, `编号${n}`] })),
+      numbers: ['页码'],
+    },
+    layouts: {
+      statement: { title: '主标题', lead: '导语', numbers: ['大页码', '页码'] },
+      list: {
+        title: '标题',
+        lead: '导语',
+        items: FIVE.map((n) => ({ text: `要点${n}`, note: `说明${n}`, extras: [`编号底${n}`, `编号${n}`, `要点线${n}`] })),
+        spreadItems: true,
+        numbers: ['大页码', '页码'],
+      },
+      data: { title: '标题', lead: '导语', numbers: ['大页码', '页码'], remove: [{ text: '示例图表' }] },
+      closing: { title: '主标题', lead: '收束句', numbers: ['页码'] },
+    },
+  },
 }
 
 /** Every name a slot spec points at, for checking the spec against its template. */
@@ -1308,6 +1381,41 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     title: '标题',
     subtitle: { text: '副标题' },
     tag: { text: '角标', extras: ['短线'] },
+    brand: { text: '品牌' },
+  },
+  // 1200x630 Open Graph preview card: tag badge, headline, subtitle, 2 footer meta items, brand.
+  'og-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(2, () => undefined, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1200x630 launch banner: headline + subtitle + CTA left, 3 highlight bullets right.
+  'product-launch': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [`圆点${n}`] : [`圆点${n}`, `隔线${n}`])),
+    detailsExtras: ['亮点卡', '卡标题'],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 X/Twitter thread lead card: tag, headline, subtitle, 3 numbered points, brand.
+  'x-thread': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => [`序号底${n}`, `序号${n}`]),
+    brand: { text: '品牌' },
+  },
+  // 1080x1350 4:5 creator note card: tag, headline, subtitle, body, 3 checklist rows, brand.
+  'creator-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [`圆点${n}`] : [`圆点${n}`, `行线${n}`])),
     brand: { text: '品牌' },
   },
 }

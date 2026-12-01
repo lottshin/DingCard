@@ -53,6 +53,29 @@ describe('findTemplates', () => {
     setLang('en')
     expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'dessert' }))).toContain('dessert-menu-freeform')
     expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'journal' }))).toContain('journal-markdown')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'open graph' }))).toContain('og-card-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'linkedin' }))).toContain('linkedin-carousel-freeform')
+  })
+
+  it('orders templates naturally by active UI language while keeping every template accessible', () => {
+    setLang('zh')
+    const zhDecks = ids(findTemplates(TEMPLATE_REGISTRY, { use: 'carousel' }))
+    expect(zhDecks[0]).toBe('editorial-freeform')
+    expect(zhDecks.slice(-2)).toEqual(['founder-pitch-freeform', 'linkedin-carousel-freeform'])
+
+    setLang('en')
+    const enDecks = ids(findTemplates(TEMPLATE_REGISTRY, { use: 'carousel' }))
+    expect(enDecks.slice(0, 2)).toEqual(['founder-pitch-freeform', 'linkedin-carousel-freeform'])
+    expect(enDecks).toContain('editorial-freeform')
+
+    const enSocial = ids(findTemplates(TEMPLATE_REGISTRY, { use: 'social' }))
+    expect(enSocial.slice(0, 5)).toEqual([
+      'linkedin-carousel-freeform',
+      'og-card-freeform',
+      'product-launch-freeform',
+      'x-thread-freeform',
+      'creator-card-freeform',
+    ])
   })
 })
 

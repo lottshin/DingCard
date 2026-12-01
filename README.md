@@ -22,7 +22,7 @@
 
 ![The DingCard freeform canvas: a music festival poster with its title selected and the toolbar above it showing font, size, alignment, opacity, position and layer order](docs/assets/freeform-canvas.webp)
 
-<p align="center"><strong>88</strong> templates · <strong>22</strong> MCP tools · <strong>8</strong> preset sizes · <strong>MIT</strong> licensed</p>
+<p align="center"><strong>94</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
 The interface comes in Chinese and English (switch at the top right). The documentation linked below is written in Chinese.
 
@@ -47,11 +47,11 @@ Nine looks for long reads: Column, Notes, Letter, Midnight, Aurora, Doc, Rice pa
 
 ## Templates
 
-**88 templates, all maintained in this repository.**
+**94 templates, all maintained in this repository.**
 
 - **9 Markdown looks** for long reads.
-- **8 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist and Blueprint, plus the 16:9 presentation decks Spotlight and Thesis defense. Each has a cover, an inner page and an ending; when MCP builds a whole set, inner pages turn into statement, list, data or closing pages to fit their content.
-- **71 single-page templates** in 8 sizes: RedNote 3:4, story 9:16, square 1:1, landscape 16:9, WeChat header 2.35:1, A4 portrait and landscape, and the 3×3 Moments grid. Covers and posters, menus and price lists, certificates, résumés and notices, festivals, seasons, invitations and greeting cards.
+- **10 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist, Blueprint, the 16:9 presentation decks Spotlight, Thesis defense and Founder Pitch, plus the 4:5 LinkedIn Carousel. Each has a cover, an inner page and an ending; when MCP builds a whole set, inner pages turn into statement, list, data or closing pages to fit their content.
+- **75 single-page templates** in 10 sizes: RedNote 3:4, story 9:16, square 1:1, landscape 16:9, WeChat header 2.35:1, A4 portrait and landscape, 3×3 Moments grid, Open Graph 1.91:1 (`1200×630`) and portrait 4:5 (`1080×1350`). Covers, OG cards, product launches, X thread cards, posters, menus and price lists, certificates, résumés and notices, festivals, seasons, invitations and greeting cards. Templates naturally prioritise your active UI language (English or Chinese) while keeping every template searchable.
 
 The template center searches names, tags, uses and styles, then filters by size, style, colour and favourites; every template is shown at its own ratio, with all its pages and similar templates before you use it. Inside the editor, templates can also be added to the current design one page at a time. Made a good-looking layout? Send it as a pull request following [Contributing templates](docs/templates.md), and everyone gets it once it is merged.
 

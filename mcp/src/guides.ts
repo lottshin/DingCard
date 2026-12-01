@@ -114,7 +114,7 @@ export const GUIDE_SECTIONS = {
     text: `list_templates returns compact cards by default: id, title, description, kind, format, uses, styles.
 - IDs ending in -freeform are freeform canvas templates; IDs ending in -markdown are long-read Markdown looks (instantiate with create_document_from_template and render with render_markdown).
 - kind: "deck" (multi-page series: cover, inner, ending) or "poster" (single page).
-- format: page size id — xhs (3:4 1080×1440), story (9:16 1080×1920), square (1:1 1080×1080), landscape (16:9 1920×1080), wechat-cover (2.35:1 1200×510), a4 (1240×1754), a4-landscape (1754×1240), moments-grid (3240×3240, export with grid: true), plus any international presets returned by list_templates.
+- format: page size id — xhs (3:4 1080×1440), story (9:16 1080×1920), square (1:1 1080×1080), landscape (16:9 1920×1080), wechat-cover (2.35:1 1800×766), a4 (1240×1754), a4-landscape (1754×1240), moments-grid (3240×3240, export with grid: true), og (1.91:1 1200×630 Open Graph), portrait-4x5 (4:5 1080×1350 LinkedIn/Instagram).
 - After shortlisting candidates, call list_templates with ids (up to 12) for full metadata: series, workspace, pageCount, tags, colors, format dimensions, plus:
   - capacity (deck): sectionPoints, sectionBody, sectionQuote, endingPoints, coverSubtitle, coverContents, layouts.
   - posterCapacity (poster): subtitle, body, recipient, details count, cta, tag, brand, image, table limits, chart, timeline.`,

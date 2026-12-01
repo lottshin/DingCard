@@ -84,7 +84,7 @@ test('release entry documentation matches current versions and commands', () => 
   assert.match(readmeZh, /href="README\.md"/)
   assert.match(readmeZh, /version-0\.62\.0/)
   assert.match(readmeZh, /专栏[\s\S]*备忘录[\s\S]*信笺[\s\S]*手账/)
-  assert.match(readmeZh, /自由画布[\s\S]*八套/)
+  assert.match(readmeZh, /自由画布[\s\S]*十套/)
   assert.match(readmeZh, /独立图片[\s\S]*裁剪[\s\S]*八个黑柄/)
   assert.match(backendPlan, /当前源码版本：前端 `0\.62\.0`，后端 `0\.3\.0`/)
   assert.match(readmeZh, /actions\/workflows\/ci\.yml\/badge\.svg/)
