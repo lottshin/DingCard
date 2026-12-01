@@ -166,7 +166,7 @@ export type FontFetcher = (url: string, timeoutMs: number) => Promise<FetchedFon
  * certificates hold (a fetch from Node would ignore a system proxy). The
  * page is opened on first use.
  */
-export function browserFetcher(browser: Browser): { fetch: FontFetcher; close: () => Promise<void> } {
+export function browserFetcher(browser: Pick<Browser, 'newPage'>): { fetch: FontFetcher; close: () => Promise<void> } {
   let helper: Promise<Page> | null = null
   return {
     async fetch(url, timeoutMs) {

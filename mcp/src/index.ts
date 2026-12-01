@@ -44,7 +44,7 @@ import { listFilterPresets, listStyles, listTextStyles } from './core/styles'
 import { instantiateTemplate, listTemplates, templateCards, templateDetails, templatePages } from './core/templates'
 import { checkDocument } from './render/check'
 import { handOff, openInBrowser } from './render/handoff'
-import { importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
+import { closeSharedBrowser, importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
 
 // Answers are read by a model, not a person, so they carry no indentation:
 // two-space indents were four tenths of a long answer.
@@ -1082,6 +1082,18 @@ document 为 Markdown 文档信封：{ source: Markdown 文本（--- 为手动�
 
 async function main() {
   const server = createDingcardServer()
+  let shuttingDown = false
+  const shutdown = (exitCode?: number) => {
+    if (shuttingDown) return
+    shuttingDown = true
+    void closeSharedBrowser().finally(() => {
+      if (exitCode !== undefined) process.exit(exitCode)
+    })
+  }
+  process.stdin.once('end', () => shutdown())
+  process.stdin.once('close', () => shutdown())
+  process.once('SIGINT', () => shutdown(0))
+  process.once('SIGTERM', () => shutdown(0))
   await server.connect(new StdioServerTransport())
 }
 

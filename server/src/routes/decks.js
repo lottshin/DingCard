@@ -40,8 +40,14 @@ function deckKind(document, mode) {
 
 // The real pipeline (mcp/dist/render.mjs), imported on first use so tests can
 // inject a double and a missing build surfaces on the first request, not boot.
+let loadedRenderModule = null
+async function loadRenderModule() {
+  loadedRenderModule ??= await import('../../../mcp/dist/render.mjs')
+  return loadedRenderModule
+}
+
 async function renderDeckWithBrowser(document, kind) {
-  const { renderDocument, renderMarkdownDocument } = await import('../../../mcp/dist/render.mjs')
+  const { renderDocument, renderMarkdownDocument } = await loadRenderModule()
   const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'dingcard-deck-'))
   try {
     const rendered = kind === 'markdown'
@@ -89,6 +95,9 @@ export default async function deckRoutes(fastify, options = {}) {
   fastify.addHook('preHandler', fastify.authenticate)
   // API tokens are scoped; a browser session is never checked here.
   fastify.addHook('preHandler', requireScope('decks'))
+  fastify.addHook('onClose', async () => {
+    await loadedRenderModule?.closeSharedBrowser?.()
+  })
 
   // POST /api/decks  { document, mode?, title?, expiresInHours? }  ->  { images, share }
   fastify.post('/', { bodyLimit: MAX_BODY_BYTES }, async (request, reply) => {

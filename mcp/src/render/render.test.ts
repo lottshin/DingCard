@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { inflateSync as zlib_inflateSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test } from 'vitest'
 import { reduceFreeformDocument } from '../../../src/freeform/document'
 import { normalizeFreeformDocument } from '../../../src/freeform/sceneDocument'
 import { FILTER_PRESETS } from '../../../src/freeform/filterPresets'
@@ -18,9 +18,13 @@ import { createDocumentFromOutline } from '../core/outline'
 import { composePoster } from '../core/poster'
 import { instantiateTemplate } from '../core/templates'
 import { checkDocument } from './check'
-import { importHtml, renderDocument, renderMarkdownDocument } from './renderer'
+import { closeSharedBrowser, importHtml, renderDocument, renderMarkdownDocument } from './renderer'
 import { chromium } from 'playwright-core'
 import type { FreeformSceneNode } from '../../../src/freeform/types'
+
+afterAll(async () => {
+  await closeSharedBrowser()
+})
 
 function pngIhdr(png: Buffer): { width: number; height: number } {
   expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')

@@ -356,6 +356,7 @@ npm run mcp          # 等价于 npm --prefix mcp start，以 stdio 启动服务
 | `DINGCARD_APP_URL` | （空） | `open_in_editor` 在这个叮卡编辑器里打开文档；不设时用服务端自带的编辑器。 |
 | `DINGCARD_APP_PORT` | `5390` | 服务端自带编辑器的端口（被占用时换一个空闲端口）。 |
 | `DINGCARD_CHROME_PATH` | （空） | 渲染和检查用这个浏览器，例如 Linux 上的 `/usr/bin/chromium`；不设时找系统安装的 Google Chrome。启动失败时回退到系统 Chrome。 |
+| `DINGCARD_BROWSER_IDLE_MS` | `60000` | 共享无头浏览器在空闲多久（毫秒）后自动关闭释放内存；连续调用 `check_document` / `render_document` / `create_document_from_html` 会复用同一个浏览器进程、按次隔离 `BrowserContext`。设 `0` 则每次用完立即关闭。 |
 | `DINGCARD_FONTS_URL` | （空） | 网页字体从哪里下载：替代 `https://fonts.googleapis.com`，路径照旧。连不上 Google Fonts 时设成能访问的地址，例如 Google 字体的 .cn 地址 `https://fonts.googleapis.cn`。 |
 | `DINGCARD_FONT_CACHE_DIR` | `~/.cache/dingcard/fonts` | 下载过的网页字体存在这里（设了 `XDG_CACHE_HOME` 时放在它下面的 `dingcard/fonts`），之后渲染直接用，不再联网。 |
 
@@ -380,7 +381,7 @@ npm run mcp          # 等价于 npm --prefix mcp start，以 stdio 启动服务
 - 模板只有仓库里内置的这几套（社区通过 PR 共建，见 docs/templates.md）。需要渲染自己的文档时，把文档直接传给 `render_document` / `render_markdown`。
 - 文档中的图片 `src`（自由画布）可以是浏览器可加载的 URL、data URL 或本机文件路径（自动嵌入）；Markdown 文档的图片通过信封的 `images` 映射（`img:<id>` → data URL）提供，本地文件请先转为 data URL。
 - 文档句柄只存在服务器进程里，重启后清空；`open_in_editor` 目前只交自由画布文档。
-- 一次调用串行渲染全部所选页面，没有并发渲染池；`check_document` 同样要启动一次浏览器（一套 4–6 页的卡片约几秒）。
+- 一次调用串行渲染全部所选页面，没有并发多浏览器池；但同一进程内连续的 `check_document`、`render_document`、`render_markdown` 和 `create_document_from_html` 会复用同一个常驻浏览器（按次创建独立 `BrowserContext` 隔离，默认空闲 60 秒自动关闭，可用 `DINGCARD_BROWSER_IDLE_MS` 调整）。
 - 生成整套卡片只按模板画好的位置排版，不会改版式：内容明显超过模板容量时，换一个 `capacity` 更大的模板，或把内容拆成更多页。
 - `create_document_from_html` 读的是浏览器排好的样子，不是网页的布局规则：转出来的文字框按原来的宽度换行，之后改字只在框里重新换行，不会像网页那样推动下面的元素；需要整体重排的改动，改网页再转一次更省事。
 - Markdown 平台头部中的时间戳（微博/推特）按渲染时刻生成，与编辑器导出行为一致。

@@ -10,9 +10,13 @@
 
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { expect, test } from 'vitest'
+import { afterAll, expect, test } from 'vitest'
 import { checkDocument } from '../render/check'
-import { renderPreviews } from '../render/renderer'
+import { closeSharedBrowser, renderPreviews } from '../render/renderer'
+
+afterAll(async () => {
+  await closeSharedBrowser()
+})
 import { composeDeck } from '../core/compose'
 import { createDocumentFromOutline } from '../core/outline'
 import { composePoster } from '../core/poster'
