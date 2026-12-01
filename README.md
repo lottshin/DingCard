@@ -69,7 +69,7 @@ The template center searches names, tags, uses and styles, then filters by size,
 }
 ```
 
-It needs Node.js 22 or later and Google Chrome installed on the machine (for checks and renders). Tool descriptions are written in Chinese.
+It needs Node.js 22 or later and Google Chrome installed on the machine (for checks and renders). Tool descriptions, guides, and built-in MCP prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`) are written in English and work seamlessly with Chinese, English, or any other language content. The same package also ships a lightweight `dingcard` CLI for scripts and CI, and this repository includes an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
 
 | Tool | What it does |
 |---|---|

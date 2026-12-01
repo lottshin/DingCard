@@ -11,7 +11,10 @@ The MCP server for [DingCard](https://github.com/lottshin/DingCard), an open-sou
 - **Render**: `render_document` (PNG / JPG per page, one PDF, one long image or a 3×3 grid), `render_markdown`
 - **Handoff & share**: `open_in_editor`, `share_document`, `server_projects`, `get_document`
 
-The server holds created and edited documents in memory so tools pass a `documentId` instead of copying full JSON back and forth. Local image paths are embedded automatically.
+- **Prompts**: 4 built-in MCP prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`)
+- **CLI**: the same package exposes a `dingcard` command (`dingcard templates`, `poster`, `outline`, `html`, `markdown`, `check`, `render`) for shell workflows and CI pipelines
+
+The server holds created and edited documents in memory so tools pass a `documentId` instead of copying full JSON back and forth. Local image paths are embedded automatically. Tool descriptions and guides are in English and work with Chinese, English, or any other language content.
 
 ## Setup
 
@@ -31,7 +34,7 @@ Optional environment variables:
 - `DINGCARD_FONTS_URL`: alternate web-font host when `https://fonts.googleapis.com` is unreachable (for example `https://fonts.googleapis.cn`). Downloaded fonts are cached locally (`DINGCARD_FONT_CACHE_DIR`).
 - `DINGCARD_SERVER_URL` + `DINGCARD_SERVER_TOKEN` (or `DINGCARD_SERVER_USERNAME` / `DINGCARD_SERVER_PASSWORD`): connect `share_document` and `server_projects` to a deployed DingCard server.
 
-Full documentation: [docs/mcp.md](https://github.com/lottshin/DingCard/blob/master/docs/mcp.md). Currently, tool descriptions are written in Chinese.
+Full documentation: [docs/mcp.md](https://github.com/lottshin/DingCard/blob/master/docs/mcp.md). An official Agent Skill is also available at [skills/dingcard/SKILL.md](https://github.com/lottshin/DingCard/blob/master/skills/dingcard/SKILL.md).
 
 ---
 

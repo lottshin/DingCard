@@ -516,7 +516,7 @@ describe('dingcard-mcp tool layer', () => {
     expect(templates.templates.map((template) => template.id)).toContain('editorial-freeform')
 
     expect(await readText('dingcard://schema/freeform')).toContain('documentVersion')
-    expect(await readText('dingcard://schema/freeform')).toContain('- path：')
+    expect(await readText('dingcard://schema/freeform')).toContain('- path: ')
     expect(await readText('dingcard://schema/freeform')).toContain('highlight?')
     expect(await readText('dingcard://schema/freeform')).toContain('paragraphSpacing?')
     expect(await readText('dingcard://schema/freeform')).toContain('strike?')
@@ -796,6 +796,54 @@ describe('dingcard-mcp tool layer', () => {
     expect((response as { isError?: boolean }).isError).toBe(true)
     const content = (response as { content: Array<{ type: string; text?: string }> }).content
     expect(content[0].text ?? '').toContain('list_templates')
+    await client.close()
+  })
+
+  test('exposes built-in MCP prompts for common design workflows', async () => {
+    const client = await connect()
+    const { prompts } = await client.listPrompts()
+    expect(prompts.map((prompt) => prompt.name).sort()).toEqual([
+      'html_to_editable_design',
+      'make_card_deck',
+      'make_poster',
+      'markdown_to_cards',
+    ])
+
+    const deckPrompt = await client.getPrompt({
+      name: 'make_card_deck',
+      arguments: { topic: 'Why local-first tools win', platform: 'xhs', pages: '5', language: 'English' },
+    })
+    expect(deckPrompt.messages).toHaveLength(1)
+    expect(deckPrompt.messages[0].role).toBe('user')
+    const deckText = deckPrompt.messages[0].content.type === 'text' ? deckPrompt.messages[0].content.text : ''
+    expect(deckText).toContain('Why local-first tools win')
+    expect(deckText).toContain('create_document_from_content')
+    expect(deckText).toContain('check_document')
+
+    const posterPrompt = await client.getPrompt({
+      name: 'make_poster',
+      arguments: { brief: 'Coffee workshop this Saturday', format: 'square' },
+    })
+    const posterText = posterPrompt.messages[0].content.type === 'text' ? posterPrompt.messages[0].content.text : ''
+    expect(posterText).toContain('create_poster_from_content')
+    expect(posterText).toContain('square')
+
+    const mdPrompt = await client.getPrompt({
+      name: 'markdown_to_cards',
+      arguments: { markdown: '# Hello\n\nBody', platform: 'twitter' },
+    })
+    const mdText = mdPrompt.messages[0].content.type === 'text' ? mdPrompt.messages[0].content.text : ''
+    expect(mdText).toContain('render_markdown')
+    expect(mdText).toContain('twitter')
+
+    const htmlPrompt = await client.getPrompt({
+      name: 'html_to_editable_design',
+      arguments: { brief: 'Launch announcement OG card', size: '1200x630' },
+    })
+    const htmlText = htmlPrompt.messages[0].content.type === 'text' ? htmlPrompt.messages[0].content.text : ''
+    expect(htmlText).toContain('create_document_from_html')
+    expect(htmlText).toContain('1200x630')
+
     await client.close()
   })
 

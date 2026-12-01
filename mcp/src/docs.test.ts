@@ -39,17 +39,17 @@ describe('dingcard-mcp tool descriptions stay current', () => {
       guideTexts.push([`get_guide:${section.id}`, JSON.parse(read.content[0].text ?? '{}').text ?? ''])
     }
     for (const [name, description] of [...texts, ...guideTexts]) {
-      // Any "自由画布 vNN" claim must name the current version…
-      for (const match of description.matchAll(/自由画布 v(\d+)/g)) {
-        expect(match[1], `${name} 的版本说明落后了`).toBe(String(FREEFORM_DOCUMENT_VERSION))
+      // Any "freeform vNN" or "自由画布 vNN" claim must name the current version…
+      for (const match of description.matchAll(/(?:freeform|自由画布) v(\d+)/gi)) {
+        expect(match[1], `${name} version claim fell behind`).toBe(String(FREEFORM_DOCUMENT_VERSION))
       }
       // …and no example may pin another version.
       for (const match of description.matchAll(/documentVersion: (\d+)/g)) {
-        expect(match[1], `${name} 的示例版本落后了`).toBe(String(FREEFORM_DOCUMENT_VERSION))
+        expect(match[1], `${name} example version fell behind`).toBe(String(FREEFORM_DOCUMENT_VERSION))
       }
-      expect(description, `${name} 还带着 v1–v19 的旧迁移范围`).not.toContain('v1–v19')
-      expect(description, `${name} 还在说 v20 文档`).not.toContain('v20 文档')
-      expect(description, `${name} 里有没填上的占位符`).not.toContain('${')
+      expect(description, `${name} still carries stale v1–v19 range`).not.toContain('v1–v19')
+      expect(description, `${name} still mentions v20 doc`).not.toContain('v20 文档')
+      expect(description, `${name} has an unfilled placeholder`).not.toContain('${')
     }
   })
 
@@ -80,10 +80,10 @@ describe('dingcard-mcp tool descriptions stay current', () => {
     const hint = String(content.text ?? content.blob)
     // The hint's node bullets must be exactly the scene's node types —
     // no type forgotten, none invented.
-    const listed = [...hint.matchAll(/^- (\w+)：/gm)].map((match) => match[1]).sort()
+    const listed = [...hint.matchAll(/^- (\w+): /gm)].map((match) => match[1]).sort()
     expect(listed).toEqual([...FREEFORM_NODE_TYPES].sort())
     // The header count agrees with the bullet list.
-    expect(hint).toContain(`节点 ${FREEFORM_NODE_TYPES.length} 选一`)
+    expect(hint).toContain(`${FREEFORM_NODE_TYPES.length} node types`)
   })
 
   test('the tool list stays small enough to read', async () => {
@@ -129,7 +129,7 @@ describe('dingcard-mcp tool descriptions stay current', () => {
     const client = await connect()
     const read = await (client.callTool({ name: 'get_guide', arguments: { section: 'check' } })) as Content
     const text = String(JSON.parse(read.content[0].text ?? '{}').text)
-    const listed = [...text.matchAll(/^- ([a-z-]+(?: \/ [a-z-]+)*)：/gm)].flatMap((match) => match[1].split(' / ')).sort()
+    const listed = [...text.matchAll(/^- ([a-z-]+(?: \/ [a-z-]+)*):/gm)].flatMap((match) => match[1].split(' / ')).sort()
     expect(listed).toEqual([...LAYOUT_ISSUE_KINDS].sort())
   })
 

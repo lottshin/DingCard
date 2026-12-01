@@ -177,6 +177,20 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 
 每条问题带 `page`、`slideId`、`node`（图层名）、`path`（`apply_actions` 用的节点路径）和中文改法。内置模板原样保留的装饰文字、模板自己采用的配色不算问题，所以报告里只有内容带来的问题。`fix: true` 自动处理两类：`text-overflow` 改成 `fitFontSize`（记在 `fixed`），`misalignment` 按报告里的挪法吸齐（记在 `snapped`）；改完再检查一遍并保存（用 `documentId` 时就地更新，返回新的 `version`），附剩下的问题。颜色交给客户端用 `apply_actions` 改。
 
+## MCP 提示词、Agent Skill 与轻量 CLI
+
+除了 22 个工具与 7 个静态资源外，同一个 `dingcard-mcp` 包与仓库还提供三种开箱即用的接入方式（工具描述与 `get_guide` 均采用英文编写，兼容任意语言的卡片内容）：
+
+- **内置 MCP Prompts**：服务器注册了 4 个工作流提示词——`make_card_deck`（主题/笔记生成整套卡片）、`make_poster`（生成单页海报/封面/菜单/证书）、`markdown_to_cards`（长文分页渲染）和 `html_to_editable_design`（自定义 HTML/CSS 转可编辑画布），在支持 MCP Prompts 的客户端里可直接调出。
+- **官方 Agent Skill**：仓库内提供标准格式的 [skills/dingcard/SKILL.md](../skills/dingcard/SKILL.md)，可供支持 Agent Skills 的客户端按需加载。
+- **轻量 CLI（`dingcard`）**：适合脚本、CI/GitHub Actions 或偏好命令行的 Agent，支持 `templates`、`outline`、`poster`、`html`、`markdown`、`check`、`render` 子命令：
+
+```bash
+npx -y --package=dingcard-mcp dingcard templates --kind poster
+npx -y --package=dingcard-mcp dingcard poster --template quote-card-freeform --title "Ship small, ship often" --out ./out
+npx -y --package=dingcard-mcp dingcard outline ./notes.md --template editorial-freeform --out ./out --format pdf
+```
+
 ## MCP 资源
 
 除工具外，服务器还以只读资源（`resources/list` / `resources/read`）暴露说明与示例，客户端可以按需取用而不必从工具描述里拼凑：

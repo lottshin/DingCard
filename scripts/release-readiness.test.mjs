@@ -136,7 +136,11 @@ test('MCP automation package stays documented, versioned, and tested', () => {
   assert.equal(mcp.version, '0.62.0')
   assert.equal(mcp.private, undefined, 'mcp package is published to npm (npx -y dingcard-mcp)')
   assert.equal(mcp.bin['dingcard-mcp'], 'dist/index.mjs', 'npx runs the bundled server')
+  assert.equal(mcp.bin.dingcard, 'dist/cli.mjs', 'package exposes the dingcard CLI')
+  assert.equal(mcp.files.includes('dist/cli.mjs'), true, 'dist/cli.mjs ships in the package')
   assert.equal(mcp.files.includes('dist/app'), true, 'the package carries the built frontend')
+  assert.equal(exists('skills/dingcard/SKILL.md'), true, 'official Agent Skill must exist')
+  assert.match(read('skills/dingcard/SKILL.md'), /^---\r?\nname: dingcard\r?\ndescription:/, 'SKILL.md must carry valid frontmatter')
   assert.match(
     mcp.scripts.prepack,
     /npm --prefix \.\. run build && npm run build:app && npm run build/,

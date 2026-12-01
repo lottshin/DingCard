@@ -67,7 +67,7 @@
 }
 ```
 
-需要 Node.js 22 以上和本机安装的 Google Chrome（渲染和检查用）。
+需要 Node.js 22 以上和本机安装的 Google Chrome（渲染和检查用）。工具说明、指南与 4 个内置 MCP 提示词（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）采用英文编写，兼容中文、英文及任意语言内容；同一个 npm 包还附带了轻量命令行工具 `dingcard`（适合脚本与 CI），仓库内提供标准 Agent Skill：[skills/dingcard/SKILL.md](skills/dingcard/SKILL.md)。
 
 | 工具 | 做什么 |
 |---|---|

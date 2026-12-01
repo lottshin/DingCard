@@ -24,10 +24,12 @@
     "dingcard"
   ],
   "bin": {
-    "dingcard-mcp": "dist/index.mjs"
+    "dingcard-mcp": "dist/index.mjs",
+    "dingcard": "dist/cli.mjs"
   },
   "files": [
     "dist/index.mjs",
+    "dist/cli.mjs",
     "dist/render.mjs",
     "dist/app",
     "npm-shrinkwrap.json",
@@ -35,7 +37,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.mjs --external:@modelcontextprotocol/sdk --external:playwright-core --external:zod --external:qrcode --banner:js='#!/usr/bin/env node' && esbuild src/render/renderer.ts --bundle --platform=node --format=esm --outfile=dist/render.mjs --external:playwright-core",
+    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.mjs --external:@modelcontextprotocol/sdk --external:playwright-core --external:zod --external:qrcode --banner:js='#!/usr/bin/env node' && esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/cli.mjs --external:playwright-core --external:qrcode --banner:js='#!/usr/bin/env node' && esbuild src/render/renderer.ts --bundle --platform=node --format=esm --outfile=dist/render.mjs --external:playwright-core",
     "start": "node dist/index.mjs",
     "test": "vitest run --config vitest.config.ts",
     "test:render": "vitest run --config vitest.render.config.ts",
