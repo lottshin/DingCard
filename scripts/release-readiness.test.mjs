@@ -53,11 +53,14 @@ function workflowJob(source, jobName) {
 }
 
 test('release entry documentation matches current versions and commands', () => {
-  assert.equal(exists('README.md'), true, 'README.md must exist')
+  assert.equal(exists('README.md'), true, 'README.md (English) must exist')
+  assert.equal(exists('README.zh-CN.md'), true, 'README.zh-CN.md (Chinese) must exist')
+  assert.equal(exists('README.en.md'), false, 'README.en.md is superseded by README.md')
   assert.equal(exists('CHANGELOG.md'), true, 'CHANGELOG.md must exist')
   assert.equal(exists('LICENSE'), true, 'MIT LICENSE must exist')
 
   const readme = read('README.md')
+  const readmeZh = read('README.zh-CN.md')
   const changelog = read('CHANGELOG.md')
   const backendPlan = read('docs/backend-plan.md')
   const releaseNotes = markdownSection(changelog, '[0.62.0] - 2026-11-30')
@@ -70,18 +73,27 @@ test('release entry documentation matches current versions and commands', () => 
   assert.equal(serverLock.packages[''].version, '0.3.0')
   assert.equal(exists('public/favicon.svg'), true, 'README header favicon must exist')
   assert.match(readme, /public\/favicon\.svg/)
-  assert.match(readme, /version-0\.62\.0/)
-  assert.match(readme, /专栏[\s\S]*备忘录[\s\S]*信笺[\s\S]*手账/)
-  assert.match(readme, /自由画布[\s\S]*八套/)
-  assert.match(readme, /独立图片[\s\S]*裁剪[\s\S]*八个黑柄/)
-  assert.match(backendPlan, /当前源码版本：前端 `0\.62\.0`，后端 `0\.3\.0`/)
+  assert.match(readme, /README\.zh-CN\.md/)
   assert.match(readme, /actions\/workflows\/ci\.yml\/badge\.svg/)
   assert.match(readme, /Node\.js 22\+/)
   assert.match(readme, /https:\/\/dingcard\.pages\.dev/)
-  assert.match(readme, /LocalStore[\s\S]*RemoteStore[\s\S]*不(?:会|自动)迁移/)
-  // Commands, server-mode setup and data modes live in the development guide, which the README links.
-  assert.equal(exists('docs/development.md'), true, 'development guide must exist')
+  assert.match(readme, /LocalStore[\s\S]*RemoteStore[\s\S]*does not move/)
   assert.match(readme, /docs\/development\.md/)
+
+  assert.match(readmeZh, /public\/favicon\.svg/)
+  assert.match(readmeZh, /href="README\.md"/)
+  assert.match(readmeZh, /version-0\.62\.0/)
+  assert.match(readmeZh, /专栏[\s\S]*备忘录[\s\S]*信笺[\s\S]*手账/)
+  assert.match(readmeZh, /自由画布[\s\S]*八套/)
+  assert.match(readmeZh, /独立图片[\s\S]*裁剪[\s\S]*八个黑柄/)
+  assert.match(backendPlan, /当前源码版本：前端 `0\.62\.0`，后端 `0\.3\.0`/)
+  assert.match(readmeZh, /actions\/workflows\/ci\.yml\/badge\.svg/)
+  assert.match(readmeZh, /Node\.js 22\+/)
+  assert.match(readmeZh, /https:\/\/dingcard\.pages\.dev/)
+  assert.match(readmeZh, /LocalStore[\s\S]*RemoteStore[\s\S]*不(?:会|自动)迁移/)
+  // Commands, server-mode setup and data modes live in the development guide, which both READMEs link.
+  assert.equal(exists('docs/development.md'), true, 'development guide must exist')
+  assert.match(readmeZh, /docs\/development\.md/)
   const development = read('docs/development.md')
   assert.match(development, /Node\.js 22\+/)
   for (const scriptName of Object.keys(frontend.scripts)) {
@@ -179,9 +191,17 @@ test('MCP automation package stays documented, versioned, and tested', () => {
     assert.match(mcpReadme, new RegExp(escapeRegExp(entry)), `docs/mcp.md must document ${entry}`)
   }
   const readme = read('README.md')
-  assert.match(readme, /MCP 自动化/, 'README must introduce the MCP surface')
-  assert.match(readme, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/, 'README connects clients through the npm package')
+  assert.match(readme, /MCP automation/, 'English README must introduce the MCP surface')
+  assert.match(readme, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/, 'English README connects clients through the npm package')
   assert.match(readme, /docs\/mcp\.md/)
+  const readmeZh = read('README.zh-CN.md')
+  assert.match(readmeZh, /MCP 自动化/, 'Chinese README must introduce the MCP surface')
+  assert.match(readmeZh, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/, 'Chinese README connects clients through the npm package')
+  assert.match(readmeZh, /docs\/mcp\.md/)
+  const mcpPkgReadme = read('mcp/README.md')
+  assert.match(mcpPkgReadme, /The MCP server for \[DingCard\]/)
+  assert.match(mcpPkgReadme, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/)
+  assert.match(mcpPkgReadme, /## 简体中文/)
   assert.match(read('docs/development.md'), /渲染管线测试/)
 })
 
@@ -417,6 +437,23 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
 
   const readme = read('README.md')
   for (const entry of [
+    'live demo',
+    'Vercel',
+    'git clone https://github.com/lottshin/DingCard.git',
+    'cp .env.example .env',
+    'openssl rand -hex 32',
+    'docker compose pull',
+    'docker compose up -d --no-build',
+    'curl -f http://127.0.0.1:8080/api/health',
+    'docs/deployment.md',
+  ]) {
+    assert.match(readme, new RegExp(escapeRegExp(entry)), `English README must keep ${entry}`)
+  }
+  const readmeDeploy = markdownSection(readme, 'Use and deploy')
+  assert.doesNotMatch(readmeDeploy, /docker compose (?:config|ps)|docker compose up[^\n]*--build/)
+
+  const readmeZh = read('README.zh-CN.md')
+  for (const entry of [
     '在线 Demo',
     'Vercel',
     'git clone https://github.com/lottshin/DingCard.git',
@@ -428,10 +465,10 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     'curl -f http://127.0.0.1:8080/api/health',
     'docs/deployment.md',
   ]) {
-    assert.match(readme, new RegExp(escapeRegExp(entry)), `README must keep ${entry}`)
+    assert.match(readmeZh, new RegExp(escapeRegExp(entry)), `Chinese README must keep ${entry}`)
   }
-  const readmeDeploy = markdownSection(readme, '使用与部署')
-  assert.doesNotMatch(readmeDeploy, /docker compose (?:config|ps)|docker compose up[^\n]*--build/)
+  const readmeZhDeploy = markdownSection(readmeZh, '使用与部署')
+  assert.doesNotMatch(readmeZhDeploy, /docker compose (?:config|ps)|docker compose up[^\n]*--build/)
 
   const deployment = read('docs/deployment.md')
   for (const entry of [

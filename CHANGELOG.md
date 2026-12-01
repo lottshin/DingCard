@@ -6,6 +6,7 @@
 
 ### Changed
 
+- 仓库首页 `README.md` 改为英文默认、顶部提供醒目的 **English · 简体中文** 切换，中文版迁至 `README.zh-CN.md`（原 `README.en.md` 移除）；npm 包页 `mcp/README.md` 同步改为英文优先并保留完整中文区。核对模板/工具数量与发版就绪的测试同步覆盖双语 README。
 - 构建和测试工具升级：Vite 5 → 7、Vitest 2 → 4、`@vitejs/plugin-react` 4 → 5，`dingcard-mcp` 打包用的 esbuild 0.21 → 0.28。0.62.0 之后 Dependabot 剩下的 35 个提醒全在这些开发工具里（其中严重 6 个、高危 5 个），升级后 `npm audit` 连开发依赖一起查，根目录、`mcp`、`server` 三处都为 0。它们只在开发和构建时用到，不进 npm 包，也不进镜像。打包目标改为 Vite 7 默认的 baseline-widely-available（Chrome、Edge 107，Firefox 104，Safari 16 起）；界面本来就用到 `:has()` 和 `color-mix()`，实际能用的浏览器范围不变。
 
 ## [0.62.0] - 2026-11-30
