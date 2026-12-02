@@ -60,11 +60,17 @@
 ### 一行命令套模板出图
 
 <p align="center">
-  <img src="docs/assets/social-preview.png" width="48%" alt="使用 dingcard CLI 与 og-card-freeform 模板生成的 OG 预览图">
-  <img src="docs/assets/launch-card-sample.png" width="48%" alt="使用 dingcard CLI 与 product-launch-freeform 模板生成的产品发布卡">
+  <img src="docs/assets/showcase-design-week-zh.webp" width="31%" alt="使用 dingcard CLI 与 design-week-freeform 模板生成的包豪斯设计周海报">
+  <img src="docs/assets/showcase-music-zh.webp" width="31%" alt="使用 dingcard CLI 与 music-festival-freeform 模板生成的海边音乐节海报">
+  <img src="docs/assets/showcase-exhibition-zh.webp" width="31%" alt="使用 dingcard CLI 与 exhibition-poster-freeform 模板生成的墨韵展览海报">
 </p>
 
-上面两张 `1200×630` 卡片均直接由 `dingcard poster` 套内置模板（`og-card-freeform`、`product-launch-freeform`）零手调渲染产出。
+<p align="center">
+  <img src="docs/assets/showcase-vinyl-zh.webp" width="32.5%" alt="使用 dingcard CLI 与 vinyl-cover-freeform 模板生成的黑胶歌单封面">
+  <img src="docs/assets/showcase-ticket-zh.webp" width="58%" alt="使用 dingcard CLI 与 event-banner-freeform 模板生成的打孔票根横幅">
+</p>
+
+包豪斯设计周（`design-week-freeform`）、合成波音乐节（`music-festival-freeform`）、墨韵展览（`exhibition-poster-freeform`）、黑胶歌单（`vinyl-cover-freeform`）与打孔票根（`event-banner-freeform`）——全部由 `dingcard poster` 一行命令零手调渲染产出。
 
 ### 纯矢量绘制：山月 · 藍染海報（零位图）
 

@@ -7,7 +7,7 @@
 ### Added
 
 - 补齐英文核心文档 `docs/mcp.en.md`（MCP 接入、22 个工具、4 个 Prompts、CLI 与环境变量）与 `docs/deployment.en.md`（Docker 单容器部署、HTTPS、备份与升级），并与中文文档互链。
-- 使用 `dingcard` CLI 实拍生成仓库 Social Preview 图（`docs/assets/social-preview.png`）与产品发布卡示例（`docs/assets/launch-card-sample.png`）用于双语 README 展示。
+- 使用 `dingcard` CLI 实拍生成仓库票根风 Social Preview 图（`docs/assets/social-preview.png`，`1280×640`）及高辨识度模板作品展示（包豪斯设计周、合成波音乐节、墨韵展览、黑胶歌单、打孔票根，WebP 轻量化），用于双语 README。
 
 ### Changed
 

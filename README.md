@@ -60,11 +60,17 @@ Requires **Node.js 22+** and a local **Google Chrome** installation for headless
 ### Built from templates in one CLI/MCP call
 
 <p align="center">
-  <img src="docs/assets/social-preview.png" width="48%" alt="Open Graph card rendered via dingcard CLI with og-card-freeform">
-  <img src="docs/assets/launch-card-sample.png" width="48%" alt="Product launch banner rendered via dingcard CLI with product-launch-freeform">
+  <img src="docs/assets/showcase-design-week-en.webp" width="31%" alt="Bauhaus Swiss poster rendered via dingcard CLI with design-week-freeform">
+  <img src="docs/assets/showcase-music-en.webp" width="31%" alt="Synthwave concert poster rendered via dingcard CLI with music-festival-freeform">
+  <img src="docs/assets/showcase-exhibition-en.webp" width="31%" alt="Minimalist ink exhibition poster rendered via dingcard CLI with exhibition-poster-freeform">
 </p>
 
-Both `1200×630` cards above were generated directly with `dingcard poster` from the built-in `og-card-freeform` and `product-launch-freeform` templates—no manual touch-ups.
+<p align="center">
+  <img src="docs/assets/showcase-vinyl-en.webp" width="31%" alt="Vinyl record sleeve playlist cover rendered via dingcard CLI with vinyl-cover-freeform">
+  <img src="docs/assets/social-preview.png" width="62%" alt="Die-cut admission ticket banner rendered via dingcard CLI with event-banner-freeform">
+</p>
+
+Swiss Bauhaus (`design-week-freeform`), synthwave concert (`music-festival-freeform`), ink exhibition (`exhibition-poster-freeform`), vinyl sleeve (`vinyl-cover-freeform`), and die-cut ticket (`event-banner-freeform`)—each rendered directly with `dingcard poster`, zero manual retouching.
 
 ### Pure vector art: *Yamatsuki*, zero raster images
 
