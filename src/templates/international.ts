@@ -265,7 +265,7 @@ export function createFounderPitchDocument(): FreeformDocument {
     return [
       shapeNode('rect', 980, y, 820, 206, solid(PITCH.card), { name: `卡片${n}`, stroke: PITCH.border, strokeWidth: 2, cornerRadius: 20 }),
       shapeNode('rect', 1016, y + 34, 10, 44, solid(PITCH.accent), { name: `标记${n}`, cornerRadius: 5 }),
-      textNode(title, 1046, y + 28, 720, 56, { name: `要点${n}`, fontSize: 40, fontFamily: SANS, textFill: solid(PITCH.ink), fontWeight: 'bold', lineHeight: 1.25 }),
+      textNode(title, 1046, y + 24, 720, 60, { name: `要点${n}`, fontSize: 36, fontFamily: SANS, textFill: solid(PITCH.ink), fontWeight: 'bold', lineHeight: 1.25 }),
       textNode(note, 1046, y + 92, 720, 98, { name: `说明${n}`, fontSize: 28, fontFamily: SANS, textFill: solid(PITCH.muted), lineHeight: 1.5 }),
     ]
   }
@@ -332,8 +332,8 @@ export const FOUNDER_PITCH_LAYOUTS: Record<DeckLayoutId, () => FreeformSlide> = 
       return [
         pathNode(circlePath(26, 26, 26), 920, y + 8, 52, 52, { name: `编号底${n}`, fill: solid(PITCH.accent), strokeWidth: 0 }),
         textNode(String(index + 1), 920, y + 14, 52, 40, { name: `编号${n}`, fontSize: 26, fontFamily: ARCHIVO, textFill: solid(PITCH.ink), align: 'center' }),
-        textNode(title, 1000, y + 2, 800, 50, { name: `要点${n}`, fontSize: 38, fontFamily: SANS, textFill: solid(PITCH.ink), fontWeight: 'bold', lineHeight: 1.25 }),
-        textNode(note, 1000, y + 54, 800, 74, { name: `说明${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(PITCH.muted), lineHeight: 1.42 }),
+        textNode(title, 1000, y, 800, 54, { name: `要点${n}`, fontSize: 34, fontFamily: SANS, textFill: solid(PITCH.ink), fontWeight: 'bold', lineHeight: 1.25 }),
+        textNode(note, 1000, y + 56, 800, 74, { name: `说明${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(PITCH.muted), lineHeight: 1.42 }),
         lineNode(920, y + 136, 880, PITCH.border, 2, { name: `要点线${n}` }),
       ]
     }
@@ -395,7 +395,7 @@ export function createLinkedinCarouselDocument(): FreeformDocument {
     return [
       shapeNode('rect', 84, y, 912, 174, solid(CAROUSEL.white), { name: `卡片${n}`, stroke: CAROUSEL.rule, strokeWidth: 2, cornerRadius: 20, shadow: { color: '#14171f', blur: 18, offsetX: 0, offsetY: 6 } }),
       pathNode(circlePath(16, 16, 16), 118, y + 36, 32, 32, { name: `标记${n}`, fill: solid(CAROUSEL.blue), strokeWidth: 0 }),
-      textNode(title, 168, y + 24, 796, 52, { name: `要点${n}`, fontSize: 36, fontFamily: SANS, textFill: solid(CAROUSEL.ink), fontWeight: 'bold', lineHeight: 1.25 }),
+      textNode(title, 168, y + 22, 796, 56, { name: `要点${n}`, fontSize: 34, fontFamily: SANS, textFill: solid(CAROUSEL.ink), fontWeight: 'bold', lineHeight: 1.25 }),
       textNode(note, 168, y + 82, 796, 78, { name: `说明${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(CAROUSEL.muted), lineHeight: 1.44 }),
     ]
   }
@@ -461,8 +461,8 @@ export const LINKEDIN_CAROUSEL_LAYOUTS: Record<DeckLayoutId, () => FreeformSlide
       return [
         pathNode(circlePath(24, 24, 24), 84, y + 10, 48, 48, { name: `编号底${n}`, fill: solid(CAROUSEL.blue), strokeWidth: 0 }),
         textNode(String(index + 1), 84, y + 17, 48, 36, { name: `编号${n}`, fontSize: 24, fontFamily: ARCHIVO, textFill: solid('#ffffff'), align: 'center' }),
-        textNode(title, 156, y + 4, 840, 48, { name: `要点${n}`, fontSize: 34, fontFamily: SANS, textFill: solid(CAROUSEL.ink), fontWeight: 'bold', lineHeight: 1.25 }),
-        textNode(note, 156, y + 54, 840, 70, { name: `说明${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(CAROUSEL.muted), lineHeight: 1.4 }),
+        textNode(title, 156, y + 2, 840, 52, { name: `要点${n}`, fontSize: 33, fontFamily: SANS, textFill: solid(CAROUSEL.ink), fontWeight: 'bold', lineHeight: 1.25 }),
+        textNode(note, 156, y + 56, 840, 70, { name: `说明${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(CAROUSEL.muted), lineHeight: 1.4 }),
         lineNode(84, y + 134, 912, CAROUSEL.rule, 2, { name: `要点线${n}` }),
       ]
     }
@@ -534,12 +534,12 @@ export function createProductLaunchDocument(): FreeformDocument {
   const muted = '#57534e'
   const coral = '#c73e1d'
   const row = (index: number, text: string): FreeformSceneNode[] => {
-    const y = 136 + index * 124
+    const y = 132 + index * 130
     const n = NUMBERED[index]
     return [
-      pathNode(circlePath(14, 14, 14), 732, y + 12, 28, 28, { name: `圆点${n}`, fill: solid(coral), strokeWidth: 0 }),
-      textNode(text, 778, y + 4, 326, 86, { name: `信息${n}`, fontSize: 25, fontFamily: SANS, textFill: solid(ink), fontWeight: 'bold', lineHeight: 1.38 }),
-      ...(index < 2 ? [lineNode(732, y + 104, 372, '#e7e2d9', 1.5, { name: `隔线${n}` })] : []),
+      pathNode(circlePath(14, 14, 14), 728, y + 12, 28, 28, { name: `圆点${n}`, fill: solid(coral), strokeWidth: 0 }),
+      textNode(text, 772, y + 2, 340, 102, { name: `信息${n}`, fontSize: 23, fontFamily: SANS, textFill: solid(ink), fontWeight: 'bold', lineHeight: 1.38 }),
+      ...(index < 2 ? [lineNode(728, y + 114, 384, '#e7e2d9', 1.5, { name: `隔线${n}` })] : []),
     ]
   }
   return documentFromSlides([
@@ -548,12 +548,12 @@ export function createProductLaunchDocument(): FreeformDocument {
       shapeNode('rect', 64, 56, 264, 46, solid(coral), { name: '角标底', cornerRadius: 23 }),
       textNode('RELEASE v1.0', 64, 64, 264, 32, { name: '角标', fontSize: 20, fontFamily: SANS, textFill: solid('#ffffff'), fontWeight: 'bold', align: 'center', letterSpacing: 3 }),
       textNode('Meet DingCard\nFor Global Teams', 64, 130, 590, 194, { name: '标题', fontSize: 66, fontFamily: PLAYFAIR, textFill: solid(ink), fontWeight: 'bold', lineHeight: 1.16 }),
-      textNode('English MCP tools, CLI automation, and international card templates — open source under MIT.', 64, 336, 590, 114, { name: '副标题', fontSize: 26, fontFamily: SANS, textFill: solid(muted), lineHeight: 1.5 }),
+      textNode('English MCP tools, CLI automation, and international card templates — open source under MIT.', 64, 334, 590, 122, { name: '副标题', fontSize: 24, fontFamily: SANS, textFill: solid(muted), lineHeight: 1.48 }),
       shapeNode('rect', 64, 480, 260, 66, solid(ink), { name: '按钮底板', cornerRadius: 33 }),
       textNode('Try Live Demo →', 64, 496, 260, 38, { name: '按钮文字', fontSize: 24, fontFamily: SANS, textFill: solid('#ffffff'), fontWeight: 'bold', align: 'center' }),
       textNode('DINGCARD.PAGES.DEV', 350, 498, 304, 34, { name: '品牌', fontSize: 20, fontFamily: SANS, textFill: solid(muted), fontWeight: 'bold', letterSpacing: 3 }),
       shapeNode('rect', 694, 64, 442, 502, solid('#ffffff'), { name: '亮点卡', stroke: '#e7e2d9', strokeWidth: 2, cornerRadius: 24, shadow: { color: '#785a3a', blur: 28, offsetX: 0, offsetY: 12 } }),
-      textNode("WHAT'S NEW", 732, 90, 372, 32, { name: '卡标题', fontSize: 20, fontFamily: SANS, textFill: solid(coral), fontWeight: 'bold', letterSpacing: 4 }),
+      textNode("WHAT'S NEW", 728, 90, 384, 32, { name: '卡标题', fontSize: 20, fontFamily: SANS, textFill: solid(coral), fontWeight: 'bold', letterSpacing: 4 }),
       ...row(0, 'Faster headless renders with warm browser reuse'),
       ...row(1, 'Built-in MCP prompts, CLI, and official SKILL.md'),
       ...row(2, 'OG, 4:5 carousel, and founder pitch templates'),
@@ -624,7 +624,7 @@ export function createCreatorCardDocument(): FreeformDocument {
       textNode('CRAFT NOTES', 124, 125, 264, 32, { name: '角标', fontSize: 20, fontFamily: SANS, textFill: solid(gold), fontWeight: 'bold', align: 'center', letterSpacing: 4 }),
       textNode('The Quiet Craft\nOf Readable\nDesign', 124, 192, 832, 300, { name: '标题', fontSize: 84, fontFamily: PLAYFAIR, textFill: solid(ink), fontWeight: 'bold', lineHeight: 1.14 }),
       textNode('Three small typography checks before you hit publish.', 124, 506, 832, 104, { name: '副标题', fontSize: 32, fontFamily: SANS, textFill: solid(goldInk), fontWeight: 'bold', lineHeight: 1.42 }),
-      textNode('Readers decide whether to stay in two seconds. Give your headline air, keep body copy steady, and let margins frame the message.', 124, 622, 832, 126, { name: '正文', fontSize: 27, fontFamily: SANS, textFill: solid(muted), lineHeight: 1.52 }),
+      textNode('Readers decide whether to stay in two seconds. Give your headline air, keep body copy steady, and let margins frame the message.', 124, 618, 832, 132, { name: '正文', fontSize: 25, fontFamily: SANS, textFill: solid(muted), lineHeight: 1.52 }),
       lineNode(124, 764, 832, goldInk, 2, { name: '中线' }),
       ...row(0, 'One clear focal point per frame'),
       ...row(1, 'Contrast ratio above 4.5:1 for all body copy'),
