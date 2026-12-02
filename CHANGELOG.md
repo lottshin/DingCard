@@ -4,17 +4,24 @@
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-02
+
 ### Added
 
-- 新增 2 种国际高频尺寸预设（`og` 社交预览图 `1200×630`、`portrait-4x5` 海外竖卡 `1080×1350`，总预设尺寸达 10 种）和 6 套原生英文国际模板（总模板数 94 套）：两套三页套图「英文路演」（`founder-pitch-freeform`，16:9，含完整 4 种自动版式）、「海外轮播」（`linkedin-carousel-freeform`，4:5，含完整 4 种自动版式），以及四张单页「OG 分享图」（`og-card-freeform`）、「产品发布卡」（`product-launch-freeform`）、「X 观点卡」（`x-thread-freeform`）和「竖版观点卡」（`creator-card-freeform`）。模板中心和模板弹框按当前界面语言自然排序（中文界面优先展示中文模板，英文界面优先展示国际模板），所有模板均可自由检索。评测新增 6 道国际模板题目，共 90 题。
+- 新增 2 种国际高频尺寸预设（`og` 社交预览图 `1200×630`、`portrait-4x5` 海外竖卡 `1080×1350`，总预设尺寸达 10 种）和 6 套原生英文国际模板（总模板数 94 套）：两套三页套图「英文路演」（`founder-pitch-freeform`，16:9，含完整 4 种自动版式）、「海外轮播」（`linkedin-carousel-freeform`，4:5，含完整 4 种自动版式），以及四张单页「OG 分享图」（`og-card-freeform`）、「产品发布卡」（`product-launch-freeform`）、「X 观点卡」（`x-thread-freeform`）和「竖版观点卡」（`creator-card-freeform`）。模板中心和模板弹框按当前界面语言自然排序（中文界面优先展示中文模板，英文界面优先展示国际模板），所有模板均可自由检索。评测新增 6 道国际模板题目，共 90 题（全部 0 问题、0 丢内容）。
 - `dingcard-mcp` 新增 4 个内置 MCP Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、附带轻量命令行入口 `dingcard`（支持 `templates`、`outline`、`poster`、`html`、`markdown`、`check`、`render`），并在仓库提供标准 Agent Skill（`skills/dingcard/SKILL.md`）。
 
 ### Changed
 
+- 前端与 MCP 版本升至 `0.63.0`；服务端仍为 `0.3.0`，文档版本仍为 44。`0.63.0` 镜像随 `v0.63.0` 标签发布；README、Compose 和部署文档固定已发布的 GHCR `0.62.0` 镜像。LocalStore 与 RemoteStore 仍是独立数据源，切换模式时不自动迁移账号、草稿或图片。
 - `dingcard-mcp` 的全部工具说明、参数描述、资源描述与 `get_guide` 指南切换为精炼英文（大模型处理中文、英文及混合内容均无障碍，同时打通海外 MCP Registry / Glama 客户端体验）。
-- MCP 与服务端无头渲染改为在长会话内复用同一个 Chromium 进程（每次调用隔离独立 `BrowserContext`，断线自动恢复，进程退出或空闲 60 秒后自动关闭释放内存，可通过 `DINGCARD_BROWSER_IDLE_MS` 调整，设 `0` 禁用复用），显著减少连续 `check_document`、`render_document`、`create_document_from_html` 的冷启动耗时。
+- MCP 与服务端无头渲染改为在长会话内复用同一个 Chromium 进程（每次调用隔离独立 `BrowserContext`，字体抓取保持独立上下文避免触发后台 `requestAnimationFrame` 节流，断线自动恢复，进程退出或空闲 60 秒后自动关闭释放内存，可通过 `DINGCARD_BROWSER_IDLE_MS` 调整，设 `0` 禁用复用），显著减少连续 `check_document`、`render_document`、`create_document_from_html` 的冷启动耗时。
 - 仓库首页 `README.md` 改为英文默认、顶部提供醒目的 **English · 简体中文** 切换，中文版迁至 `README.zh-CN.md`（原 `README.en.md` 移除）；npm 包页 `mcp/README.md` 同步改为英文优先并保留完整中文区。核对模板/工具数量与发版就绪的测试同步覆盖双语 README。
 - 构建和测试工具升级：Vite 5 → 7、Vitest 2 → 4、`@vitejs/plugin-react` 4 → 5，`dingcard-mcp` 打包用的 esbuild 0.21 → 0.28。0.62.0 之后 Dependabot 剩下的 35 个提醒全在这些开发工具里（其中严重 6 个、高危 5 个），升级后 `npm audit` 连开发依赖一起查，根目录、`mcp`、`server` 三处都为 0。它们只在开发和构建时用到，不进 npm 包，也不进镜像。打包目标改为 Vite 7 默认的 baseline-widely-available（Chrome、Edge 107，Firefox 104，Safari 16 起）；界面本来就用到 `:has()` 和 `color-mix()`，实际能用的浏览器范围不变。
+
+### Security
+
+- `dingcard-mcp` 的间接依赖 `cross-spawn` 7.0.6 → 7.1.0（Dependabot #48 / GHSA-ghv9-86vm-4v8m），修复 Windows 下调用批处理文件时的命令注入严重漏洞，随 npm 包依赖锁同步更新。根目录、`mcp`、`server` 三处 `npm audit` 均为 0。
 
 ## [0.62.0] - 2026-11-30
 
