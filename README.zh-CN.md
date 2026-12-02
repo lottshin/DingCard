@@ -72,14 +72,17 @@
 
 包豪斯设计周（`design-week-freeform`）、合成波音乐节（`music-festival-freeform`）、墨韵展览（`exhibition-poster-freeform`）、黑胶歌单（`vinyl-cover-freeform`）与打孔票根（`event-banner-freeform`）——全部由 `dingcard poster` 一行命令零手调渲染产出。
 
-### 纯矢量绘制：山月 · 藍染海報（零位图）
+### 一次调用生成多页套图与可编辑图表
 
 <p align="center">
-  <img src="docs/assets/yamatsuki-poster.png" width="34%" alt="山月蓝染海报：渐变夜空、月晕、三层山脊与湖面波纹，纯形状与线段构成">
-  <img src="docs/assets/yamatsuki-anatomy.png" width="34%" alt="山月海报构造解剖页：月晕堆叠、山脊三层、波纹控点与多段渐变谱">
+  <img src="docs/assets/showcase-deck-spotlight-zh.webp" width="96%" alt="使用 DingCard MCP 与 spotlight-freeform 生成的 16:9 第三季度业务回顾三页演示套图：封面、观点页与可编辑矢量柱状图">
 </p>
 
-整张海报完全由 MCP 绘制，未用一张图片：54 个形状、46 条线段、5 段文字和 9 组多段渐变。整份文档在 [docs/assets/yamatsuki-poster.json](docs/assets/yamatsuki-poster.json)，拖进「我的项目」即可拆开重编。
+<p align="center">
+  <img src="docs/assets/showcase-deck-blueprint-zh.webp" width="96%" alt="使用 DingCard MCP 与 blueprint-freeform 生成的 3:4 装修预算四页蓝图套图：封面、可编辑矢量环形图、三条铁律清单与 APPROVED 印章收尾">
+</p>
+
+调用 `create_document_from_content` 配合 `check_document(fix: true)` 一次生成：16:9 演示套图（`spotlight-freeform`，含实时可编辑柱状图）与 3:4 工程蓝图套图（`blueprint-freeform`，含实时可编辑环形图与自动版式切换：封面、观点、图表、清单、收尾）。整份文档在 [docs/assets/blueprint-deck-zh.json](docs/assets/blueprint-deck-zh.json)，拖进「我的项目」即可直接改数据、配色和任意文字图层。
 
 ## 双工作台
 
@@ -114,7 +117,7 @@
 
 模板中心按当前界面语言自然排序（中文界面优先中文模板，英文界面优先国际模板），全部支持按名称、用途、尺寸、风格、颜色和收藏检索。欢迎按 [贡献模板](docs/templates.md) 提交 PR。
 
-![叮卡模板中心：搜索、按用途分类、按尺寸风格颜色筛选，每套模板按自己的比例排开](docs/assets/template-center.png)
+![叮卡模板中心展示全部 94 套模板（Markdown 卡片 9 套、自由编辑 85 套）：搜索、按用途分类、按尺寸风格颜色筛选，每套活动海报与卡片按自己的比例排开](docs/assets/template-center-zh.webp)
 
 ## MCP 自动化
 

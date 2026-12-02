@@ -20,7 +20,7 @@
   </p>
 </div>
 
-![The DingCard freeform canvas: a music festival poster with its title selected and the toolbar above it showing font, size, alignment, opacity, position and layer order](docs/assets/freeform-canvas.webp)
+![The DingCard freeform canvas in English: a 3-slide Q3 Product Review keynote with its headline selected next to a live bar chart and the top toolbar showing font, size, alignment, opacity, position and layer stacking](docs/assets/freeform-canvas-en.webp)
 
 <p align="center"><strong>94</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
@@ -72,14 +72,17 @@ Requires **Node.js 22+** and a local **Google Chrome** installation for headless
 
 Swiss Bauhaus (`design-week-freeform`), synthwave concert (`music-festival-freeform`), ink exhibition (`exhibition-poster-freeform`), vinyl sleeve (`vinyl-cover-freeform`), and die-cut ticket (`event-banner-freeform`)—each rendered directly with `dingcard poster`, zero manual retouching.
 
-### Pure vector art: *Yamatsuki*, zero raster images
+### Multi-page decks & editable charts in one call
 
 <p align="center">
-  <img src="docs/assets/yamatsuki-poster.png" width="34%" alt="Yamatsuki indigo-dye poster: a gradient night sky, a moon halo, three layers of ridges and ripples on a lake, made only of shapes and lines">
-  <img src="docs/assets/yamatsuki-anatomy.png" width="34%" alt="Anatomy of the poster: the stacked moon halo, the three ridge layers, the ripple control points and the multi-stop gradients">
+  <img src="docs/assets/showcase-deck-spotlight-en.webp" width="96%" alt="Three-slide 16:9 Q3 Product Review keynote generated via DingCard MCP using spotlight-freeform: Swiss cover, takeaway slide, and live vector bar chart">
 </p>
 
-Drawn entirely through MCP using 54 shapes, 46 lines, 5 texts, and 9 multi-stop gradients. The moon halo is stacked blurred ellipses; the lake ripples are individual lines (red dots mark their control points). Grab [docs/assets/yamatsuki-poster.json](docs/assets/yamatsuki-poster.json) and drag it into **My projects** to inspect or edit every layer.
+<p align="center">
+  <img src="docs/assets/showcase-deck-blueprint-en.webp" width="96%" alt="Four-card 3:4 Studio Build Budget deck generated via DingCard MCP using blueprint-freeform: drafting cover, live donut ring chart, numbered rules, and approved stamp closing">
+</p>
+
+Built with `create_document_from_content` and `check_document(fix: true)`—a 16:9 Swiss keynote (`spotlight-freeform`) with a live bar chart and a 3:4 drafting blueprint deck (`blueprint-freeform`) with a live ring chart and automatic page layouts (cover, statement, chart, list, closing). Grab [docs/assets/blueprint-deck-en.json](docs/assets/blueprint-deck-en.json) and drag it into **My projects** to edit any chart value, bar color, or text layer in the browser.
 
 ## Two workspaces, one editor
 
@@ -102,7 +105,7 @@ Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Tw
 - Images always stay uncropped and scale down when taller than a card; drag handles resize pasted images directly in the preview.
 - Switch between 9 looks (Column, Notes, Letter, Midnight, Aurora, Doc, Rice paper, Swiss, Journal) without touching your Markdown text.
 
-![The DingCard Markdown workbench: the source on the left, the looks panel listing nine looks, and the Midnight look paginated on the right](docs/assets/markdown-looks.webp)
+![The DingCard Markdown workbench in English: Markdown source on the left, the nine long-read looks popover open, and the Midnight look paginated on the right](docs/assets/markdown-looks-en.webp)
 
 ## Templates
 
@@ -114,7 +117,7 @@ Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Tw
 
 Templates automatically prioritize your active UI language (English or Chinese) while keeping all 94 searchable by name, tag, use, size, style, color, or favorites. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
 
-![The DingCard template center: search, categories by use, filters by size, style and colour, each template at its own ratio](docs/assets/template-center.png)
+![The DingCard template center in English showing 94 templates (9 Markdown Cards, 85 Freeform): search, use-case categories, filters by size, style and colour, with English templates prioritized first and each card rendered at its own ratio](docs/assets/template-center-en.webp)
 
 ## MCP automation
 

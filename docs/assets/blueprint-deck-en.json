@@ -1,0 +1,1326 @@
+{
+  "documentVersion": 44,
+  "slides": [
+    {
+      "id": "3eb59863-8139-490c-8732-b248690ae99f",
+      "name": "Cover",
+      "width": 1080,
+      "height": 1440,
+      "background": {
+        "type": "solid",
+        "color": "#174478"
+      },
+      "nodes": [
+        {
+          "id": "3ff08535-7836-4cc2-bedd-416299ab6424",
+          "name": "细网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 60 0 V 1440 M 120 0 V 1440 M 180 0 V 1440 M 240 0 V 1440 M 300 0 V 1440 M 360 0 V 1440 M 420 0 V 1440 M 480 0 V 1440 M 540 0 V 1440 M 600 0 V 1440 M 660 0 V 1440 M 720 0 V 1440 M 780 0 V 1440 M 840 0 V 1440 M 900 0 V 1440 M 960 0 V 1440 M 1020 0 V 1440 M 1080 0 V 1440 M 0 60 H 1080 M 0 120 H 1080 M 0 180 H 1080 M 0 240 H 1080 M 0 300 H 1080 M 0 360 H 1080 M 0 420 H 1080 M 0 480 H 1080 M 0 540 H 1080 M 0 600 H 1080 M 0 660 H 1080 M 0 720 H 1080 M 0 780 H 1080 M 0 840 H 1080 M 0 900 H 1080 M 0 960 H 1080 M 0 1020 H 1080 M 0 1080 H 1080 M 0 1140 H 1080 M 0 1200 H 1080 M 0 1260 H 1080 M 0 1320 H 1080 M 0 1380 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.09
+        },
+        {
+          "id": "9825369c-494c-4430-ab5d-4111ed313ae8",
+          "name": "粗网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 240 0 V 1440 M 480 0 V 1440 M 720 0 V 1440 M 960 0 V 1440 M 0 240 H 1080 M 0 480 H 1080 M 0 720 H 1080 M 0 960 H 1080 M 0 1200 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.16
+        },
+        {
+          "id": "47c6959c-e671-48f1-a4b2-05b3e8e6eb30",
+          "name": "尺寸标注",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 194,
+          "width": 904,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#f2f6fc",
+          "strokeWidth": 2,
+          "startCap": "arrow",
+          "endCap": "arrow"
+        },
+        {
+          "id": "68cbf238-27d2-4267-bced-92d76cf837bd",
+          "name": "图形圆",
+          "locked": false,
+          "hidden": false,
+          "x": 700,
+          "y": 800,
+          "width": 240,
+          "height": 240,
+          "rotation": 0,
+          "scale": 1,
+          "type": "shape",
+          "shape": "ellipse",
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#f2f6fc",
+          "strokeWidth": 3
+        },
+        {
+          "id": "5badc482-9b65-4fe2-a23c-2623b88094f6",
+          "name": "中心线横",
+          "locked": false,
+          "hidden": false,
+          "x": 670,
+          "y": 914,
+          "width": 300,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#b9cde6",
+          "strokeWidth": 2,
+          "dash": 10
+        },
+        {
+          "id": "cc1f122a-2b15-472d-9422-0f8f1f753900",
+          "name": "中心线竖",
+          "locked": false,
+          "hidden": false,
+          "x": 670,
+          "y": 914,
+          "width": 300,
+          "height": 12,
+          "rotation": 90,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#b9cde6",
+          "strokeWidth": 2,
+          "dash": 10
+        },
+        {
+          "id": "09b84a05-6013-4649-897e-04b9360535ab",
+          "name": "图签框",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 1110,
+          "width": 904,
+          "height": 170,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 2 2 H 902 V 168 H 2 Z M 302 2 V 168 M 602 2 V 168",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 904,
+            "height": 170
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#f2f6fc",
+          "strokeWidth": 3,
+          "cap": "butt",
+          "join": "miter"
+        },
+        {
+          "id": "0e943446-eace-4c71-9abf-e58cf7615be2",
+          "name": "刊头",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 86,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BLUEPRINT · PLAN A",
+          "fontSize": 24,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        },
+        {
+          "id": "aa535e8f-89d1-4294-93d5-b68863ba6748",
+          "name": "尺寸数字",
+          "locked": false,
+          "hidden": false,
+          "x": 480,
+          "y": 182,
+          "width": 120,
+          "height": 36,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "1080",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "center",
+          "fontWeight": "normal",
+          "letterSpacing": 2,
+          "effect": {
+            "type": "background",
+            "color": "#174478",
+            "amount": 30,
+            "radius": 0
+          }
+        },
+        {
+          "id": "2379bed0-3b62-4218-8826-be5b065fef0c",
+          "name": "主标题",
+          "locked": false,
+          "hidden": false,
+          "x": 80,
+          "y": 230,
+          "width": 920,
+          "height": 428,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Studio Build\nBudget",
+          "fontSize": 123,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "22cbe1e8-f00e-4c69-85be-5502a99bd1dc",
+          "name": "导语",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 670,
+          "width": 600,
+          "height": 140,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Allocation, three rules, and sign-off",
+          "fontSize": 40,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "lineHeight": 1.55
+        },
+        {
+          "id": "9b7a4685-73d3-4a87-9078-b185d721d67b",
+          "name": "图形标注",
+          "locked": false,
+          "hidden": false,
+          "x": 700,
+          "y": 1046,
+          "width": 240,
+          "height": 40,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Ø 240",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "center",
+          "fontWeight": "normal",
+          "letterSpacing": 3
+        },
+        {
+          "id": "fa8a774e-4dcb-485a-82cb-1217027672a2",
+          "name": "编号标签",
+          "locked": false,
+          "hidden": false,
+          "x": 116,
+          "y": 1126,
+          "width": 280,
+          "height": 36,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "SHEET",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 4
+        },
+        {
+          "id": "ce39af31-d457-4156-8cf5-65cf811df74c",
+          "name": "图纸编号",
+          "locked": false,
+          "hidden": false,
+          "x": 116,
+          "y": 1180,
+          "width": 260,
+          "height": 70,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BP-01",
+          "fontSize": 44,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "letterSpacing": 2
+        },
+        {
+          "id": "63476e18-4da6-4a6f-b06b-5f16aded38b6",
+          "name": "比例标签",
+          "locked": false,
+          "hidden": false,
+          "x": 418,
+          "y": 1126,
+          "width": 280,
+          "height": 36,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "SCALE",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 4
+        },
+        {
+          "id": "a0525ea3-8ea4-4b89-b738-2bdaa829d097",
+          "name": "比例",
+          "locked": false,
+          "hidden": false,
+          "x": 418,
+          "y": 1180,
+          "width": 260,
+          "height": 70,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "1 : 1",
+          "fontSize": 44,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "letterSpacing": 2
+        },
+        {
+          "id": "26d2fcb6-ea25-4b82-9c7f-886a038bba4c",
+          "name": "日期标签",
+          "locked": false,
+          "hidden": false,
+          "x": 718,
+          "y": 1126,
+          "width": 280,
+          "height": 36,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "DATE",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 4
+        },
+        {
+          "id": "dd02a178-1893-43bb-b04a-c057481ec2f3",
+          "name": "日期",
+          "locked": false,
+          "hidden": false,
+          "x": 718,
+          "y": 1180,
+          "width": 260,
+          "height": 70,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "2026.10",
+          "fontSize": 44,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "letterSpacing": 2
+        }
+      ]
+    },
+    {
+      "id": "08ac596f-fc32-4b5b-b19a-7b6815034dd5",
+      "name": "Budget",
+      "width": 1080,
+      "height": 1440,
+      "background": {
+        "type": "solid",
+        "color": "#174478"
+      },
+      "nodes": [
+        {
+          "id": "93cc5d62-de24-4ec1-9d07-67a8359da3e8",
+          "name": "细网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 60 0 V 1440 M 120 0 V 1440 M 180 0 V 1440 M 240 0 V 1440 M 300 0 V 1440 M 360 0 V 1440 M 420 0 V 1440 M 480 0 V 1440 M 540 0 V 1440 M 600 0 V 1440 M 660 0 V 1440 M 720 0 V 1440 M 780 0 V 1440 M 840 0 V 1440 M 900 0 V 1440 M 960 0 V 1440 M 1020 0 V 1440 M 1080 0 V 1440 M 0 60 H 1080 M 0 120 H 1080 M 0 180 H 1080 M 0 240 H 1080 M 0 300 H 1080 M 0 360 H 1080 M 0 420 H 1080 M 0 480 H 1080 M 0 540 H 1080 M 0 600 H 1080 M 0 660 H 1080 M 0 720 H 1080 M 0 780 H 1080 M 0 840 H 1080 M 0 900 H 1080 M 0 960 H 1080 M 0 1020 H 1080 M 0 1080 H 1080 M 0 1140 H 1080 M 0 1200 H 1080 M 0 1260 H 1080 M 0 1320 H 1080 M 0 1380 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.09
+        },
+        {
+          "id": "54717aa1-2b8a-4c05-bb44-e9bfe62e0493",
+          "name": "粗网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 240 0 V 1440 M 480 0 V 1440 M 720 0 V 1440 M 960 0 V 1440 M 0 240 H 1080 M 0 480 H 1080 M 0 720 H 1080 M 0 960 H 1080 M 0 1200 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.16
+        },
+        {
+          "id": "32f37aab-8980-4aee-b841-93b8b8c258c2",
+          "name": "尺寸标注",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 476,
+          "width": 904,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#ffd166",
+          "strokeWidth": 2,
+          "startCap": "arrow",
+          "endCap": "arrow"
+        },
+        {
+          "id": "7f9abf58-0603-4d89-b70d-c297d6855a76",
+          "name": "刊头",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 86,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "SECTION",
+          "fontSize": 24,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        },
+        {
+          "id": "db6e4255-b0aa-476d-acf8-34a81b7471e6",
+          "name": "图纸编号",
+          "locked": false,
+          "hidden": false,
+          "x": 692,
+          "y": 86,
+          "width": 300,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BP-02",
+          "fontSize": 26,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "right",
+          "fontWeight": "bold",
+          "letterSpacing": 4
+        },
+        {
+          "id": "3c3b037a-d6be-4e3e-91d0-8f4b43826da8",
+          "name": "标题",
+          "locked": false,
+          "hidden": false,
+          "x": 80,
+          "y": 196,
+          "width": 920,
+          "height": 150,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Where It Goes",
+          "fontSize": 104,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold"
+        },
+        {
+          "id": "2954fdc2-6821-4724-85f9-4c38b4ae35bb",
+          "name": "页脚",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 1318,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BLUEPRINT / DATA",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        },
+        {
+          "id": "7ed335cf-4382-49c2-8890-2738c3dc1333",
+          "name": "图表",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 604,
+          "width": 904,
+          "height": 640,
+          "rotation": 0,
+          "scale": 1,
+          "type": "chart",
+          "chartKind": "ring",
+          "labels": [
+            "Structure",
+            "Lighting",
+            "Audio",
+            "Finish"
+          ],
+          "series": [
+            {
+              "values": [
+                40,
+                25,
+                20,
+                15
+              ],
+              "color": "#ffd166",
+              "name": "Share"
+            }
+          ],
+          "showValues": true,
+          "ink": "#b9cde6"
+        }
+      ]
+    },
+    {
+      "id": "bcd9588e-8e83-471c-8d7a-80be16dd4ab1",
+      "name": "Rules",
+      "width": 1080,
+      "height": 1440,
+      "background": {
+        "type": "solid",
+        "color": "#174478"
+      },
+      "nodes": [
+        {
+          "id": "bf80ef68-79a0-4783-b651-44c52d9fcc18",
+          "name": "细网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 60 0 V 1440 M 120 0 V 1440 M 180 0 V 1440 M 240 0 V 1440 M 300 0 V 1440 M 360 0 V 1440 M 420 0 V 1440 M 480 0 V 1440 M 540 0 V 1440 M 600 0 V 1440 M 660 0 V 1440 M 720 0 V 1440 M 780 0 V 1440 M 840 0 V 1440 M 900 0 V 1440 M 960 0 V 1440 M 1020 0 V 1440 M 1080 0 V 1440 M 0 60 H 1080 M 0 120 H 1080 M 0 180 H 1080 M 0 240 H 1080 M 0 300 H 1080 M 0 360 H 1080 M 0 420 H 1080 M 0 480 H 1080 M 0 540 H 1080 M 0 600 H 1080 M 0 660 H 1080 M 0 720 H 1080 M 0 780 H 1080 M 0 840 H 1080 M 0 900 H 1080 M 0 960 H 1080 M 0 1020 H 1080 M 0 1080 H 1080 M 0 1140 H 1080 M 0 1200 H 1080 M 0 1260 H 1080 M 0 1320 H 1080 M 0 1380 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.09
+        },
+        {
+          "id": "84dd76cc-376b-4d0d-b975-3f8619a8f50a",
+          "name": "粗网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 240 0 V 1440 M 480 0 V 1440 M 720 0 V 1440 M 960 0 V 1440 M 0 240 H 1080 M 0 480 H 1080 M 0 720 H 1080 M 0 960 H 1080 M 0 1200 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.16
+        },
+        {
+          "id": "f12c5de6-6a72-4790-acdc-6dd91b6e5b05",
+          "name": "部件线一",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 476,
+          "width": 904,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#b9cde6",
+          "strokeWidth": 2,
+          "dash": 10
+        },
+        {
+          "id": "847fc9a2-cb84-4cd9-962d-23f75bf63412",
+          "name": "编号框一",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 500,
+          "width": 84,
+          "height": 84,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 2 2 H 82 V 82 H 2 Z",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 84,
+            "height": 84
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#f2f6fc",
+          "strokeWidth": 3,
+          "cap": "butt",
+          "join": "miter"
+        },
+        {
+          "id": "8c1147d3-afaf-4bf2-b3bc-c11abf669a79",
+          "name": "编号一",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 518,
+          "width": 84,
+          "height": 48,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "01",
+          "fontSize": 36,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "center",
+          "fontWeight": "bold",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "71cc16f8-186f-4dff-8bf8-353658a0ab59",
+          "name": "部件一",
+          "locked": false,
+          "hidden": false,
+          "x": 204,
+          "y": 496,
+          "width": 788,
+          "height": 125,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Lock total cap before demo day",
+          "fontSize": 46,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold"
+        },
+        {
+          "id": "3c83e9e2-a7b8-474d-ba28-c9145c83df8e",
+          "name": "部件线二",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 726,
+          "width": 904,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#b9cde6",
+          "strokeWidth": 2,
+          "dash": 10
+        },
+        {
+          "id": "3e7d1a3c-f5df-4fa3-9eb4-9757d9537ec7",
+          "name": "编号框二",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 750,
+          "width": 84,
+          "height": 84,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 2 2 H 82 V 82 H 2 Z",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 84,
+            "height": 84
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#f2f6fc",
+          "strokeWidth": 3,
+          "cap": "butt",
+          "join": "miter"
+        },
+        {
+          "id": "9643abd4-5149-4985-b6e9-c73655db8cd4",
+          "name": "编号二",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 768,
+          "width": 84,
+          "height": 48,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "02",
+          "fontSize": 36,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "center",
+          "fontWeight": "bold",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "26c92a14-b721-44e7-bd37-1e7f5f753885",
+          "name": "部件二",
+          "locked": false,
+          "hidden": false,
+          "x": 204,
+          "y": 746,
+          "width": 788,
+          "height": 125,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Hold 15% buffer\nfor wiring & HVAC",
+          "fontSize": 46,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold"
+        },
+        {
+          "id": "0694d01b-2b7b-44df-8d06-dff912d21c94",
+          "name": "部件线三",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 975,
+          "width": 904,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#b9cde6",
+          "strokeWidth": 2,
+          "dash": 10
+        },
+        {
+          "id": "9f6a4d7b-3aa9-4f97-881e-48a82c86b462",
+          "name": "编号框三",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 999,
+          "width": 84,
+          "height": 84,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 2 2 H 82 V 82 H 2 Z",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 84,
+            "height": 84
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#f2f6fc",
+          "strokeWidth": 3,
+          "cap": "butt",
+          "join": "miter"
+        },
+        {
+          "id": "950ba5c2-cda5-4abc-9d58-878b844f6dee",
+          "name": "编号三",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 1017,
+          "width": 84,
+          "height": 48,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "03",
+          "fontSize": 36,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "center",
+          "fontWeight": "bold",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "6d90ee5b-8a47-455c-90f9-553fc46eb392",
+          "name": "部件三",
+          "locked": false,
+          "hidden": false,
+          "x": 204,
+          "y": 995,
+          "width": 788,
+          "height": 66,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Buy loose furniture last",
+          "fontSize": 46,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold"
+        },
+        {
+          "id": "c26629ae-6ca4-4bbf-a472-c8cb41823ac0",
+          "name": "刊头",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 86,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "PARTS LIST",
+          "fontSize": 24,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        },
+        {
+          "id": "2d836251-d984-4f62-9d07-69ba8720b8e0",
+          "name": "图纸编号",
+          "locked": false,
+          "hidden": false,
+          "x": 692,
+          "y": 86,
+          "width": 300,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BP-03",
+          "fontSize": 26,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "right",
+          "fontWeight": "bold",
+          "letterSpacing": 4
+        },
+        {
+          "id": "c43bce13-a782-4fb6-9f06-bbd6184f2be1",
+          "name": "标题",
+          "locked": false,
+          "hidden": false,
+          "x": 80,
+          "y": 196,
+          "width": 920,
+          "height": 261,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Three Ground\nRules",
+          "fontSize": 104,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold"
+        },
+        {
+          "id": "93d33dc8-febd-4467-b99b-24f5a16efbff",
+          "name": "页脚",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 1318,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BLUEPRINT / PARTS",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        }
+      ]
+    },
+    {
+      "id": "1c9d1126-6180-437f-92a0-cd277adac63d",
+      "name": "Sign-off",
+      "width": 1080,
+      "height": 1440,
+      "background": {
+        "type": "solid",
+        "color": "#174478"
+      },
+      "nodes": [
+        {
+          "id": "ef43f96b-7573-4b6e-a2b9-9e5f98740171",
+          "name": "细网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 60 0 V 1440 M 120 0 V 1440 M 180 0 V 1440 M 240 0 V 1440 M 300 0 V 1440 M 360 0 V 1440 M 420 0 V 1440 M 480 0 V 1440 M 540 0 V 1440 M 600 0 V 1440 M 660 0 V 1440 M 720 0 V 1440 M 780 0 V 1440 M 840 0 V 1440 M 900 0 V 1440 M 960 0 V 1440 M 1020 0 V 1440 M 1080 0 V 1440 M 0 60 H 1080 M 0 120 H 1080 M 0 180 H 1080 M 0 240 H 1080 M 0 300 H 1080 M 0 360 H 1080 M 0 420 H 1080 M 0 480 H 1080 M 0 540 H 1080 M 0 600 H 1080 M 0 660 H 1080 M 0 720 H 1080 M 0 780 H 1080 M 0 840 H 1080 M 0 900 H 1080 M 0 960 H 1080 M 0 1020 H 1080 M 0 1080 H 1080 M 0 1140 H 1080 M 0 1200 H 1080 M 0 1260 H 1080 M 0 1320 H 1080 M 0 1380 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.09
+        },
+        {
+          "id": "c3212241-a341-4783-bce0-12e3af91abb4",
+          "name": "粗网格",
+          "locked": false,
+          "hidden": false,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1440,
+          "rotation": 0,
+          "scale": 1,
+          "type": "path",
+          "d": "M 240 0 V 1440 M 480 0 V 1440 M 720 0 V 1440 M 960 0 V 1440 M 0 240 H 1080 M 0 480 H 1080 M 0 720 H 1080 M 0 960 H 1080 M 0 1200 H 1080 M 0 1440 H 1080",
+          "viewBox": {
+            "x": 0,
+            "y": 0,
+            "width": 1080,
+            "height": 1440
+          },
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffffff",
+          "strokeWidth": 1.5,
+          "cap": "butt",
+          "opacity": 0.16
+        },
+        {
+          "id": "1ae35c39-fb21-4fcf-a15b-4c3b2c81da1e",
+          "name": "签收底板",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 586,
+          "width": 560,
+          "height": 150,
+          "rotation": -6,
+          "scale": 1,
+          "type": "shape",
+          "shape": "rect",
+          "fill": {
+            "type": "transparent"
+          },
+          "stroke": "#ffd166",
+          "strokeWidth": 6,
+          "cornerRadius": 20
+        },
+        {
+          "id": "5131d076-35c1-45bd-9397-95a3cbd647be",
+          "name": "签名线",
+          "locked": false,
+          "hidden": false,
+          "x": 700,
+          "y": 1222,
+          "width": 292,
+          "height": 12,
+          "rotation": 0,
+          "scale": 1,
+          "type": "line",
+          "lineKind": "line",
+          "stroke": "#f2f6fc",
+          "strokeWidth": 2
+        },
+        {
+          "id": "133f6584-21dd-4e7c-9d98-a6ed3128dfff",
+          "name": "刊头",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 86,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "CHECK",
+          "fontSize": 24,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        },
+        {
+          "id": "d3ffe221-f706-43f4-9e6d-43f9cd7e7b27",
+          "name": "图纸编号",
+          "locked": false,
+          "hidden": false,
+          "x": 692,
+          "y": 86,
+          "width": 300,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BP-04",
+          "fontSize": 26,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "right",
+          "fontWeight": "bold",
+          "letterSpacing": 4
+        },
+        {
+          "id": "3223277f-faff-4fc0-af54-3b1b78206f91",
+          "name": "主标题",
+          "locked": false,
+          "hidden": false,
+          "x": 80,
+          "y": 236,
+          "width": 920,
+          "height": 300,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Cleared\nTo Build",
+          "fontSize": 112,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "lineHeight": 1.2
+        },
+        {
+          "id": "2a0e6ff5-3a95-4ba4-a1a4-c5068d97a15f",
+          "name": "签收标题",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 616,
+          "width": 560,
+          "height": 90,
+          "rotation": -6,
+          "scale": 1,
+          "type": "text",
+          "text": "APPROVED",
+          "fontSize": 64,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#ffd166"
+          },
+          "align": "center",
+          "fontWeight": "bold",
+          "letterSpacing": 10
+        },
+        {
+          "id": "3cc34a5d-bf4f-4dc2-b615-f479cb7658cf",
+          "name": "导语",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 800,
+          "width": 904,
+          "height": 400,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "Pin the sheet to the site wall and log every invoice.",
+          "fontSize": 60,
+          "fontFamily": "PingFang SC",
+          "textFill": {
+            "type": "solid",
+            "color": "#f2f6fc"
+          },
+          "align": "left",
+          "fontWeight": "bold",
+          "lineHeight": 1.4,
+          "verticalAlign": "middle"
+        },
+        {
+          "id": "d14731f1-658b-4f87-b454-559bd22fccb1",
+          "name": "签名标注",
+          "locked": false,
+          "hidden": false,
+          "x": 700,
+          "y": 1240,
+          "width": 292,
+          "height": 40,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "SIGN / DATE",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "right",
+          "fontWeight": "normal",
+          "letterSpacing": 3
+        },
+        {
+          "id": "17d52a0b-654e-4305-b28e-93a31e0ca178",
+          "name": "页脚",
+          "locked": false,
+          "hidden": false,
+          "x": 88,
+          "y": 1318,
+          "width": 600,
+          "height": 44,
+          "rotation": 0,
+          "scale": 1,
+          "type": "text",
+          "text": "BLUEPRINT / FINAL",
+          "fontSize": 22,
+          "fontFamily": "system-ui, sans-serif",
+          "textFill": {
+            "type": "solid",
+            "color": "#b9cde6"
+          },
+          "align": "left",
+          "fontWeight": "normal",
+          "letterSpacing": 6
+        }
+      ]
+    }
+  ],
+  "activeSlideId": "3eb59863-8139-490c-8732-b248690ae99f"
+}
