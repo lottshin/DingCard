@@ -718,7 +718,7 @@ export const EVAL_PROMPTS: EvalPrompt[] = [
             'Automated QA: Catch clipped text before export',
             'Self-hosted: Keep brand assets on your own server',
           ],
-          quote: 'Editable output beats one-shot pixels. — Product Lead',
+          quote: 'Teams ship twice as fast when slides stay editable.',
         },
         {
           title: 'Traction In Six Months',
@@ -774,8 +774,8 @@ export const EVAL_PROMPTS: EvalPrompt[] = [
       title: 'DingCard MCP:\nCards For AI Agents',
       subtitle: 'Generate posters, carousels, and slide decks from any MCP client, then polish visually.',
       tag: 'OPEN SOURCE · v0.63',
-      details: ['MIT License', 'npx dingcard-mcp'],
-      brand: 'github.com/lottshin/DingCard',
+      details: ['Apache-2.0 / MIT', 'npm i dingcard-mcp'],
+      brand: 'acme-studio.dev/agents',
     },
   },
   {
@@ -788,7 +788,7 @@ export const EVAL_PROMPTS: EvalPrompt[] = [
       tag: 'NEW RELEASE',
       details: ['Warm browser reuse cuts render times', 'Four built-in MCP workflow prompts', 'New OG and 4:5 carousel templates'],
       cta: 'Explore Docs →',
-      brand: 'DINGCARD.PAGES.DEV',
+      brand: 'DOCS.DINGCARD.IO',
     },
   },
   {

@@ -182,7 +182,7 @@ export function browserFetcher(browser: Pick<Browser, 'newPage'>): { fetch: Font
       return { status: answer.status, contentType: answer.contentType, body: Buffer.from(answer.data, 'base64') }
     },
     async close() {
-      if (helper) await (await helper).close().catch(() => undefined)
+      if (helper) await helper.then((page) => page.close()).catch(() => undefined)
     },
   }
 }

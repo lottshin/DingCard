@@ -304,8 +304,11 @@ async function runInBrowser(payload: RenderPayload, port: number): Promise<PageR
   const source = fontsSource()
   return sharedBrowser.withBrowser(async (browser) => {
     // Each call gets a fresh BrowserContext so storage, routes and memory stay isolated.
+    // The font fetcher must open its helper page on `browser` (its own BrowserContext),
+    // not inside `context`: a second tab in the same BrowserContext backgrounds `page`
+    // and triggers Chromium's background requestAnimationFrame throttling.
     const context = await browser.newContext()
-    const fetcher = browserFetcher(context)
+    const fetcher = browserFetcher(browser)
     const fonts = new WebFontRoutes(new FontCache(fontCacheDir()), fetcher.fetch, source)
     const page = await context.newPage()
     const pageErrors: string[] = []
