@@ -117,7 +117,7 @@ Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Tw
 
 Templates automatically prioritize your active UI language (English or Chinese) while keeping all 94 searchable by name, tag, use, size, style, color, or favorites. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
 
-![The DingCard template center in English showing 94 templates (9 Markdown Cards, 85 Freeform): search, use-case categories, filters by size, style and colour, with English templates prioritized first and each card rendered at its own ratio](docs/assets/template-center-en.webp)
+![The DingCard template center in dark mode showing 94 templates (9 Markdown Cards, 85 Freeform): search, use-case categories, filters by size, style and colour, and event posters rendered at their true aspect ratios](docs/assets/template-center-en.webp)
 
 ## MCP automation
 
