@@ -3,7 +3,7 @@ import { templateFormat } from '../templates/formats'
 import type { TemplateDefinition } from '../templates/types'
 import { DocumentPreview, Measured } from './DocumentPreview'
 import { templatePreviewSource } from './LoginPage'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 
 interface TemplateCardProps {
   template: TemplateDefinition
@@ -11,7 +11,8 @@ interface TemplateCardProps {
 }
 
 export function TemplateCard({ template, onUse }: TemplateCardProps) {
-  const source = useMemo(() => templatePreviewSource(template), [template])
+  const lang = useLang()
+  const source = useMemo(() => templatePreviewSource(template, lang), [template, lang])
   const system = template.workspace === 'markdown' ? 'md' : 'ff'
   const fanned = Math.min(3, template.pageCount)
   const pages = fanned > 1 ? [1, 0, 2].filter((page) => page < fanned) : [0]

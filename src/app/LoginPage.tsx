@@ -7,7 +7,7 @@ import type { TemplateDefinition } from '../templates/types'
 import { LockIcon } from '../ui/icons'
 import { DocumentPreview, type PreviewSource } from './DocumentPreview'
 import { LanguageMenu } from './LanguageMenu'
-import { t, useLang } from '../i18n'
+import { getLang, t, useLang, type Lang } from '../i18n'
 
 const SHOWCASE_IDS = [
   'xuan-markdown',
@@ -17,12 +17,12 @@ const SHOWCASE_IDS = [
   'aurora-markdown',
 ]
 
-export function templatePreviewSource(template: TemplateDefinition): PreviewSource | null {
+export function templatePreviewSource(template: TemplateDefinition, lang: Lang = getLang()): PreviewSource | null {
   if (template.workspace === 'markdown') {
     const document = template.createMarkdown?.()
     return document ? { kind: 'markdown', document } : null
   }
-  const document = template.createFreeform?.()
+  const document = template.createFreeform?.(lang)
   return document ? { kind: 'freeform', document } : null
 }
 
@@ -38,13 +38,14 @@ export function LoginPage({ onAuthed, onGuest }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const titleId = useId()
+  const lang = useLang()
   const showcase = useMemo(
     () =>
       SHOWCASE_IDS.map((id) => TEMPLATE_REGISTRY.find((template) => template.id === id))
         .filter((template): template is TemplateDefinition => Boolean(template))
-        .map((template) => ({ id: template.id, source: templatePreviewSource(template) }))
+        .map((template) => ({ id: template.id, source: templatePreviewSource(template, lang) }))
         .filter((item): item is { id: string; source: PreviewSource } => item.source !== null),
-    [],
+    [lang],
   )
 
   async function submit(event: React.FormEvent) {

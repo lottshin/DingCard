@@ -110,6 +110,12 @@ export type FreeformPosterSeriesId =
   | 'product-launch'
   | 'x-thread'
   | 'creator-card'
+  | 'bento-grid'
+  | 'release-notes'
+  | 'youtube-thumb'
+  | 'pricing-card'
+  | 'architecture-card'
+  | 'app-showcase'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId
@@ -153,5 +159,5 @@ export interface TemplateDefinition {
   /** Native copy language; omitted defaults to Chinese ('zh'). Used for natural locale ordering. */
   locale?: 'zh' | 'en'
   createMarkdown?: () => MarkdownTemplateDocument
-  createFreeform?: () => FreeformDocument
+  createFreeform?: (lang?: 'zh' | 'en') => FreeformDocument
 }

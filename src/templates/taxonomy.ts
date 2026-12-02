@@ -156,6 +156,12 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'product-launch': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'orange']),
   'x-thread': facets(['social'], ['minimal', 'bold'], ['white', 'black', 'blue']),
   'creator-card': facets(['social'], ['editorial', 'elegant'], ['green', 'beige']),
+  'bento-grid': facets(['promo', 'social', 'office'], ['minimal', 'bold'], ['beige', 'orange', 'black']),
+  'release-notes': facets(['social', 'promo'], ['minimal', 'business'], ['beige', 'green', 'blue']),
+  'youtube-thumb': facets(['social', 'promo'], ['bold'], ['black', 'yellow', 'red']),
+  'pricing-card': facets(['promo', 'office'], ['business', 'minimal'], ['beige', 'black', 'yellow']),
+  'architecture-card': facets(['office', 'social'], ['business', 'minimal'], ['beige', 'blue', 'orange']),
+  'app-showcase': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'blue', 'black']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {

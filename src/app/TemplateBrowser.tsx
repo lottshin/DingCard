@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 import { loadFavoriteTemplateIds, saveFavoriteTemplateIds, toggleFavoriteTemplateId } from '../templates/favorites'
 import { colorName, similarTemplates, styleName, useName } from '../templates/finder'
 import { templateFormat } from '../templates/formats'
@@ -63,7 +63,8 @@ interface TileProps {
 }
 
 export function TemplateTile({ template, width, favorited, onToggleFavorite, onPreview, onUse }: TileProps) {
-  const source = useMemo(() => templatePreviewSource(template), [template])
+  const lang = useLang()
+  const source = useMemo(() => templatePreviewSource(template, lang), [template, lang])
   const size = templateFormat(template.format)
   const frame = { width: Math.round(width), height: Math.round((width * size.height) / size.width) }
   const title = t(template.title)
@@ -148,7 +149,8 @@ export function TemplatePreviewDialog({ template, list, pool, favorites, onToggl
   const dialogRef = useRef<HTMLDivElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const [page, setPage] = useState(0)
-  const source = useMemo(() => templatePreviewSource(template), [template])
+  const lang = useLang()
+  const source = useMemo(() => templatePreviewSource(template, lang), [template, lang])
   const size = templateFormat(template.format)
   const facets = templateFacets(template)
   const similar = useMemo(() => similarTemplates(template, pool, 6), [template, pool])
@@ -275,7 +277,7 @@ export function TemplatePreviewDialog({ template, list, pool, favorites, onToggl
               <h3 id="tpl-preview-similar">{t('相似模板')}</h3>
               <div className="tpl-preview-similar-grid">
                 {similar.map((candidate) => {
-                  const candidateSource = templatePreviewSource(candidate)
+                  const candidateSource = templatePreviewSource(candidate, lang)
                   const candidateSize = templateFormat(candidate.format)
                   const box = 84
                   const fit = Math.min(box / candidateSize.width, box / candidateSize.height)

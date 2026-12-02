@@ -6438,7 +6438,7 @@ export function FreeformWorkspace({
   /** A template's pages into the work: in place of the active page while it is empty, else after it. */
   function insertTemplatePages(template: TemplateDefinition, pages?: readonly number[]) {
     if (template.workspace !== 'freeform') return
-    const created = template.createFreeform?.()
+    const created = template.createFreeform?.(getLang())
     if (!created) return
     const slides = pages ? pages.flatMap((index) => created.slides[index] ?? []) : created.slides
     if (slides.length === 0) return
@@ -6454,7 +6454,7 @@ export function FreeformWorkspace({
 
   function applyFreeformTemplate(template: TemplateDefinition) {
     if (template.workspace !== 'freeform') return
-    const document = template.createFreeform?.()
+    const document = template.createFreeform?.(getLang())
     if (!document) return
     startFreshDocument(document, t(template.title))
   }

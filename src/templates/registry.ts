@@ -31,6 +31,15 @@ import {
   FOUNDER_PITCH_LAYOUTS,
   LINKEDIN_CAROUSEL_LAYOUTS,
 } from './international'
+import {
+  createAppShowcaseDocument,
+  createArchitectureCardDocument,
+  createBentoGridDocument,
+  createPricingCardDocument,
+  createReleaseNotesDocument,
+  createYoutubeThumbDocument,
+} from './milestone100'
+import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
   FreeformDeckSeriesId,
@@ -5338,6 +5347,12 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'product-launch': { ...poster('产品发布卡', '1200×630 发布横幅：暖米白底配珊瑚红标签、行动按钮和右侧亮点卡，适合 Product Hunt、版本更新日志和新功能上线。', ['发布', 'Launch', 'Product Hunt'], 'og'), locale: 'en' },
   'x-thread': { ...poster('X 观点卡', '1:1 英文观点首图：冷白细框、顶部标签、超大引号、醒目标题与三条编号要点，适合 X / Twitter 长推首图和观点摘要。', ['X', 'Twitter', '观点'], 'square'), locale: 'en' },
   'creator-card': { ...poster('竖版观点卡', '4:5 单页笔记卡：深翠绿底衬暖米纸卡，衬线大标题配导语、正文与三条清单，适合 Instagram 和 LinkedIn 单页干货分享。', ['Instagram', 'LinkedIn', '干货'], 'portrait-4x5'), locale: 'en' },
+  'bento-grid': { ...poster('Bento 特性总览', '16:9 便当盒总览卡：暖石纸底搭配白卡、朱红指标卡与深炭黑卡，适合产品发版、核心卖点汇总和独立开发上新展示。', ['Bento', '发布', '总览'], 'landscape'), locale: 'en' },
+  'release-notes': { ...poster('版本更新卡', '1200×630 更新日志卡：米白纸框配版本号、已发布状态和红蓝绿三条变更标签，适合 GitHub Release、版本公告与社媒分享。', ['Release', 'GitHub', '更新'], 'og'), locale: 'en' },
+  'youtube-thumb': { ...poster('视频高点击封面', '16:9 视频封面：深炭底配超高对比粗体大字、明黄高亮条、指向箭头与右侧预览窗，适合 YouTube、B 站和教程封面。', ['YouTube', '视频', '封面'], 'landscape'), locale: 'en' },
+  'pricing-card': { ...poster('三档价格表', '16:9 定价方案卡：三列对比卡片配居中黑金推荐档、核心权益清单与行动按钮，适合 SaaS、工具与工作室报价展示。', ['定价', 'SaaS', '方案'], 'landscape'), locale: 'en' },
+  'architecture-card': { ...poster('系统架构图', '16:9 工程管线图：技术图纸风三阶段圆角模块配矢量连接箭头与底部规格栏，适合技术博客、架构说明与项目汇报。', ['架构', '流程', '技术'], 'landscape'), locale: 'en' },
+  'app-showcase': { ...poster('应用展示卡', '4:5 应用商店展示图：柔和渐变背景居中呈现矢量手机画框、屏内亮点列表与底部按钮，适合 Product Hunt 和应用上新宣传。', ['App', 'Product Hunt', '发布'], 'portrait-4x5'), locale: 'en' },
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5426,6 +5441,12 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'product-launch': createProductLaunchDocument,
   'x-thread': createXThreadDocument,
   'creator-card': createCreatorCardDocument,
+  'bento-grid': createBentoGridDocument,
+  'release-notes': createReleaseNotesDocument,
+  'youtube-thumb': createYoutubeThumbDocument,
+  'pricing-card': createPricingCardDocument,
+  'architecture-card': createArchitectureCardDocument,
+  'app-showcase': createAppShowcaseDocument,
 }
 
 /**
@@ -5558,6 +5579,12 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'compare-table',
   'growth-timeline',
   // International single-page cards (sorted first automatically when UI is in English).
+  'bento-grid',
+  'release-notes',
+  'youtube-thumb',
+  'pricing-card',
+  'architecture-card',
+  'app-showcase',
   'og-card',
   'product-launch',
   'x-thread',
@@ -5583,7 +5610,7 @@ function createFreeformTemplate(series: FreeformTemplateSeriesId): TemplateDefin
     series,
     workspace: 'freeform',
     kind: meta.pageCount === 1 ? 'poster' : 'deck',
-    createFreeform: () => freeformFactories[series](),
+    createFreeform: (lang) => localizeFreeformTemplate(series, freeformFactories[series](), lang),
   }
 }
 

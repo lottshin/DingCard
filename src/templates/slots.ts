@@ -1418,6 +1418,75 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [`圆点${n}`] : [`圆点${n}`, `行线${n}`])),
     brand: { text: '品牌' },
   },
+  // 1920x1080 Bento Grid overview: hero card + 4 bento metric/feature tiles + bottom summary + CTA.
+  'bento-grid': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文', extras: ['卡片五', '副卡眉标'] },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['卡片一', '隔线一'] },
+      { label: '标签二', value: '信息二', extras: ['卡片二', '隔线二'] },
+      { label: '标签三', value: '信息三', extras: ['卡片三'] },
+      { label: '标签四', value: '信息四', extras: ['卡片四', '圆环装饰'] },
+    ],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌', extras: ['底线一'] },
+  },
+  // 1200x630 GitHub Release Notes / Changelog card: version badge, headline, summary, 3 tagged rows.
+  'release-notes': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [`标底${n}`] : [`标底${n}`, `隔线${n}`])),
+    detailsExtras: ['更新卡', '卡标题', '顶线'],
+    brand: { text: '品牌', extras: ['底线'] },
+  },
+  // 1920x1080 YouTube/Bilibili editorial thumbnail: badge, massive headline, yellow kicker, 2 preview callouts.
+  'youtube-thumb': {
+    title: '标题',
+    subtitle: { text: '副标题', extras: ['副标题底'] },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['要点底一'] },
+      { label: '标签二', value: '信息二', extras: ['要点底二'] },
+    ],
+    brand: { text: '品牌' },
+  },
+  // 1920x1080 3-tier Pricing showcase: badge, headline, subhead, 3 plan columns, CTA, footer note.
+  'pricing-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['方案卡一', '方案名一', '隔线一'] },
+      { label: '标签二', value: '信息二', extras: ['方案卡二', '推荐底', '推荐字', '隔线二'] },
+      { label: '标签三', value: '信息三', extras: ['方案卡三', '方案名三', '隔线三'] },
+    ],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1920x1080 System Architecture pipeline: badge, headline, subhead, 3 arrow-linked stages, footer spec.
+  'architecture-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['阶段卡一', '阶段条一', '编号一', '段线一'] },
+      { label: '标签二', value: '信息二', extras: ['阶段卡二', '阶段条二', '编号二', '段线二', '连接箭头一'] },
+      { label: '标签三', value: '信息三', extras: ['阶段卡三', '阶段条三', '编号三', '段线三', '连接箭头二'] },
+    ],
+    brand: { text: '品牌', extras: ['底栏线'] },
+  },
+  // 1080x1350 4:5 App Showcase frame: badge, serif headline, pitch, 3 in-device highlight rows, CTA, brand.
+  'app-showcase': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => [`行底${n}`, `行点${n}`]),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌', extras: ['底线'] },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

@@ -12,7 +12,7 @@ import { loadFavoriteTemplateIds, saveFavoriteTemplateIds, toggleFavoriteTemplat
 import { findTemplates, useName, usesIn } from './finder'
 import type { TemplateUseId } from './taxonomy'
 import type { TemplateDefinition, TemplateFormatId, TemplateWorkspace } from './types'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 
 interface TemplateGalleryProps {
   open: boolean
@@ -65,7 +65,8 @@ export function FreeformTemplatePreview({ template, detail = false, frame }: {
   /** Frame size for previews outside the gallery, such as the editor's templates panel. */
   frame?: { width: number; height: number }
 }) {
-  const document = useMemo(() => template.createFreeform?.(), [template])
+  const lang = useLang()
+  const document = useMemo(() => template.createFreeform?.(lang), [template, lang])
   const slide = document?.slides[0]
   if (!slide) return null
   const size = frame ?? templateFrame(template, detail ? 300 : 300, detail ? 420 : 216)

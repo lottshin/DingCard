@@ -16,7 +16,7 @@ import { navigate, routes } from './router'
 import { TemplateCard } from './TemplateCard'
 import type { AssetsState } from './useAssets'
 import type { ProjectsState } from './useProjects'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 
 const FREEFORM_SIZES = pageSizePresets.filter((preset) => ['3:4', '1:1', '9:16', '16:9'].includes(preset.ratio))
 
@@ -72,14 +72,15 @@ export function HomePage({
   }), [projects.projects])
   const recent = projects.projects.filter((draft) => filter === 'all' || draft.mode === filter).slice(0, 8)
 
+  const lang = useLang()
   const archive = useMemo(() => {
     const template = TEMPLATE_REGISTRY.find((candidate) => candidate.id === 'column-markdown')
-    return template ? templatePreviewSource(template) : null
-  }, [])
+    return template ? templatePreviewSource(template, lang) : null
+  }, [lang])
   const flight = useMemo(() => {
     const template = TEMPLATE_REGISTRY.find((candidate) => candidate.id === 'night-flight-freeform')
-    return template ? templatePreviewSource(template) : null
-  }, [])
+    return template ? templatePreviewSource(template, lang) : null
+  }, [lang])
   const flightLayers = flight?.kind === 'freeform'
     ? (flight.document.slides[0]?.nodes ?? []).slice(-4).reverse().map(nodeLabel)
     : []

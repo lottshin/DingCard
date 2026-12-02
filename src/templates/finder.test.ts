@@ -69,8 +69,13 @@ describe('findTemplates', () => {
     expect(enDecks).toContain('editorial-freeform')
 
     const enSocial = ids(findTemplates(TEMPLATE_REGISTRY, { use: 'social' }))
-    expect(enSocial.slice(0, 5)).toEqual([
+    expect(enSocial.slice(0, 10)).toEqual([
       'linkedin-carousel-freeform',
+      'bento-grid-freeform',
+      'release-notes-freeform',
+      'youtube-thumb-freeform',
+      'architecture-card-freeform',
+      'app-showcase-freeform',
       'og-card-freeform',
       'product-launch-freeform',
       'x-thread-freeform',

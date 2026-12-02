@@ -7,7 +7,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Measured } from '../app/DocumentPreview'
-import { t } from '../i18n'
+import { t, useLang } from '../i18n'
 import { findTemplates, useName, usesIn } from '../templates/finder'
 import { TEMPLATE_FORMATS, templateFormat, type TemplateFormat } from '../templates/formats'
 import { FreeformTemplatePreview } from '../templates/TemplateGallery'
@@ -151,7 +151,8 @@ function TemplatePages({ template, room, onInsert, onBack }: {
   onBack: () => void
 }) {
   const backRef = useRef<HTMLButtonElement>(null)
-  const slides = useMemo(() => template.createFreeform?.().slides ?? [], [template])
+  const lang = useLang()
+  const slides = useMemo(() => template.createFreeform?.(lang).slides ?? [], [template, lang])
   const format = templateFormat(template.format)
 
   useEffect(() => {
