@@ -16,7 +16,7 @@ test('the gallery filters templates by size, and a poster opens as one page at i
   await openFreeformTemplateGallery(page)
   const dialog = page.getByRole('dialog', { name: '从一套成品开始' })
   const filters = dialog.getByRole('group', { name: '按尺寸筛选' })
-  await expect(filters.getByRole('button')).toHaveText(['全部尺寸', '小红书', '竖版海报', '方图', '横版封面', '公众号首图', 'A4 印刷', 'A4 横版', '朋友圈九宫格', '收藏'])
+  await expect(filters.getByRole('button')).toHaveText(['全部尺寸', '小红书', '竖版海报', '方图', '横版封面', '公众号首图', 'A4 印刷', 'A4 横版', '朋友圈九宫格', 'OG 预览图', '海外竖卡', '收藏'])
 
   await dialog.getByTestId('template-format-story').click()
   await expect(dialog.getByTestId('template-format-story')).toHaveAttribute('aria-pressed', 'true')
@@ -28,7 +28,7 @@ test('the gallery filters templates by size, and a poster opens as one page at i
 
   await dialog.getByTestId('template-format-landscape').click()
   // The 16:9 decks come first; the video cover is a poster.
-  await expect(dialog.locator('.template-tile')).toHaveCount(9)
+  await expect(dialog.locator('.template-tile')).toHaveCount(10)
   await dialog.getByRole('button', { name: '预览视频封面' }).click()
   await expect(dialog.locator('.template-detail-copy h3')).toHaveText('横版封面 · 1920×1080')
   await dialog.getByRole('button', { name: '使用这套模板', exact: true }).click()
@@ -41,7 +41,7 @@ test('the templates panel groups templates by size, landscape ones across the ro
   await page.goto('/#/edit/canvas')
   await openToolPanel(page, 'templates')
   const panel = page.getByTestId('freeform-templates-drawer')
-  await expect(panel.locator('.freeform-drawer-section')).toHaveText(['小红书', '竖版海报', '方图', '横版封面', '公众号首图', 'A4 印刷', 'A4 横版', '朋友圈九宫格'])
+  await expect(panel.locator('.freeform-drawer-section')).toHaveText(['小红书', '竖版海报', '方图', '横版封面', '公众号首图', 'A4 印刷', 'A4 横版', '朋友圈九宫格', 'OG 预览图', '海外竖卡'])
   const cover = panel.getByTestId('freeform-template-tile-video-cover-freeform')
   await expect(cover).toHaveClass(/is-wide/)
   await expect(cover.locator('.freeform-template-tile-meta')).toHaveText('16:9')
