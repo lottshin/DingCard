@@ -10,7 +10,9 @@ describe('ConnectAiDialog', () => {
 
     expect(markup).toContain('接入 AI')
     expect(markup).toContain('role="tablist"')
-    for (const name of ['Claude Code', 'Codex', 'Cursor', 'Claude Desktop']) expect(markup).toContain(`>${name}</button>`)
+    for (const name of ['Claude Code', 'Codex', 'Grok Build', 'Claude Desktop', 'Trae', 'Cherry Studio']) {
+      expect(markup).toContain(`>${name}</button>`)
+    }
     expect(markup).toMatch(/aria-selected="true"[^>]*>Claude Code</)
     expect(markup).toContain('在终端里运行')
     expect(markup).toContain('claude mcp add dingcard -- npx -y dingcard-mcp')
@@ -19,12 +21,21 @@ describe('ConnectAiDialog', () => {
     expect(markup).toContain('href="https://github.com/lottshin/DingCard/blob/master/docs/mcp.md"')
   })
 
-  it('opens on the client picked last time, with where its config goes', () => {
+  it('opens on the client picked last time, migrating legacy cursor to Grok Build', () => {
     vi.stubGlobal('localStorage', { getItem: () => 'cursor', setItem: () => undefined })
     const markup = renderToStaticMarkup(<ConnectAiDialog onClose={() => undefined} />)
 
-    expect(markup).toMatch(/aria-selected="true"[^>]*>Cursor</)
-    expect(markup).toContain('加进 ~/.cursor/mcp.json')
+    expect(markup).toMatch(/aria-selected="true"[^>]*>Grok Build</)
+    expect(markup).toContain('加进 ~/.cursor/mcp.json（原 Cursor）')
+    expect(markup).toContain('mcpServers')
+  })
+
+  it('shows domestic MCP clients like Trae and Cherry Studio with setup hints', () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'cherry-studio', setItem: () => undefined })
+    const markup = renderToStaticMarkup(<ConnectAiDialog onClose={() => undefined} />)
+
+    expect(markup).toMatch(/aria-selected="true"[^>]*>Cherry Studio</)
+    expect(markup).toContain('MCP 服务器')
     expect(markup).toContain('mcpServers')
   })
 

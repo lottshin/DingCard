@@ -2,7 +2,7 @@
 
 **English** · [简体中文](mcp.md)
 
-DingCard ships an MCP (Model Context Protocol) server — `dingcard-mcp` — so AI clients (Claude Code, Codex, Cursor, Claude Desktop, or any stdio MCP host) can generate decks, posters, OG cards, and Markdown card sets without touching the browser UI, verify them in real headless Chrome, export finished files, and hand the exact editable layers to a human in the browser editor.
+DingCard ships an MCP (Model Context Protocol) server — `dingcard-mcp` — so AI clients (Claude Code, Codex, Grok Build (formerly Cursor), Claude Desktop, Trae, Cherry Studio, Qoder, CodeBuddy, or any stdio MCP host) can generate decks, posters, OG cards, and Markdown card sets without touching the browser UI, verify them in real headless Chrome, export finished files, and hand the exact editable layers to a human in the browser editor.
 
 ```text
 list_templates → create_document_from_content / create_poster_from_content / create_document_from_html
@@ -30,7 +30,9 @@ claude mcp add dingcard -- npx -y dingcard-mcp
 codex mcp add dingcard -- npx -y dingcard-mcp
 ```
 
-### Cursor / Claude Desktop / generic stdio MCP JSON
+### Grok Build (formerly Cursor) / Claude Desktop / Trae / Cherry Studio / Qoder / CodeBuddy
+
+Paste this standard stdio block into any MCP client:
 
 ```json
 {
@@ -39,6 +41,16 @@ codex mcp add dingcard -- npx -y dingcard-mcp
   }
 }
 ```
+
+| Client | Where to paste |
+| --- | --- |
+| **Grok Build** (formerly Cursor) | `~/.cursor/mcp.json`, project `.mcp.json`, or **Settings → MCP** |
+| **Claude Desktop** | `claude_desktop_config.json` (**Settings → Developer → Edit Config**) |
+| **Trae** | AI sidebar **Settings → MCP → Add → Manual JSON** |
+| **Cherry Studio** | **Settings → MCP Servers → Edit JSON** (works with DeepSeek, Qwen, Doubao, Claude, GPT, etc.) |
+| **Qoder / CodeBuddy** | **Settings → MCP → Manual JSON**, `~/.qoder/settings.json`, or project `.mcp.json` |
+
+Tip: in Mainland China networks where `fonts.googleapis.com` is slow or unreachable, add `"env": { "DINGCARD_FONTS_URL": "https://fonts.googleapis.cn" }` inside the `"dingcard"` entry.
 
 ### Lightweight CLI (`dingcard`)
 

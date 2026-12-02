@@ -2,7 +2,7 @@
 
 [English](mcp.en.md) · **简体中文**
 
-叮卡自带一个 MCP（Model Context Protocol）服务器 `dingcard-mcp`，让 AI 客户端（Claude Desktop、Cursor、ZCode 等任何支持 MCP 的工具）和其他程序可以不走浏览器 UI，直接完成“选模板 → 生成整套卡片 → 检查 → 无头渲染 PNG”的完整闭环，并且能看到自己做出来的样子：
+叮卡自带一个 MCP（Model Context Protocol）服务器 `dingcard-mcp`，让 AI 客户端（Claude Code、Codex、Grok Build（原 Cursor）、Claude Desktop、Trae、Cherry Studio、Qoder、CodeBuddy 等任何支持 stdio MCP 的工具）和其他程序可以不走浏览器 UI，直接完成“选模板 → 生成整套卡片 → 检查 → 无头渲染 PNG”的完整闭环，并且能看到自己做出来的样子：
 
 ```text
 list_templates → create_document_from_content / create_document_from_outline（返回 documentId）
@@ -337,7 +337,17 @@ AI 生成文档 → 导入叮卡精修 → 编辑器导出 PNG
 
 `dingcard-mcp` 也登记在 MCP 官方注册表，名字是 `io.github.lottshin/dingcard`，以这个注册表为来源的客户端和目录都能搜到。
 
-Claude Code 和 Codex 用一行命令接入：`claude mcp add dingcard -- npx -y dingcard-mcp`（Codex 把 `claude` 换成 `codex`）。叮卡工作台顶栏的「接入 AI」按客户端列出这些写法，可以一键复制。
+Claude Code 和 Codex 用一行命令接入：`claude mcp add dingcard -- npx -y dingcard-mcp`（Codex 把 `claude` 换成 `codex`）。其他常用客户端（含主流国产 AI IDE / 桌面客户端）把上面的 JSON 填到对应位置即可，叮卡工作台顶栏的「接入 AI」也支持按客户端一键复制：
+
+| 客户端 | 填入位置 |
+| --- | --- |
+| **Grok Build（原 Cursor）** | `~/.cursor/mcp.json`、项目根目录 `.mcp.json` 或 **Settings → MCP** |
+| **Claude Desktop** | `claude_desktop_config.json`（**Settings → Developer → Edit Config**） |
+| **Trae** | AI 侧栏右上角 **设置 → MCP → 添加 → 手动配置** |
+| **Cherry Studio** | **设置 → MCP 服务器 → 编辑 JSON**（可直接搭配 DeepSeek、通义千问、豆包、Kimi 等国产模型出图） |
+| **Qoder / CodeBuddy** | **设置 → MCP → 自定义 JSON**，或 `~/.qoder/settings.json` / 项目 `.mcp.json` |
+
+国内网络环境如需加速 Google Fonts 加载，可在 `"dingcard"` 配置下加一行 `"env": { "DINGCARD_FONTS_URL": "https://fonts.googleapis.cn" }`。
 
 ## 从源码运行
 

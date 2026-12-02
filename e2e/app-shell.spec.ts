@@ -528,7 +528,7 @@ test('接入 AI in the top bar hands each AI client its MCP config to copy', asy
   await expect(dialog.getByRole('tab', { name: 'Codex' })).toBeFocused()
   await expect(snippet).toHaveText('codex mcp add dingcard -- npx -y dingcard-mcp')
 
-  await dialog.getByRole('tab', { name: 'Cursor' }).click()
+  await dialog.getByRole('tab', { name: 'Grok Build' }).click()
   await expect(dialog.getByRole('tabpanel')).toContainText('~/.cursor/mcp.json')
   await dialog.getByTestId('connect-ai-copy').click()
   await expect(dialog.getByTestId('connect-ai-copy')).toHaveText('已复制')
@@ -542,7 +542,7 @@ test('接入 AI in the top bar hands each AI client its MCP config to copy', asy
   await page.keyboard.press('ControlOrMeta+K')
   await page.getByRole('dialog', { name: '搜索与命令' }).getByRole('combobox').fill('接入')
   await page.keyboard.press('Enter')
-  await expect(dialog.getByRole('tab', { name: 'Cursor' })).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByRole('tab', { name: 'Grok Build' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('logging out of the workbench returns to the login page', async ({ page }) => {

@@ -31,7 +31,7 @@
   ```bash
   claude mcp add dingcard -- npx -y dingcard-mcp
   ```
-- **Cursor / Claude Desktop / 任意 stdio MCP 客户端**：
+- **Grok Build（原 Cursor）/ Claude Desktop / Trae / Cherry Studio / Qoder / CodeBuddy**（及任意 stdio MCP 客户端）：
   ```json
   {
     "mcpServers": {

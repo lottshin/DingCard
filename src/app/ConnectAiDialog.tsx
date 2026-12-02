@@ -1,14 +1,14 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { useT } from '../i18n'
+import { useLang, useT } from '../i18n'
 import { CheckIcon, CopyIcon } from '../ui/icons'
-import { AI_CLIENTS, MCP_GUIDE_URL, isAiClientId, type AiClient, type AiClientId } from './aiClients'
+import { AI_CLIENTS, MCP_GUIDE_URL, MCP_GUIDE_URL_EN, normalizeAiClientId, type AiClient, type AiClientId } from './aiClients'
 
 const CLIENT_KEY = 'dingcard.connect-client.v1'
 
 function readClient(): AiClientId {
   try {
-    const saved = localStorage.getItem(CLIENT_KEY)
-    if (isAiClientId(saved)) return saved
+    const saved = normalizeAiClientId(localStorage.getItem(CLIENT_KEY))
+    if (saved) return saved
   } catch {
     // A per-browser convenience; the first client is a fine default.
   }
@@ -29,6 +29,7 @@ function writeClient(id: AiClientId) {
  */
 export function ConnectAiDialog({ onClose }: { onClose: () => void }) {
   const t = useT()
+  const lang = useLang()
   const baseId = useId()
   const titleId = `${baseId}-title`
   const panelId = `${baseId}-panel`
@@ -129,7 +130,7 @@ export function ConnectAiDialog({ onClose }: { onClose: () => void }) {
         <p className="connect-needs">{t('需要 Node.js 22 以上和本机的 Google Chrome。')}</p>
 
         <div className="modal-foot connect-foot">
-          <a className="ghost connect-guide" href={MCP_GUIDE_URL} target="_blank" rel="noreferrer">{t('MCP 文档')}</a>
+          <a className="ghost connect-guide" href={lang === 'en' ? MCP_GUIDE_URL_EN : MCP_GUIDE_URL} target="_blank" rel="noreferrer">{t('MCP 文档')}</a>
           <button type="button" className="ghost" onClick={onClose}>{t('关闭')}</button>
         </div>
       </div>
@@ -140,10 +141,14 @@ export function ConnectAiDialog({ onClose }: { onClose: () => void }) {
 /** Where the snippet goes: a terminal, or the client's MCP config file. */
 function clientHint(client: AiClient, t: ReturnType<typeof useT>): string {
   switch (client.id) {
-    case 'cursor':
-      return t('加进 {file}', { file: '~/.cursor/mcp.json' })
+    case 'grok-build':
+      return t('加进 {file}（原 Cursor）', { file: '~/.cursor/mcp.json' })
     case 'claude-desktop':
       return t('加进 {file}（{menu}）', { file: 'claude_desktop_config.json', menu: 'Settings → Developer → Edit Config' })
+    case 'trae':
+      return t('在 AI 侧栏设置 → MCP → 添加 → 手动配置 中粘贴（Qoder / CodeBuddy 同用）')
+    case 'cherry-studio':
+      return t('在 设置 → MCP 服务器 → 编辑 JSON 中粘贴（兼容国产模型）')
     default:
       return t('在终端里运行')
   }

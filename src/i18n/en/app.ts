@@ -473,7 +473,10 @@ export const app: Record<string, Translation> = {
   'AI 客户端': 'AI clients',
   '在终端里运行': 'Run in a terminal',
   '加进 {file}': 'Add to {file}',
+  '加进 {file}（原 Cursor）': 'Add to {file} (formerly Cursor)',
   '加进 {file}（{menu}）': 'Add to {file} ({menu})',
+  '在 AI 侧栏设置 → MCP → 添加 → 手动配置 中粘贴（Qoder / CodeBuddy 同用）': 'Paste in AI sidebar Settings → MCP → Add → Manual JSON (also Qoder / CodeBuddy)',
+  '在 设置 → MCP 服务器 → 编辑 JSON 中粘贴（兼容国产模型）': 'Paste in Settings → MCP Servers → Edit JSON (works with any model)',
   '需要 Node.js 22 以上和本机的 Google Chrome。': 'Needs Node.js 22 or later and Google Chrome on this computer.',
   'MCP 文档': 'MCP guide',
 

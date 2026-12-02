@@ -13,7 +13,7 @@ Requires **Node.js 22+** and a local **Google Chrome** installation (or `DINGCAR
 claude mcp add dingcard -- npx -y dingcard-mcp
 ```
 
-**Cursor / Claude Desktop / stdio MCP JSON:**
+**Grok Build (formerly Cursor) / Claude Desktop / Trae / Cherry Studio / Qoder / CodeBuddy / stdio MCP JSON:**
 ```json
 {
   "mcpServers": {

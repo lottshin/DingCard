@@ -1,4 +1,4 @@
-// Built-in MCP prompts — one-click workflows for Claude Desktop, Cursor,
+// Built-in MCP prompts — one-click workflows for Claude Desktop, Grok Build (formerly Cursor),
 // Claude Code, and other MCP clients that surface slash-command prompts.
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'

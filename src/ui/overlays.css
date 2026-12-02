@@ -638,19 +638,18 @@
 }
 
 .connect-modal {
-  width: 480px;
+  width: 520px;
   max-height: calc(100% - 4px);
   overflow-y: auto;
 }
 
 .connect-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   padding: 2px;
   border-radius: 8px;
   background: var(--track);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .connect-tab {
