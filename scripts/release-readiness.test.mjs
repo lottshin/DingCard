@@ -130,6 +130,7 @@ test('MCP automation package stays documented, versioned, and tested', () => {
   assert.equal(exists('mcp/package-lock.json'), true, 'mcp lockfile must be committed')
   assert.equal(exists('mcp/tsconfig.json'), true, 'mcp TypeScript config must exist')
   assert.equal(exists('docs/mcp.md'), true, 'MCP user documentation must exist')
+  assert.equal(exists('docs/mcp.en.md'), true, 'English MCP guide must exist')
 
   const mcp = JSON.parse(read('mcp/package.json'))
   assert.equal(mcp.name, 'dingcard-mcp')
@@ -197,7 +198,11 @@ test('MCP automation package stays documented, versioned, and tested', () => {
   const readme = read('README.md')
   assert.match(readme, /MCP automation/, 'English README must introduce the MCP surface')
   assert.match(readme, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/, 'English README connects clients through the npm package')
-  assert.match(readme, /docs\/mcp\.md/)
+  assert.match(readme, /docs\/mcp\.en\.md/)
+  const mcpEn = read('docs/mcp.en.md')
+  for (const entry of ['dingcard-mcp', 'io.github.lottshin/dingcard', 'DINGCARD_CHROME_PATH', 'DINGCARD_BROWSER_IDLE_MS', 'DINGCARD_FONTS_URL']) {
+    assert.match(mcpEn, new RegExp(escapeRegExp(entry)), `docs/mcp.en.md must document ${entry}`)
+  }
   const readmeZh = read('README.zh-CN.md')
   assert.match(readmeZh, /MCP 自动化/, 'Chinese README must introduce the MCP surface')
   assert.match(readmeZh, /"command": "npx", "args": \["-y", "dingcard-mcp"\]/, 'Chinese README connects clients through the npm package')
@@ -438,6 +443,7 @@ test('the MCP Registry lists the npm package, published by hand after npm serves
 
 test('deployment documentation keeps the shortest safe Docker path', () => {
   assert.equal(exists('docs/deployment.md'), true, 'deployment guide must exist')
+  assert.equal(exists('docs/deployment.en.md'), true, 'English deployment guide must exist')
 
   const readme = read('README.md')
   for (const entry of [
@@ -449,12 +455,16 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     'docker compose pull',
     'docker compose up -d --no-build',
     'curl -f http://127.0.0.1:8080/api/health',
-    'docs/deployment.md',
+    'docs/deployment.en.md',
   ]) {
     assert.match(readme, new RegExp(escapeRegExp(entry)), `English README must keep ${entry}`)
   }
   const readmeDeploy = markdownSection(readme, 'Use and deploy')
   assert.doesNotMatch(readmeDeploy, /docker compose (?:config|ps)|docker compose up[^\n]*--build/)
+  const deploymentEn = read('docs/deployment.en.md')
+  for (const entry of ['JWT_SECRET', 'DINGCARD_VERSION=0.62.0', 'WEB_PORT=127.0.0.1:8080', 'docker compose pull', 'docker compose up -d --no-build', 'docker compose down --remove-orphans']) {
+    assert.match(deploymentEn, new RegExp(escapeRegExp(entry)), `docs/deployment.en.md must keep ${entry}`)
+  }
 
   const readmeZh = read('README.zh-CN.md')
   for (const entry of [

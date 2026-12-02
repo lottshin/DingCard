@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- 补齐英文核心文档 `docs/mcp.en.md`（MCP 接入、22 个工具、4 个 Prompts、CLI 与环境变量）与 `docs/deployment.en.md`（Docker 单容器部署、HTTPS、备份与升级），并与中文文档互链。
+- 使用 `dingcard` CLI 实拍生成仓库 Social Preview 图（`docs/assets/social-preview.png`）与产品发布卡示例（`docs/assets/launch-card-sample.png`）用于双语 README 展示。
+
+### Changed
+
+- 重写精简 `README.md`、`README.zh-CN.md` 与 `mcp/README.md`：去掉冗余长句与翻译腔，将「30 秒上手」（浏览器 / MCP / CLI）与真实输出示例前置，突出「可编辑图层 + 真 Chrome 排版体检」的核心差异。
+
 ## [0.63.0] - 2026-12-02
 
 ### Added

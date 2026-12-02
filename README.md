@@ -1,13 +1,13 @@
 <div align="center">
   <h1><img src="public/favicon.svg" width="40" height="40" alt="DingCard icon" align="absmiddle"> DingCard 叮卡</h1>
   <p><strong>English</strong> · <a href="README.zh-CN.md"><strong>简体中文</strong></a></p>
-  <p><strong>Long reads become card sets on their own; posters are laid out freely.</strong></p>
-  <p>An open-source editor for social cards, posters and slide decks that runs in the browser. AI clients use the same document model, checks and export through MCP, and whatever they make opens in the editor for a person to keep working on.</p>
+  <p><strong>Editable cards, posters, and slide decks — by hand in the browser, or with AI via MCP.</strong></p>
+  <p>AI tools build real layers using the same document schema, Chrome layout checks, and export engine as the editor. Fix a typo or nudge a headline yourself instead of regenerating a flat PNG.</p>
   <p>
-    <a href="https://dingcard.vercel.app"><strong>Live demo</strong></a> ·
-    <a href="https://dingcard.pages.dev">Product page</a> ·
-    <a href="docs/mcp.md">MCP docs</a> ·
-    <a href="docs/deployment.md">Deployment</a> ·
+    <a href="https://dingcard.vercel.app"><strong>Live Demo</strong></a> ·
+    <a href="https://dingcard.pages.dev">Product Page</a> ·
+    <a href="docs/mcp.en.md">MCP Guide</a> ·
+    <a href="docs/deployment.en.md">Self-Host</a> ·
     <a href="CHANGELOG.md">Changelog</a>
   </p>
   <p>
@@ -24,24 +24,77 @@
 
 <p align="center"><strong>94</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
-The interface comes in Chinese and English (switch at the top right). The documentation linked below is written in Chinese.
+## Quick start
 
-## Freeform canvas
+- **Browser**: open the [live demo](https://dingcard.vercel.app) — no account required, saves in your browser, switches between English and Chinese at the top right.
+- **Claude Code / Codex**:
+  ```bash
+  claude mcp add dingcard -- npx -y dingcard-mcp
+  ```
+- **Cursor / Claude Desktop / any stdio MCP client**:
+  ```json
+  {
+    "mcpServers": {
+      "dingcard": { "command": "npx", "args": ["-y", "dingcard-mcp"] }
+    }
+  }
+  ```
+- **Shell / CI** (bundled `dingcard` CLI):
+  ```bash
+  npx -y --package=dingcard-mcp dingcard poster \
+    --template og-card-freeform \
+    --title "Editable Cards For AI Agents" \
+    --out ./out
+  ```
 
-**Select anything and edit it where it is.** Text, images, shapes, lines, icons, charts, tables, timelines and QR codes share one canvas; every page of a multi-page design can have its own size.
+Requires **Node.js 22+** and a local **Google Chrome** installation for headless checks and exports.
 
-- **Text**: bold, colour, highlight or underline just the selected words; 16 text styles in one click (neon, outline, 3D, label backgrounds…); import your own fonts (TTF / OTF / WOFF / WOFF2) and the canvas and every export use them.
-- **Images**: in crop mode, move the picture inside its frame, drag the eight black handles or resize the frame in proportion; add rounded corners, frames and filters. With the server deployed, the image drawer searches stock photos you may use commercially.
-- **Assets**: 97 searchable line icons and 48 hand-drawn lines, stickers and labels; bar, ring, line and radar charts, with data pasted a whole column at a time from a spreadsheet.
-- **Styles**: give a whole set a new palette or font pairing in one click; change one colour or font and "Replace all" changes it everywhere in the set.
-- **Layers**: rename, reorder, group, hide and lock.
-- **Export and share**: PNG, JPG and PDF, for the current page or all of them as a ZIP, one PDF, one long image or a 3×3 Moments grid. With the server deployed, a share link opens the set on a phone (scan the QR code) where each image can be saved with a long press.
+## Why editable output matters
 
-## Markdown long reads
+1. **Same layers, human or AI**: MCP tools produce real text, shape, chart, table, and SVG path nodes rather than flattened images. `open_in_editor` hands the exact document to your browser so you can tweak the last 10% by hand.
+2. **Real Chrome layout checks**: `check_document` renders with the actual export fonts and flags clipped glyphs, overlapping text, low contrast (<4.5:1), leftover placeholder copy, and unintentional empty bands. With `fix: true`, overflowing text shrinks automatically.
+3. **Zero lock-in**: open JSON format, runs offline in the browser, or self-hosts as one Docker container (Fastify + SQLite) when you want accounts, cross-device sync, and mobile share links.
 
-**One article, paginated to the card size as you type.** Paste Markdown on the left; the right side lays it out live at RedNote, Weibo or Twitter sizes. `---` forces a page break, and a heading is never left alone at the foot of a page. A quote, code block or table taller than a page is split at a measured boundary onto the next cards (a table's continuation repeats its header row); pictures always show whole, never cropped, and a tall one is scaled down. Pasted pictures can be resized right in the preview.
+## Made with DingCard MCP
 
-Nine looks for long reads: Column, Notes, Letter, Midnight, Aurora, Doc, Rice paper, Swiss and Journal. Each has its own running head, folios, heading levels, quotes, lists, to-dos, code and tables, and switching looks never touches the text.
+### Built from templates in one CLI/MCP call
+
+<p align="center">
+  <img src="docs/assets/social-preview.png" width="48%" alt="Open Graph card rendered via dingcard CLI with og-card-freeform">
+  <img src="docs/assets/launch-card-sample.png" width="48%" alt="Product launch banner rendered via dingcard CLI with product-launch-freeform">
+</p>
+
+Both `1200×630` cards above were generated directly with `dingcard poster` from the built-in `og-card-freeform` and `product-launch-freeform` templates—no manual touch-ups.
+
+### Pure vector art: *Yamatsuki*, zero raster images
+
+<p align="center">
+  <img src="docs/assets/yamatsuki-poster.png" width="34%" alt="Yamatsuki indigo-dye poster: a gradient night sky, a moon halo, three layers of ridges and ripples on a lake, made only of shapes and lines">
+  <img src="docs/assets/yamatsuki-anatomy.png" width="34%" alt="Anatomy of the poster: the stacked moon halo, the three ridge layers, the ripple control points and the multi-stop gradients">
+</p>
+
+Drawn entirely through MCP using 54 shapes, 46 lines, 5 texts, and 9 multi-stop gradients. The moon halo is stacked blurred ellipses; the lake ripples are individual lines (red dots mark their control points). Grab [docs/assets/yamatsuki-poster.json](docs/assets/yamatsuki-poster.json) and drag it into **My projects** to inspect or edit every layer.
+
+## Two workspaces, one editor
+
+### Freeform canvas
+
+Click any element and edit it directly on the page. Multi-page designs can mix different canvas sizes inside one file.
+
+- **Text & fonts**: inline bold, color, highlight, underline, strikethrough, and per-word font size. Includes 16 text styles (neon, outline, 3D, marker, label backgrounds) and custom font imports (`TTF / OTF / WOFF / WOFF2`) used in both canvas and export.
+- **Images**: drag inside the frame or pull the eight crop handles to reframe, add rounded corners, frames, and filters. Self-hosted instances also search commercial-safe stock photos directly in the drawer.
+- **Vector & data**: 97 searchable line icons, 48 hand-drawn lines, stickers and labels, editable tables, timelines, QR codes, and bar/ring/line/radar charts (paste whole columns from a spreadsheet).
+- **Global styling**: swap the palette or font pairing across an entire deck in one click, or use "Replace all" on any single color or font.
+- **Layers & export**: rename, group, lock, hide, and export as PNG, JPG, PDF, ZIP, one stitched long image, or a 3×3 WeChat Moments grid.
+
+### Markdown long reads
+
+Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Twitter card dimensions on the right.
+
+- Use `---` for manual breaks; headings never strand alone at the bottom of a card.
+- Tall quotes, code blocks, and tables split cleanly across pages at measured boundaries (continuation tables repeat their header row).
+- Images always stay uncropped and scale down when taller than a card; drag handles resize pasted images directly in the preview.
+- Switch between 9 looks (Column, Notes, Letter, Midnight, Aurora, Doc, Rice paper, Swiss, Journal) without touching your Markdown text.
 
 ![The DingCard Markdown workbench: the source on the left, the looks panel listing nine looks, and the Midnight look paginated on the right](docs/assets/markdown-looks.webp)
 
@@ -49,60 +102,41 @@ Nine looks for long reads: Column, Notes, Letter, Midnight, Aurora, Doc, Rice pa
 
 **94 templates, all maintained in this repository.**
 
-- **9 Markdown looks** for long reads.
-- **10 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist, Blueprint, the 16:9 presentation decks Spotlight, Thesis defense and Founder Pitch, plus the 4:5 LinkedIn Carousel. Each has a cover, an inner page and an ending; when MCP builds a whole set, inner pages turn into statement, list, data or closing pages to fit their content.
-- **75 single-page templates** in 10 sizes: RedNote 3:4, story 9:16, square 1:1, landscape 16:9, WeChat header 2.35:1, A4 portrait and landscape, 3×3 Moments grid, Open Graph 1.91:1 (`1200×630`) and portrait 4:5 (`1080×1350`). Covers, OG cards, product launches, X thread cards, posters, menus and price lists, certificates, résumés and notices, festivals, seasons, invitations and greeting cards. Templates naturally prioritise your active UI language (English or Chinese) while keeping every template searchable.
+- **9 Markdown looks** for auto-paginated long reads.
+- **10 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist, Blueprint, the 16:9 presentation decks Spotlight, Thesis defense, and Founder Pitch, plus the 4:5 LinkedIn Carousel. When MCP builds a deck, inner pages adapt automatically into statement, list, data, or closing layouts.
+- **75 single-page templates** in 10 sizes: RedNote `3:4`, story `9:16`, square `1:1`, landscape `16:9`, WeChat header `2.35:1`, A4 portrait and landscape, `3×3` Moments grid, Open Graph `1.91:1` (`1200×630`), and portrait `4:5` (`1080×1350`). Covers, OG previews, product launches, X threads, posters, menus, certificates, résumés, festivals, and invitations.
 
-The template center searches names, tags, uses and styles, then filters by size, style, colour and favourites; every template is shown at its own ratio, with all its pages and similar templates before you use it. Inside the editor, templates can also be added to the current design one page at a time. Made a good-looking layout? Send it as a pull request following [Contributing templates](docs/templates.md), and everyone gets it once it is merged.
+Templates automatically prioritize your active UI language (English or Chinese) while keeping all 94 searchable by name, tag, use, size, style, color, or favorites. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
 
 ![The DingCard template center: search, categories by use, filters by size, style and colour, each template at its own ratio](docs/assets/template-center.png)
 
 ## MCP automation
 
-**AI clients produce finished card sets directly.** The stdio MCP server `dingcard-mcp` is published on npm with 22 tools and listed in the official MCP Registry as `io.github.lottshin/dingcard`. Checking, editing and rendering share their code with the editor; tools pass a `documentId` between them, and images can be local file paths. Add this to your MCP client's configuration:
+`dingcard-mcp` is published on npm with 22 tools, 4 built-in prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`), 7 read-only schema/asset resources, and the `dingcard` CLI. It is listed in the official MCP Registry as `io.github.lottshin/dingcard`, and this repo ships an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
 
-```json
-{
-  "mcpServers": {
-    "dingcard": { "command": "npx", "args": ["-y", "dingcard-mcp"] }
-  }
-}
-```
+| Core tool | What it does |
+| --- | --- |
+| `list_templates` | Browse templates by size, kind, or keyword; fetch exact slot capacities by ID |
+| `create_document_from_content` | Build a full card deck from structured content, replacing all sample text |
+| `create_poster_from_content` | Fill any single-page template (OG card, launch banner, poster, menu, chart) |
+| `create_document_from_html` | Render custom HTML/CSS in a sandboxed browser and convert it into editable layers |
+| `check_document` | Measure every page in headless Chrome for overflow, overlap, contrast, and empty bands (`fix: true` auto-fits text) |
+| `render_document` | Export PNG, JPG, multi-page PDF, stitched long image, or 3×3 grid with visual preview thumbnails |
+| `open_in_editor` | Open the document in DingCard's browser editor for manual polish |
 
-It needs Node.js 22 or later and Google Chrome installed on the machine (for checks and renders). Tool descriptions, guides, and built-in MCP prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`) are written in English and work seamlessly with Chinese, English, or any other language content. The same package also ships a lightweight `dingcard` CLI for scripts and CI, and this repository includes an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
-
-| Tool | What it does |
-|---|---|
-| `list_templates` | Lists templates with their size, use and style, and how much content each holds |
-| `create_document_from_content` | Builds a whole card set from your content, replacing every sample text in the template |
-| `check_document` | Checks the pages as they will export: clipped or overlapping text, low contrast, leftover sample text and large empty bands; text that does not fit is shrunk |
-| `render_document` | Renders headlessly to a PNG or JPG per page, one PDF, one long image or a 3×3 grid |
-| `open_in_editor` | Opens the design in the DingCard editor for a person to finish |
-
-Other tools build a set from an outline, make a single poster, turn HTML into an editable design, add template pages, place decorations, search and import stock photos, create share links, read and save projects on a DingCard server, and render Markdown long reads. The full list, client setup and security boundaries are in the [MCP docs](docs/mcp.md). A `.json` document made by an AI can also be dragged into My projects and opened in the editor.
-
-### Example: Yamatsuki, an indigo-dye poster
-
-<p align="center">
-  <img src="docs/assets/yamatsuki-poster.png" width="34%" alt="Yamatsuki indigo-dye poster: a gradient night sky, a moon halo, three layers of ridges and ripples on a lake, made only of shapes and lines">
-  <img src="docs/assets/yamatsuki-anatomy.png" width="34%" alt="Anatomy of the poster: the stacked moon halo, the three ridge layers, the ripple control points and the multi-stop gradients">
-</p>
-
-Drawn through MCP without a single image: 54 shapes, 46 lines, 5 texts and 9 multi-stop gradients. The moon halo is a stack of blurred concentric ellipses, the ridges are three silhouettes that darken as they come closer, and the ripples on the lake are separate lines (the red dots on the right are their control points). The whole document is [docs/assets/yamatsuki-poster.json](docs/assets/yamatsuki-poster.json); drag it into My projects to take it apart.
+Repeated checks and renders reuse a warm Chromium process (with an isolated `BrowserContext` per call) and cache Google Fonts locally. Full tool reference, environment variables, and security notes live in the [MCP Guide](docs/mcp.en.md).
 
 ## Use and deploy
 
 ### Online
 
-Open the [live demo](https://dingcard.vercel.app); no account is needed. Work saves itself in the current browser, so export anything important.
-
-For an address of your own, deploy to Vercel in one click. No environment variables are needed, and work is again kept in each visitor's browser.
+Open the [live demo](https://dingcard.vercel.app) with zero setup—work stays in your browser. Or deploy your own static instance to Vercel in one click (no environment variables needed):
 
 <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flottshin%2FDingCard"><img src="https://vercel.com/button" alt="Deploy with Vercel"></a>
 
-### Docker
+### Docker (full app + accounts + share links)
 
-For real accounts, sync across devices, server-side images and share links, deploy the full app with its Fastify + SQLite backend. Prebuilt images for `linux/amd64` and `linux/arm64` are on GHCR as `ghcr.io/lottshin/dingcard`, and `DINGCARD_VERSION` in `.env.example` pins a published release. On a Linux server with Git, Docker Engine, Docker Compose and OpenSSL:
+Deploy the Fastify + SQLite backend with bundled Chromium rendering in one container (`ghcr.io/lottshin/dingcard`, `linux/amd64` and `linux/arm64`). `.env.example` pins a published release via `DINGCARD_VERSION`:
 
 ```bash
 git clone https://github.com/lottshin/DingCard.git
@@ -118,15 +152,15 @@ docker compose up -d --no-build
 curl -f http://127.0.0.1:8080/api/health
 ```
 
-Once the health check answers `{"ok":true}`, open DingCard at `http://<server>:8080`. Domains, HTTPS, backups, upgrades, stock photos and building from source are covered in the [deployment guide](docs/deployment.md).
+When health checks return `{"ok":true}`, open `http://<server>:8080`. Domains, HTTPS (Caddy/Nginx), backups, upgrades, and stock photo keys are covered in the [Deployment Guide](docs/deployment.en.md).
 
 ### Where your work lives
 
-The demo and local runs use local mode (LocalStore): accounts and work stay in the current browser and go away with its site data. A deployed server is server mode (RemoteStore): accounts and work live on the server and sync across devices. The two are separate; switching modes does not move existing accounts, work or images.
+The live demo and local dev runs use local mode (`LocalStore`): accounts and designs stay in the current browser and are cleared with site data. Self-hosted deployments use server mode (`RemoteStore`): accounts, designs, and uploads live on your server and sync across devices. The two modes are separate; switching modes does not move existing accounts, designs, or images.
 
 ## Local development
 
-You need Git, Node.js 22+ and npm, but no backend:
+Requires Git, Node.js 22+, and npm (no backend needed):
 
 ```bash
 git clone https://github.com/lottshin/DingCard.git
@@ -135,17 +169,11 @@ npm ci
 npm run dev
 ```
 
-Test commands, running against a local server and storage details are in the [development guide](docs/development.md).
+See [docs/development.md](docs/development.md) for test commands, local server pairing, and storage internals.
 
-## Documentation (in Chinese)
+## Documentation
 
-- [Product page](https://dingcard.pages.dev)
-- [Freeform data model and interactions](docs/freeform-editor.md)
-- [Contributing templates](docs/templates.md)
-- [MCP automation](docs/mcp.md)
-- [Development guide](docs/development.md)
-- [Docker deployment and maintenance](docs/deployment.md)
-- [Backend design](docs/backend-plan.md)
-- [Changelog](CHANGELOG.md)
+- **English**: [MCP Guide](docs/mcp.en.md) · [Docker Deployment](docs/deployment.en.md) · [Agent Skill](skills/dingcard/SKILL.md) · [Product Page](https://dingcard.pages.dev)
+- **中文文档**: [MCP 自动化接口](docs/mcp.md) · [Docker 部署与维护](docs/deployment.md) · [开发指南](docs/development.md) · [贡献模板](docs/templates.md) · [自由画布数据模型](docs/freeform-editor.md) · [后端接入方案](docs/backend-plan.md) · [更新日志](CHANGELOG.md)
 
-Built with React, TypeScript and Vite; the backend is Fastify + SQLite. Released under the [MIT](LICENSE) license.
+Built with React, TypeScript, Vite, Fastify, and SQLite. Released under the [MIT](LICENSE) license.
