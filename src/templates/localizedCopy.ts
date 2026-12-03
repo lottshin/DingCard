@@ -6,7 +6,19 @@ import type { FreeformDocument, FreeformSceneNode } from '../freeform/types'
 import type { Lang } from '../i18n'
 import type { FreeformTemplateSeriesId } from './types'
 
-type TextOverride = string | { text: string; fontSize?: number; letterSpacing?: number }
+type TextOverride = string | {
+  text: string
+  fontSize?: number
+  letterSpacing?: number
+  lineHeight?: number
+  fontFamily?: string
+  align?: 'left' | 'center' | 'right'
+  vertical?: boolean
+  x?: number
+  y?: number
+  width?: number
+  height?: number
+}
 
 interface SlideCopy {
   /** Localized slide label shown in the page rail. */
@@ -16,6 +28,121 @@ interface SlideCopy {
 }
 
 export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, readonly SlideCopy[]>> = {
+  // --- 6 Showstopper Centerpiece Event Posters ---
+  'jazz-night': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'MIDNIGHT\nBLUE JAZZ', fontSize: 108, fontFamily: "'Playfair Display', serif", letterSpacing: 2 },
+        副标题: { text: 'SAXOPHONE QUARTET · VINYL SESSIONS · 100 SEATS', fontSize: 26, letterSpacing: 1 },
+        标签一: 'DATE',
+        信息一: 'Sat, Nov 28 · Doors 20:30',
+        标签二: 'LINEUP',
+        信息二: 'Lin Du Quartet · feat. Lu Ye (Trumpet)',
+        标签三: 'VENUE',
+        信息三: 'Old Bund Docks · Red Brick Hall B1',
+      },
+    },
+  ],
+  'arch-biennale': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'LIGHT & CONCRETE', fontSize: 80, fontFamily: "'Playfair Display', serif", letterSpacing: 3 },
+        副标题: { text: 'Contemporary Space Biennale · 42 Architectural Works', fontSize: 28 },
+        正文: { text: 'From Venice to Shanghai,\nmeasuring daylight on silent mass.', fontSize: 26 },
+        标签一: 'DATES',
+        信息一: { text: 'Oct 15 — Dec 30\n10:00 — 18:00', fontSize: 25 },
+        标签二: 'GALLERY',
+        信息二: { text: 'Museum of Modern Art\n1F Dome Hall', fontSize: 25 },
+        标签三: 'ENTRY',
+        信息三: { text: 'Timed RSVP\nClosed Tuesdays', fontSize: 25 },
+      },
+    },
+  ],
+  'cinema-night': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'THE LONG DARKROOM', fontSize: 70, fontFamily: "'Playfair Display', serif", letterSpacing: 5 },
+        正文: { text: '“When projector light cuts the dark,\nevery lost hour develops back into view.”', fontSize: 29, fontFamily: "'Playfair Display', serif" },
+        标签一: 'PREMIERE',
+        信息一: { text: 'Dec 06 · 19:30', fontSize: 27 },
+        标签二: 'Q&A',
+        信息二: { text: 'Director & DP', fontSize: 27 },
+        标签三: 'THEATRE',
+        信息三: { text: 'Lumiere Hall 1', fontSize: 27 },
+      },
+    },
+  ],
+  'kinetic-type': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'KINETIC TYPE\n& GRAPHICS', fontSize: 96, fontFamily: "'Archivo Black', sans-serif", lineHeight: 1.08 },
+        副标题: { text: 'When the Swiss grid bends—100 experimental posters live', fontSize: 28 },
+        标签一: '01 / DATES',
+        信息一: { text: 'Nov 20 — Jan 18\nTue — Sun', fontSize: 26 },
+        标签二: '02 / VENUE',
+        信息二: { text: 'West Bund Dome\nVisual Hall A2', fontSize: 26 },
+        标签三: '03 / TALKS',
+        信息三: { text: 'Opening Keynote\nEarly Bird $10', fontSize: 26 },
+      },
+    },
+  ],
+  'ink-salon': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: {
+          text: 'Autumn Tea\n& Guqin',
+          x: 424,
+          y: 196,
+          width: 576,
+          height: 230,
+          vertical: false,
+          fontFamily: "'Playfair Display', serif",
+          fontSize: 92,
+          lineHeight: 1.08,
+          letterSpacing: 2,
+          align: 'right',
+        },
+        副标题: {
+          text: 'SONG INK SALON · LIMITED SEATS',
+          x: 424,
+          y: 440,
+          width: 576,
+          height: 48,
+          vertical: false,
+          fontFamily: "'Noto Sans SC', sans-serif",
+          fontSize: 24,
+          letterSpacing: 3,
+          align: 'right',
+        },
+        角标: { text: 'TEA', fontSize: 24 },
+        正文: { text: 'One quiet cup, one unhurried afternoon.\nTen guests gather by the pines for first-flush rock tea.', fontSize: 28 },
+        标签一: { text: 'TIME', fontSize: 22 },
+        信息一: { text: 'Nov 8 · 2:00 — 5:00 PM', fontSize: 28 },
+        标签二: { text: 'ROOM', fontSize: 22 },
+        信息二: { text: 'West Lake Pavilion · Pine Court', fontSize: 28 },
+        标签三: { text: 'RSVP', fontSize: 22 },
+        信息三: { text: 'Ten seats only · By reservation', fontSize: 28 },
+      },
+    },
+  ],
+  'sonic-art': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'SONIC RESONANCE', fontSize: 80, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2 },
+        副标题: { text: 'LIVE SYNTHS · SPATIAL AUDIO · GENERATIVE VISUALS', fontSize: 25, letterSpacing: 1 },
+        信息一: { text: 'KAIRO · NORA V · ACID DRIFT · MONO LAB', fontSize: 28 },
+        信息二: { text: 'Dec 12 — 13 · 19:00 — 02:00', fontSize: 28 },
+        信息三: { text: 'Tank Art Center · Main Silo 5', fontSize: 28 },
+        按钮文字: { text: '2-DAY PASS · BOOK NOW →', fontSize: 24 },
+      },
+    },
+  ],
   // --- 16 Event Posters (the entire Event Posters showcase) ---
   'agenda-sheet': [
     {
@@ -541,12 +668,22 @@ function applySlideOverrides(nodes: FreeformSceneNode[], overrides: Record<strin
     const override = overrides[node.name]
     if (!override) return node
     if (typeof override === 'string') return { ...node, text: override }
-    return {
+    const next = {
       ...node,
       text: override.text,
       ...(override.fontSize !== undefined ? { fontSize: override.fontSize } : {}),
       ...(override.letterSpacing !== undefined ? { letterSpacing: override.letterSpacing } : {}),
+      ...(override.lineHeight !== undefined ? { lineHeight: override.lineHeight } : {}),
+      ...(override.fontFamily !== undefined ? { fontFamily: override.fontFamily } : {}),
+      ...(override.align !== undefined ? { align: override.align } : {}),
+      ...(override.vertical === true ? { vertical: true as const } : {}),
+      ...(override.x !== undefined ? { x: override.x } : {}),
+      ...(override.y !== undefined ? { y: override.y } : {}),
+      ...(override.width !== undefined ? { width: override.width } : {}),
+      ...(override.height !== undefined ? { height: override.height } : {}),
     }
+    if (override.vertical === false) delete next.vertical
+    return next
   })
 }
 

@@ -116,6 +116,12 @@ export type FreeformPosterSeriesId =
   | 'pricing-card'
   | 'architecture-card'
   | 'app-showcase'
+  | 'jazz-night'
+  | 'arch-biennale'
+  | 'cinema-night'
+  | 'kinetic-type'
+  | 'ink-salon'
+  | 'sonic-art'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

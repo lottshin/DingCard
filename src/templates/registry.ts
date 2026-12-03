@@ -39,6 +39,14 @@ import {
   createReleaseNotesDocument,
   createYoutubeThumbDocument,
 } from './milestone100'
+import {
+  createArchBiennaleDocument,
+  createCinemaNightDocument,
+  createInkSalonDocument,
+  createJazzNightDocument,
+  createKineticTypeDocument,
+  createSonicArtDocument,
+} from './showstopperPosters'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5353,6 +5361,12 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'pricing-card': { ...poster('三档价格表', '16:9 定价方案卡：三列对比卡片配居中黑金推荐档、核心权益清单与行动按钮，适合 SaaS、工具与工作室报价展示。', ['定价', 'SaaS', '方案'], 'landscape'), locale: 'en' },
   'architecture-card': { ...poster('系统架构图', '16:9 工程管线图：技术图纸风三阶段圆角模块配矢量连接箭头与底部规格栏，适合技术博客、架构说明与项目汇报。', ['架构', '流程', '技术'], 'landscape'), locale: 'en' },
   'app-showcase': { ...poster('应用展示卡', '4:5 应用商店展示图：柔和渐变背景居中呈现矢量手机画框、屏内亮点列表与底部按钮，适合 Product Hunt 和应用上新宣传。', ['App', 'Product Hunt', '发布'], 'portrait-4x5'), locale: 'en' },
+  'jazz-night': poster('爵士之夜', '蓝调孔版套印海报：钴蓝、朱红与赭黄在点阵棉纸上正片叠底，配矢量号角、弦月与声波线，适合爵士演出、Livehouse 和独立音乐现场。', ['爵士', '演出', '孔版'], 'story'),
+  'arch-biennale': poster('建筑双年展', '清水混凝土拱廊海报：三重套拱与柔光斜射光束构建空间纵深，配 Playfair 斜体大年份与三栏展讯，适合建筑展、艺术双年展和空间论坛。', ['建筑', '双年展', '展览'], 'story'),
+  'cinema-night': poster('独立影展', '35mm 胶片影展海报：黑丝绒暗房底上的赤金日冕与冰蓝冷晕、星轨细环、片门角标与居中宋体片名，适合电影首映、独立影展和放映对谈。', ['电影', '影展', '放映'], 'story'),
+  'kinetic-type': poster('动态字体展', '欧普艺术平面展海报：十六条克莱因蓝与墨黑矢量波浪带在瑞士网格上弯曲共振，朱红焦点圆切开画面，适合设计展、字体展和创意峰会。', ['字体', '平面设计', '视觉'], 'story'),
+  'ink-salon': poster('秋山茶事', '宋韵山水雅集海报：三层流动贝塞尔水墨远山、淡雾山岚与朱砂红日，配竖排宋体大字、朱文方印和落款纸卡，适合茶会、古琴雅集、国风沙龙和文化展。', ['国风', '茶会', '雅集'], 'story'),
+  'sonic-art': poster('声景共振节', '暗黑声景电子艺术节海报：纯黑底上电光青、品红与酸性绿滤色光斑交织，配声学透镜弧线、示波折线与空心叠字标题，适合电子音乐节、视听演出和先锋派对。', ['电音', '视听', '音乐节'], 'story'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5447,6 +5461,12 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'pricing-card': createPricingCardDocument,
   'architecture-card': createArchitectureCardDocument,
   'app-showcase': createAppShowcaseDocument,
+  'jazz-night': createJazzNightDocument,
+  'arch-biennale': createArchBiennaleDocument,
+  'cinema-night': createCinemaNightDocument,
+  'kinetic-type': createKineticTypeDocument,
+  'ink-salon': createInkSalonDocument,
+  'sonic-art': createSonicArtDocument,
 }
 
 /**
@@ -5529,6 +5549,13 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'agenda-sheet',
   'resume',
   'notice',
+  // Gallery-grade showstopper 9:16 posters leading the Event Posters showcase.
+  'jazz-night',
+  'arch-biennale',
+  'cinema-night',
+  'kinetic-type',
+  'ink-salon',
+  'sonic-art',
   'exhibition-poster',
   'design-week',
   'music-festival',

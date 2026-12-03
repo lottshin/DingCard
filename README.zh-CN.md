@@ -22,7 +22,7 @@
 
 ![叮卡自由画布：音乐节海报的标题被选中，上方工具栏是字体、字号、对齐、不透明度、位置和层级](docs/assets/freeform-canvas.webp)
 
-<p align="center"><strong>100</strong> 套模板 · <strong>22</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
+<p align="center"><strong>106</strong> 套模板 · <strong>22</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
 
 ## 30 秒上手
 
@@ -60,9 +60,9 @@
 ### 一行命令套模板出图
 
 <p align="center">
-  <img src="docs/assets/showcase-design-week-zh.webp" width="31%" alt="使用 dingcard CLI 与 design-week-freeform 模板生成的包豪斯设计周海报">
-  <img src="docs/assets/showcase-music-zh.webp" width="31%" alt="使用 dingcard CLI 与 music-festival-freeform 模板生成的海边音乐节海报">
-  <img src="docs/assets/showcase-exhibition-zh.webp" width="31%" alt="使用 dingcard CLI 与 exhibition-poster-freeform 模板生成的墨韵展览海报">
+  <img src="docs/assets/showcase-ink-salon-zh.webp" width="31%" alt="使用 DingCard 与 ink-salon-freeform 模板生成的宋韵水墨秋山茶事海报">
+  <img src="docs/assets/showcase-sonic-art-zh.webp" width="31%" alt="使用 DingCard 与 sonic-art-freeform 模板生成的声景共振节视听海报">
+  <img src="docs/assets/showcase-kinetic-type-zh.webp" width="31%" alt="使用 DingCard 与 kinetic-type-freeform 模板生成的动态字体与平面设计展海报">
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@
   <img src="docs/assets/showcase-ticket-zh.webp" width="58%" alt="使用 dingcard CLI 与 event-banner-freeform 模板生成的打孔票根横幅">
 </p>
 
-包豪斯设计周（`design-week-freeform`）、合成波音乐节（`music-festival-freeform`）、墨韵展览（`exhibition-poster-freeform`）、黑胶歌单（`vinyl-cover-freeform`）与打孔票根（`event-banner-freeform`）——全部由 `dingcard poster` 一行命令零手调渲染产出。
+纯矢量宋韵水墨山水（`ink-salon-freeform`）、暗黑声景电子艺术节（`sonic-art-freeform`）、欧普动态字体展（`kinetic-type-freeform`）、黑胶歌单（`vinyl-cover-freeform`）与打孔票根（`event-banner-freeform`）——零位图依赖，每一条曲线与文字都在画布里保持可编辑。
 
 ### 一次调用生成多页套图与可编辑图表
 
@@ -109,15 +109,15 @@
 
 ## 模板
 
-**100 套模板，都在仓库里维护。**
+**106 套模板，都在仓库里维护。**
 
 - **Markdown 长文版式** 9 套。
 - **三页套图** 自由画布有十套：编辑部、清单、信号、夜航、粗野、蓝图，16:9 演示套图聚光、答辩和英文路演，以及 4:5 海外轮播。MCP 生成整套卡片时，内页自动适配为观点页、清单页、数据页或收尾页。
-- **单页模板** 81 张，覆盖 10 种尺寸：小红书 `3:4`、竖版海报 `9:16`、方图 `1:1`、横版 `16:9`、公众号首图 `2.35:1`、A4 竖版/横版、朋友圈九宫格、OG 预览图 `1.91:1`（`1200×630`）和海外竖卡 `4:5`（`1080×1350`）。覆盖 Bento 特性总览、版本更新卡、三档价格表、系统架构图、视频封面、应用展示、海报、菜单与贺卡。
+- **单页模板** 87 张，覆盖 10 种尺寸：小红书 `3:4`、竖版海报 `9:16`、方图 `1:1`、横版 `16:9`、公众号首图 `2.35:1`、A4 竖版/横版、朋友圈九宫格、OG 预览图 `1.91:1`（`1200×630`）和海外竖卡 `4:5`（`1080×1350`）。包含 6 张画廊级纯矢量主视觉海报（蓝调孔版爵士、清水混凝土建筑双年展、35mm 独立影展、欧普动态字体展、宋韵水墨茶事、暗黑声景电子节），以及 Bento 特性总览、版本更新卡、三档价格表、系统架构图、视频封面、应用展示、菜单与贺卡。
 
 模板中心按当前界面语言自然排序（英文界面优先国际模板，且招牌海报与套图自动切换为英文示例文案），全部支持按名称、用途、尺寸、风格、颜色和收藏检索。欢迎按 [贡献模板](docs/templates.md) 提交 PR。
 
-![叮卡模板中心展示全部 100 套模板（Markdown 卡片 9 套、自由编辑 91 套）：搜索、按用途分类、按尺寸风格颜色筛选，每套活动海报与卡片按自己的比例排开](docs/assets/template-center-zh.webp)
+![叮卡模板中心展示全部 106 套模板（Markdown 卡片 9 套、自由编辑 97 套）：搜索、按用途分类、按尺寸风格颜色筛选，画廊级活动海报与卡片按自己的比例排开](docs/assets/template-center-zh.webp)
 
 ## MCP 自动化
 

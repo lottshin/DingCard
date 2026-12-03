@@ -22,7 +22,7 @@
 
 ![The DingCard freeform canvas in English: a 3-slide Q3 Product Review keynote with its headline selected next to a live bar chart and the top toolbar showing font, size, alignment, opacity, position and layer stacking](docs/assets/freeform-canvas-en.webp)
 
-<p align="center"><strong>100</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
+<p align="center"><strong>106</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
 ## Quick start
 
@@ -60,9 +60,9 @@ Requires **Node.js 22+** and a local **Google Chrome** installation for headless
 ### Built from templates in one CLI/MCP call
 
 <p align="center">
-  <img src="docs/assets/showcase-design-week-en.webp" width="31%" alt="Bauhaus Swiss poster rendered via dingcard CLI with design-week-freeform">
-  <img src="docs/assets/showcase-music-en.webp" width="31%" alt="Synthwave concert poster rendered via dingcard CLI with music-festival-freeform">
-  <img src="docs/assets/showcase-exhibition-en.webp" width="31%" alt="Minimalist ink exhibition poster rendered via dingcard CLI with exhibition-poster-freeform">
+  <img src="docs/assets/showcase-ink-salon-en.webp" width="31%" alt="Song-Dynasty ink mountains poster rendered via DingCard with ink-salon-freeform">
+  <img src="docs/assets/showcase-sonic-art-en.webp" width="31%" alt="Chromatic audiovisual festival poster rendered via DingCard with sonic-art-freeform">
+  <img src="docs/assets/showcase-kinetic-type-en.webp" width="31%" alt="Tokyo TDC Op-Art kinetic typography poster rendered via DingCard with kinetic-type-freeform">
 </p>
 
 <p align="center">
@@ -70,7 +70,7 @@ Requires **Node.js 22+** and a local **Google Chrome** installation for headless
   <img src="docs/assets/social-preview.png" width="62%" alt="Die-cut admission ticket banner rendered via dingcard CLI with event-banner-freeform">
 </p>
 
-Swiss Bauhaus (`design-week-freeform`), synthwave concert (`music-festival-freeform`), ink exhibition (`exhibition-poster-freeform`), vinyl sleeve (`vinyl-cover-freeform`), and die-cut ticket (`event-banner-freeform`)—each rendered directly with `dingcard poster`, zero manual retouching.
+Pure-vector Song-Dynasty ink mountains (`ink-salon-freeform`), chromatic audiovisual festival (`sonic-art-freeform`), Op-Art kinetic type (`kinetic-type-freeform`), vinyl sleeve (`vinyl-cover-freeform`), and die-cut ticket (`event-banner-freeform`)—zero raster images, every path and layer live in the editor.
 
 ### Multi-page decks & editable charts in one call
 
@@ -109,15 +109,15 @@ Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Tw
 
 ## Templates
 
-**100 templates, all maintained in this repository.**
+**106 templates, all maintained in this repository.**
 
 - **9 Markdown looks** for auto-paginated long reads.
 - **10 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist, Blueprint, the 16:9 presentation decks Spotlight, Thesis defense, and Founder Pitch, plus the 4:5 LinkedIn Carousel. When MCP builds a deck, inner pages adapt automatically into statement, list, data, or closing layouts.
-- **81 single-page templates** in 10 sizes: RedNote `3:4`, story `9:16`, square `1:1`, landscape `16:9`, WeChat header `2.35:1`, A4 portrait and landscape, `3×3` Moments grid, Open Graph `1.91:1` (`1200×630`), and portrait `4:5` (`1080×1350`). Covers, OG previews, Bento grids, release notes, pricing tables, architecture diagrams, YouTube thumbnails, product launches, posters, menus, certificates, résumés, festivals, and invitations.
+- **87 single-page templates** in 10 sizes: RedNote `3:4`, story `9:16`, square `1:1`, landscape `16:9`, WeChat header `2.35:1`, A4 portrait and landscape, `3×3` Moments grid, Open Graph `1.91:1` (`1200×630`), and portrait `4:5` (`1080×1350`). Pure-vector centerpiece event posters (Risograph jazz, concrete architecture biennale, 35mm cinema, Op-Art kinetic type, Song ink salon, sonic art), OG previews, Bento grids, release notes, pricing tables, architecture diagrams, YouTube thumbnails, product launches, menus, certificates, résumés, festivals, and invitations.
 
-Templates automatically prioritize your active UI language (English or Chinese) while keeping all 100 searchable by name, tag, use, size, style, color, or favorites—and showcase templates switch their sample copy to English automatically in English mode. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
+Templates automatically prioritize your active UI language (English or Chinese) while keeping all 106 searchable by name, tag, use, size, style, color, or favorites—and showcase templates switch their sample copy to English automatically in English mode. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
 
-![The DingCard template center in dark mode showing 100 templates (9 Markdown Cards, 91 Freeform): search, use-case categories, filters by size, style and colour, and event posters rendered in English at their true aspect ratios](docs/assets/template-center-en.webp)
+![The DingCard template center in dark mode showing 106 templates (9 Markdown Cards, 97 Freeform): search, use-case categories, filters by size, style and colour, and centerpiece event posters rendered in English at their true aspect ratios](docs/assets/template-center-en.webp)
 
 ## MCP automation
 

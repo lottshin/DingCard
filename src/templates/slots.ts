@@ -1487,6 +1487,59 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     cta: { text: '按钮文字', extras: ['按钮底板'] },
     brand: { text: '品牌', extras: ['底线'] },
   },
+  // 1080x1920 Blue Note Risograph Jazz poster: eyebrow, headline, subhead, 3 club billing rows, brand.
+  'jazz-night': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`细线${n}`])),
+    brand: { text: '品牌' },
+    remove: [{ text: '城市标' }],
+  },
+  // 1080x1920 Venice / Tadao Ando Architecture Biennale poster: header, display title, subhead, curatorial note, 3 museum columns, brand.
+  'arch-biennale': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 A24 / Criterion 35mm Film Festival poster: festival header, centered serif title, director credit, pull quote, 3 screening columns, brand.
+  'cinema-night': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文', extras: ['引言顶线'] },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 Tokyo TDC Op-Art Kinetic Typography poster: masthead, display title, subhead, 3 Swiss columns, brand.
+  'kinetic-type': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 Song-Dynasty Ink Mountains & Tea Salon poster: vertical Song title & subtitle, seal badge, poetic body, 3 salon rows, brand.
+  'ink-salon': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['朱文印底'] },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 Sónar / Mutek Prismatic Sound-Art poster: badge, title, subhead, 3 lineup/stage rows, CTA pill, tech footer.
+  'sonic-art': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`细线${n}`])),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

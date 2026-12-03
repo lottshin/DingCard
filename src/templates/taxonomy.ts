@@ -162,6 +162,12 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'pricing-card': facets(['promo', 'office'], ['business', 'minimal'], ['beige', 'black', 'yellow']),
   'architecture-card': facets(['office', 'social'], ['business', 'minimal'], ['beige', 'blue', 'orange']),
   'app-showcase': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'blue', 'black']),
+  'jazz-night': facets(['event', 'social'], ['retro', 'editorial'], ['beige', 'blue', 'red', 'yellow']),
+  'arch-biennale': facets(['event'], ['minimal', 'editorial'], ['beige', 'gray', 'black', 'orange']),
+  'cinema-night': facets(['event', 'social'], ['elegant', 'literary'], ['black', 'red', 'orange', 'blue']),
+  'kinetic-type': facets(['event'], ['bold', 'minimal'], ['white', 'blue', 'black', 'red']),
+  'ink-salon': facets(['event', 'invite'], ['chinese', 'literary'], ['beige', 'black', 'red']),
+  'sonic-art': facets(['event', 'promo'], ['bold'], ['black', 'green', 'blue', 'pink']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {
