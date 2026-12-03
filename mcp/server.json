@@ -8,14 +8,14 @@
     "source": "github",
     "subfolder": "mcp"
   },
-  "websiteUrl": "https://dingcard.pages.dev",
-  "version": "0.63.0",
+  "websiteUrl": "https://dingcard.pages.dev/en/",
+  "version": "0.64.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "dingcard-mcp",
-      "version": "0.63.0",
+      "version": "0.64.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

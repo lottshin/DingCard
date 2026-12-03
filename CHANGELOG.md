@@ -2,16 +2,20 @@
 
 本文件记录用户可感知的主要变化，不代替提交历史。
 
-## [Unreleased]
+## [0.64.0] - 2026-12-03
 
 ### Added
 
+- 新增 6 套现代开发者与产品展示单页模板（Bento 特性总览 `bento-grid-freeform`、版本更新卡 `release-notes-freeform`、视频封面 `youtube-thumb-freeform`、三档价格表 `pricing-card-freeform`、系统架构图 `architecture-card-freeform`、4:5 应用展示 `app-showcase-freeform`）和 6 张画廊级纯矢量主视觉海报（爵士之夜 `jazz-night-freeform`、建筑双年展 `arch-biennale-freeform`、独立影展 `cinema-night-freeform`、动态字体展 `kinetic-type-freeform`、秋山茶事 `ink-salon-freeform`、声景共振节 `sonic-art-freeform`），总模板数达 106 套（9 套 Markdown 长文版式 + 10 套多页套图 + 87 张单页模板）；评测扩充至 102 题。
+- 招牌海报与多页套图支持随当前界面语言自动切换英文/中文示例文案（`localizedCopy`），英文界面下模板中心、模板弹框和新建画布均展示原生英文示例。
+- 工作台顶栏「接入 AI」弹框与 MCP 文档新增 Trae、Cherry Studio、Qoder、CodeBuddy 等国内客户端配置，并将 Cursor 更新为 Grok Build。
 - 补齐英文核心文档 `docs/mcp.en.md`（MCP 接入、22 个工具、4 个 Prompts、CLI 与环境变量）与 `docs/deployment.en.md`（Docker 单容器部署、HTTPS、备份与升级），并与中文文档互链。
-- 使用 `dingcard` CLI 实拍生成仓库票根风 Social Preview 图（`docs/assets/social-preview.png`，`1280×640`）及高辨识度模板作品展示（包豪斯设计周、合成波音乐节、墨韵展览、黑胶歌单、打孔票根，WebP 轻量化），用于双语 README。
+- 使用 `dingcard` CLI 实拍生成仓库票根风 Social Preview 图（`docs/assets/social-preview.png`，`1280×640`）及中英文模板作品展示（含多页套图与可编辑图表、纯矢量海报、深色 7 列 106 模板中心与原生英文 UI 截图），用于双语 README。
 
 ### Changed
 
-- 重写精简 `README.md`、`README.zh-CN.md` 与 `mcp/README.md`：去掉冗余长句与翻译腔，将「30 秒上手」（浏览器 / MCP / CLI）与真实输出示例前置，突出「可编辑图层 + 真 Chrome 排版体检」的核心差异。
+- 前端与 MCP 版本升至 `0.64.0`；服务端仍为 `0.3.0`，文档版本仍为 44。`0.64.0` 镜像随 `v0.64.0` 标签发布；README、Compose 和部署文档固定已发布的 GHCR `0.63.0` 镜像。LocalStore 与 RemoteStore 仍是独立数据源，切换模式时不自动迁移账号、草稿或图片。
+- 重写精简 `README.md`、`README.zh-CN.md` 与 `mcp/README.md`，英文 README 与 `mcp/server.json` 的官网链接指向双语英文站 `https://dingcard.pages.dev/en/`。
 
 ## [0.63.0] - 2026-12-02
 

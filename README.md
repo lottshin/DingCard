@@ -5,7 +5,7 @@
   <p>AI tools build real layers using the same document schema, Chrome layout checks, and export engine as the editor. Fix a typo or nudge a headline yourself instead of regenerating a flat PNG.</p>
   <p>
     <a href="https://dingcard.vercel.app"><strong>Live Demo</strong></a> ·
-    <a href="https://dingcard.pages.dev">Product Page</a> ·
+    <a href="https://dingcard.pages.dev/en/">Product Page</a> ·
     <a href="docs/mcp.en.md">MCP Guide</a> ·
     <a href="docs/deployment.en.md">Self-Host</a> ·
     <a href="CHANGELOG.md">Changelog</a>
@@ -182,7 +182,7 @@ See [docs/development.md](docs/development.md) for test commands, local server p
 
 ## Documentation
 
-- **English**: [MCP Guide](docs/mcp.en.md) · [Docker Deployment](docs/deployment.en.md) · [Agent Skill](skills/dingcard/SKILL.md) · [Product Page](https://dingcard.pages.dev)
+- **English**: [MCP Guide](docs/mcp.en.md) · [Docker Deployment](docs/deployment.en.md) · [Agent Skill](skills/dingcard/SKILL.md) · [Product Page](https://dingcard.pages.dev/en/)
 - **中文文档**: [MCP 自动化接口](docs/mcp.md) · [Docker 部署与维护](docs/deployment.md) · [开发指南](docs/development.md) · [贡献模板](docs/templates.md) · [自由画布数据模型](docs/freeform-editor.md) · [后端接入方案](docs/backend-plan.md) · [更新日志](CHANGELOG.md)
 
 Built with React, TypeScript, Vite, Fastify, and SQLite. Released under the [MIT](LICENSE) license.
