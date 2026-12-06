@@ -6,7 +6,7 @@
 
 import type { ColorPaint } from '../freeform/types'
 import { TIMETABLE_SAMPLE, TIMETABLE_TABLE, tableCellNames, type TableLayout } from './tables'
-import type { DeckLayoutId, FreeformDeckSeriesId, FreeformPosterSeriesId } from './types'
+import type { DeckLayoutId, FreeformDeckSeriesId, FreeformPosterSeriesId, TemplateFormatId } from './types'
 
 /** One fillable text, with the shapes, lines and labels that only make sense beside it. */
 export interface SlotItem {
@@ -672,6 +672,27 @@ export interface PosterSlots {
     /** Without a picture the template's own stays: an illustration that is the design, not a sample photo. */
     keep?: boolean
   }
+  /**
+   * Transparent cutout foreground subject layered above the giant display title.
+   * When omitted: kept only if `keep` is true AND no replacement `image` arrived
+   * (so a user photo never gets covered by the template's default SVG subject).
+   */
+  foregroundImage?: {
+    node: string
+    extras?: readonly string[]
+    keep?: boolean
+  }
+  /** Editable surface-printed text lines (typically `blendMode: 'multiply'`) over the subject. */
+  surfaceLabels?: readonly string[]
+  /** Companion poster templates in the same visual campaign for one-call multi-size reflow (`formats`). */
+  campaignFormats?: Partial<Record<TemplateFormatId, FreeformPosterSeriesId>>
+  /** Optional color remap when composited on dark/moody photo backdrops (`tone: 'dark'`), leaving `surfaceLabels` & shadows untouched. */
+  darkTone?: {
+    background?: string
+    text: Readonly<Record<string, string>>
+    line: Readonly<Record<string, string>>
+    shape: Readonly<Record<string, string>>
+  }
   /** Sample copy with no content of its own: always removed. */
   remove?: readonly SlotItem[]
   /**
@@ -684,7 +705,7 @@ export interface PosterSlots {
    * The slots of the poster's text-only drawing (FREEFORM_POSTER_TEXT_ONLY),
    * where they differ: content without a picture is set there.
    */
-  textOnly?: Partial<Omit<PosterSlots, 'textOnly' | 'image'>>
+  textOnly?: Partial<Omit<PosterSlots, 'textOnly' | 'image' | 'foregroundImage' | 'surfaceLabels'>>
 }
 
 const block = (color: string): ColorPaint => ({ type: 'solid', color })
@@ -697,6 +718,28 @@ const rows = (count: number, label: (n: string) => string | undefined, value: (n
     value: value(n),
     ...(extras ? { extras: extras(n) } : {}),
   }))
+
+const LAYERED_CAMPAIGN_FORMATS: Partial<Record<TemplateFormatId, FreeformPosterSeriesId>> = {
+  xhs: 'layered-hero',
+  landscape: 'layered-banner',
+  square: 'layered-square',
+  story: 'layered-story',
+}
+
+const LAYERED_DARK_TONE: NonNullable<PosterSlots['darkTone']> = {
+  background: '#181615',
+  text: {
+    '#1c1917': '#f4efe6',
+    '#433e37': '#d6cec0',
+    '#f5f1ea': '#1c1917',
+  },
+  line: {
+    '#2b2622': '#e8e0d2',
+  },
+  shape: {
+    '#1c1917': '#f4efe6',
+  },
+}
 
 export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> = {
   'talk-poster': {
@@ -1603,6 +1646,64 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     brand: { text: '品牌' },
     titleFit: { maxScale: 1.25, maxLines: 2 },
   },
+  // 1080x1440 3:4 depth-layered commercial hero: Clean Plate backdrop + display title + foreground cutout + multiply surface labels.
+  'layered-hero': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+    details: rows(2, () => undefined, (n) => `信息${n}`),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    image: { node: '背景图', keep: true },
+    foregroundImage: { node: '前景主体', extras: ['主体软影', '主体接触影'], keep: true },
+    surfaceLabels: ['标贴主字', '标贴副字', '标贴规格'],
+    campaignFormats: LAYERED_CAMPAIGN_FORMATS,
+    darkTone: LAYERED_DARK_TONE,
+  },
+  // 1920x1080 16:9 depth-layered commercial banner: left editorial column + right grounded foreground cutout + multiply surface labels.
+  'layered-banner': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+    details: rows(2, () => undefined, (n) => `信息${n}`),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    image: { node: '背景图', keep: true },
+    foregroundImage: { node: '前景主体', extras: ['主体软影', '主体接触影'], keep: true },
+    surfaceLabels: ['标贴主字', '标贴副字', '标贴规格'],
+    campaignFormats: LAYERED_CAMPAIGN_FORMATS,
+    darkTone: LAYERED_DARK_TONE,
+  },
+  // 1080x1080 1:1 depth-layered commercial square: compact depth title + foreground cutout + multiply surface labels.
+  'layered-square': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+    details: rows(2, () => undefined, (n) => `信息${n}`),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    image: { node: '背景图', keep: true },
+    foregroundImage: { node: '前景主体', extras: ['主体软影', '主体接触影'], keep: true },
+    surfaceLabels: ['标贴主字', '标贴副字', '标贴规格'],
+    campaignFormats: LAYERED_CAMPAIGN_FORMATS,
+    darkTone: LAYERED_DARK_TONE,
+  },
+  // 1080x1920 9:16 depth-layered commercial story: full-bleed mobile campaign with depth title, cutout, multiply labels & CTA.
+  'layered-story': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+    details: rows(2, () => undefined, (n) => `信息${n}`),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    image: { node: '背景图', keep: true },
+    foregroundImage: { node: '前景主体', extras: ['主体软影', '主体接触影'], keep: true },
+    surfaceLabels: ['标贴主字', '标贴副字', '标贴规格'],
+    campaignFormats: LAYERED_CAMPAIGN_FORMATS,
+    darkTone: LAYERED_DARK_TONE,
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {
@@ -1617,6 +1718,8 @@ export function posterSlotNames(slots: PosterSlots): string[] {
   names.push(...(slots.detailsExtras ?? []))
   if (slots.link) names.push(slots.link)
   if (slots.image) names.push(slots.image.node, ...(slots.image.extras ?? []))
+  if (slots.foregroundImage) names.push(slots.foregroundImage.node, ...(slots.foregroundImage.extras ?? []))
+  if (slots.surfaceLabels) names.push(...slots.surfaceLabels)
   if (slots.chart) names.push(slots.chart.node)
   if (slots.tableElement) names.push(slots.tableElement.node)
   if (slots.timeline) names.push(slots.timeline.node)
@@ -1637,6 +1740,7 @@ export function posterSampleNames(slots: PosterSlots, { labels = true }: { label
   const names = [slots.title]
   for (const item of [...posterItems(slots), ...(slots.remove ?? [])]) names.push(item.text, ...(item.note ? [item.note] : []))
   for (const detail of slots.details ?? []) names.push(...(labels && detail.label ? [detail.label] : []), detail.value)
+  if (slots.surfaceLabels) names.push(...slots.surfaceLabels)
   if (labels && slots.table) names.push(...tableCellNames(slots.table.layout, slots.table.sample).texts)
   if (labels) return names
   const generic = new Set(slots.generic ?? [])
@@ -1645,6 +1749,6 @@ export function posterSampleNames(slots: PosterSlots, { labels = true }: { label
 
 /** The slots of a poster's text-only drawing: its own where they differ, no picture. */
 export function posterTextOnlySlots(series: FreeformPosterSeriesId): PosterSlots {
-  const { textOnly, image: _image, ...slots } = FREEFORM_POSTER_SLOTS[series]
+  const { textOnly, image: _image, foregroundImage: _foregroundImage, surfaceLabels: _surfaceLabels, ...slots } = FREEFORM_POSTER_SLOTS[series]
   return { ...slots, ...textOnly }
 }

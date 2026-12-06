@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600" viewBox="0 0 1600 1600">
+  <title>Warm sunlit limestone studio wall and travertine stone plinth</title>
+  <defs>
+    <linearGradient id="wall" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#f3eee6"/>
+      <stop offset="0.48" stop-color="#e5ddd0"/>
+      <stop offset="1" stop-color="#cfc5b5"/>
+    </linearGradient>
+    <linearGradient id="sunbeam" x1="0" y1="0" x2="0.7" y2="0.85">
+      <stop offset="0" stop-color="#fffdf9" stop-opacity="0.72"/>
+      <stop offset="0.55" stop-color="#faf5ec" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#e5ddd0" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="ambient" cx="0.22" cy="0.18" r="0.72">
+      <stop offset="0" stop-color="#fffef9" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#d5cab9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plinthTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e1d8ca"/>
+      <stop offset="1" stop-color="#cec4b4"/>
+    </linearGradient>
+    <linearGradient id="plinthFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c2b7a6"/>
+      <stop offset="1" stop-color="#b1a593"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="1" y1="0" x2="0.25" y2="0.9">
+      <stop offset="0" stop-color="#5c5246" stop-opacity="0.18"/>
+      <stop offset="0.5" stop-color="#6b6053" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#6b6053" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Plaster studio backdrop -->
+  <rect width="1600" height="1600" fill="url(#wall)"/>
+  <rect width="1600" height="1600" fill="url(#ambient)"/>
+  <!-- Soft diagonal architectural sunlight -->
+  <polygon points="0,0 880,0 1320,1180 260,1180" fill="url(#sunbeam)"/>
+  <!-- Subtle venetian/architectural shadow on right upper wall -->
+  <polygon points="1040,0 1600,0 1600,1180 1240,1180" fill="url(#shade)"/>
+  <polygon points="1180,0 1600,0 1600,740 1340,740" fill="#4f463c" opacity="0.06"/>
+  <!-- Fine stone horizon & travertine plinth -->
+  <rect x="0" y="1060" width="1600" height="190" fill="url(#plinthTop)"/>
+  <rect x="0" y="1060" width="1600" height="3" fill="#f7f3ec" opacity="0.7"/>
+  <rect x="0" y="1250" width="1600" height="350" fill="url(#plinthFace)"/>
+  <rect x="0" y="1248" width="1600" height="4" fill="#ebe4d8" opacity="0.55"/>
+  <!-- Soft diagonal light spill onto plinth -->
+  <polygon points="240,1060 1120,1060 1260,1250 180,1250" fill="#fffdf8" opacity="0.24"/>
+  <!-- Subtle architectural vertical recess lines -->
+  <line x1="210" y1="0" x2="210" y2="1060" stroke="#9e9281" stroke-width="1" opacity="0.18"/>
+  <line x1="1390" y1="0" x2="1390" y2="1060" stroke="#857968" stroke-width="1" opacity="0.16"/>
+</svg>

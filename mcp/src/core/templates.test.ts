@@ -50,9 +50,9 @@ describe('listTemplates', () => {
     expect(ids('product').slice(0, 2)).toEqual(['product-card-freeform', 'product-launch-freeform'])
   })
 
-  test('freeform template ids cover the ten decks, poster ids the ninety-three posters', () => {
+  test('freeform template ids cover the ten decks, poster ids the ninety-seven posters', () => {
     expect(freeformTemplateIds()).toHaveLength(10)
-    expect(posterTemplateIds()).toHaveLength(93)
+    expect(posterTemplateIds()).toHaveLength(97)
   })
 
   test('says what each template makes and the size it is drawn at, and what a poster has room for', () => {
@@ -71,6 +71,34 @@ describe('listTemplates', () => {
     expect(templates.find((template) => template.id === 'data-roundup-freeform')!.posterCapacity!.chart).toBe(true)
     expect(templates.find((template) => template.id === 'growth-timeline-freeform')!.posterCapacity).toMatchObject({ details: 5, chart: false, timeline: false })
     expect(templates.find((template) => template.id === 'moments-grid-freeform')).toMatchObject({ format: { id: 'moments-grid', width: 3240, height: 3240 } })
+    for (const [id, format, width, height] of [
+      ['layered-hero-freeform', 'xhs', 1080, 1440],
+      ['layered-banner-freeform', 'landscape', 1920, 1080],
+      ['layered-square-freeform', 'square', 1080, 1080],
+      ['layered-story-freeform', 'story', 1080, 1920],
+    ] as const) {
+      expect(templates.find((template) => template.id === id)).toMatchObject({
+        kind: 'poster',
+        format: { id: format, width, height },
+        posterCapacity: {
+          foregroundImage: true,
+          surfaceLabels: 3,
+          campaignFormats: ['xhs', 'landscape', 'square', 'story'],
+          darkTone: true,
+        },
+      })
+    }
+    // Non-layered posters omit optional layered capacity keys.
+    expect('foregroundImage' in talk.posterCapacity!).toBe(false)
+    expect('surfaceLabels' in talk.posterCapacity!).toBe(false)
+    expect('campaignFormats' in talk.posterCapacity!).toBe(false)
+    expect('darkTone' in talk.posterCapacity!).toBe(false)
+    expect(listTemplates({ q: 'layered' }).map((template) => template.id)).toEqual([
+      'layered-hero-freeform',
+      'layered-banner-freeform',
+      'layered-square-freeform',
+      'layered-story-freeform',
+    ])
     const editorial = templates.find((template) => template.id === 'editorial-freeform')!
     expect(editorial).toMatchObject({ kind: 'deck', format: { id: 'xhs', width: 1080, height: 1440 } })
     expect(editorial.capacity).toBeDefined()

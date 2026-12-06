@@ -858,6 +858,74 @@ describe('dingcard-mcp tool layer', () => {
     expect(parsed).toMatchObject({ ok: false })
     await client.close()
   })
+
+  test('create_poster_from_content supports layered cutout, surfaceLabels, tone, multi-size formats[], and appending', async () => {
+    const client = await connect()
+    const cutoutPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+    const plate1 = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="%23111"/></svg>'
+    const plate2 = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="%23222"/></svg>'
+    const plate3 = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="%23333"/></svg>'
+
+    const response = await client.callTool({
+      name: 'create_poster_from_content',
+      arguments: {
+        templateId: 'layered-hero-freeform',
+        content: {
+          title: 'KIRI',
+          subtitle: '雪松冷雾与湿润苔藓',
+          tag: 'AUTUMN · NO.04',
+          brand: 'ATELIER KIRI',
+          details: ['前调 青柠叶 · 中调 冷杉', '50 ML · ¥ 680'],
+          cta: '立即探索',
+          foregroundImage: cutoutPng,
+          surfaceLabels: ['K I R I', '雾 杉', 'EDP · 50 ML'],
+        },
+        formats: ['xhs', 'landscape', 'square'],
+        backgrounds: { xhs: plate1, landscape: plate2, square: plate3 },
+        tone: 'dark',
+      },
+    })
+    const parsed = parseContent(response as { content: Array<{ type: string; text?: string }> }) as {
+      ok: boolean
+      documentId: string
+      summary: { hint?: string; pages: Array<{ page: number; format: string; width: number; height: number }> }
+    }
+    expect(parsed.ok).toBe(true)
+    expect(parsed.documentId).toBeTruthy()
+    expect(parsed.summary.hint).toBeUndefined()
+    expect(parsed.summary.pages.map((page) => [page.page, page.format, page.width, page.height])).toEqual([
+      [1, 'xhs', 1080, 1440],
+      [2, 'landscape', 1920, 1080],
+      [3, 'square', 1080, 1080],
+    ])
+
+    // Appending a 2-size campaign onto the existing 3-slide document rebases page numbers to 4 and 5.
+    const appended = parseContent((await client.callTool({
+      name: 'create_poster_from_content',
+      arguments: {
+        templateId: 'layered-hero-freeform',
+        documentId: parsed.documentId,
+        content: { title: 'AURA', foregroundImage: cutoutPng },
+        formats: ['square', 'story'],
+        backgrounds: { square: plate2, story: plate3 },
+        tone: 'dark',
+      },
+    })) as { content: Array<{ type: string; text?: string }> }) as {
+      ok: boolean
+      added: Array<{ page: number; width: number; height: number }>
+      summary: { pages: Array<{ page: number; format: string }> }
+    }
+    expect(appended.ok).toBe(true)
+    expect(appended.added.map((entry) => [entry.page, entry.width, entry.height])).toEqual([
+      [4, 1080, 1080],
+      [5, 1080, 1920],
+    ])
+    expect(appended.summary.pages.map((entry) => [entry.page, entry.format])).toEqual([
+      [4, 'square'],
+      [5, 'story'],
+    ])
+    await client.close()
+  })
 })
 
 describe('server module guards', () => {

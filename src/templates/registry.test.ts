@@ -36,9 +36,9 @@ function geometrySignature(nodes: FreeformSceneNode[]): string {
 }
 
 describe('template registry', () => {
-  it('exposes nine markdown series, ten freeform decks and ninety-three posters with unique IDs', () => {
-    expect(TEMPLATE_REGISTRY).toHaveLength(112)
-    expect(new Set(TEMPLATE_REGISTRY.map((template) => template.id)).size).toBe(112)
+  it('exposes nine markdown series, ten freeform decks and ninety-seven posters with unique IDs', () => {
+    expect(TEMPLATE_REGISTRY).toHaveLength(116)
+    expect(new Set(TEMPLATE_REGISTRY.map((template) => template.id)).size).toBe(116)
     expect(templatesForWorkspace('markdown').map((template) => template.series)).toEqual([
       'column',
       'memo',
@@ -52,7 +52,7 @@ describe('template registry', () => {
     ])
     const freeform = templatesForWorkspace('freeform')
     expect(freeform.filter((template) => template.kind === 'deck')).toHaveLength(10)
-    expect(freeform.filter((template) => template.kind === 'poster')).toHaveLength(93)
+    expect(freeform.filter((template) => template.kind === 'poster')).toHaveLength(97)
     // Posters come in every size the template center filters by.
     expect(new Set(freeform.map((template) => template.format))).toEqual(new Set(['xhs', 'story', 'square', 'landscape', 'wechat-cover', 'a4', 'a4-landscape', 'moments-grid', 'og', 'portrait-4x5']))
   })
@@ -113,7 +113,7 @@ describe('template registry', () => {
         expect(leaves.some((node) => node.type === 'line' || (node.type === 'path' && node.strokeWidth > 0)), `${template.id}/${slide.name}`).toBe(true)
       }
     }
-    expect(new Set(seriesGeometry).size).toBe(103)
+    expect(new Set(seriesGeometry).size).toBe(107)
   })
 
   it('overscans full-bleed rectangles past artboard corners', () => {

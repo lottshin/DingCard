@@ -175,6 +175,10 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'type-riot': facets(['event', 'social'], ['bold'], ['yellow', 'black', 'red']),
   'hanzi-rift': facets(['event', 'social'], ['chinese', 'bold'], ['beige', 'black', 'red']),
   'out-of-orbit': facets(['social', 'event'], ['editorial', 'bold'], ['beige', 'black', 'orange']),
+  'layered-hero': facets(['promo', 'social'], ['editorial', 'elegant'], ['beige', 'black']),
+  'layered-banner': facets(['promo', 'social'], ['editorial', 'elegant'], ['beige', 'black']),
+  'layered-square': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'black']),
+  'layered-story': facets(['promo', 'social'], ['editorial', 'elegant'], ['beige', 'black']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {

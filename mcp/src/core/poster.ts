@@ -14,11 +14,12 @@ import {
   TIMELINE_LABEL_MAX_CHARS,
   TIMELINE_TEXT_MAX_CHARS,
 } from '../../../src/freeform/timeline'
-import type { FreeformDocument, FreeformSceneNode, FreeformTextElement } from '../../../src/freeform/types'
+import type { FreeformDocument, FreeformSceneNode, FreeformSlide, FreeformTextElement } from '../../../src/freeform/types'
+import { TEMPLATE_FORMATS } from '../../../src/templates/formats'
 import { FREEFORM_POSTER_TEXT_ONLY, TEMPLATE_REGISTRY } from '../../../src/templates/registry'
 import { FREEFORM_POSTER_SLOTS, posterTextOnlySlots, type PosterCentre, type PosterDetail, type PosterSlots, type SlotItem } from '../../../src/templates/slots'
 import { tableNodes, tableShape } from '../../../src/templates/tables'
-import type { FreeformPosterSeriesId } from '../../../src/templates/types'
+import type { FreeformPosterSeriesId, TemplateFormatId } from '../../../src/templates/types'
 import { fillingHeading, fittingFontSize, measureText, MIN_FIT_SCALE, textFits, withSampleRoom, wordBrokenHeading } from './textFit'
 
 export interface PosterContent {
@@ -36,9 +37,24 @@ export interface PosterContent {
   brand?: string
   /** The picture: an http(s) URL, a data URL, or a file path (embedded before the poster is kept). */
   image?: string
+  /** Transparent cutout subject (PNG/WebP/SVG) layered above the giant display headline. */
+  foregroundImage?: string
+  /** Editable surface-printed text lines (multiply blend) placed over the foreground subject's label. */
+  surfaceLabels?: string[]
   /** The chart's data: category labels and one to three series with their values. */
   chart?: PosterChartContent
 }
+
+export interface ComposePosterOptions {
+  /** Companion format ids to compose in one document (e.g. ['xhs', 'landscape', 'square', 'story']). */
+  formats?: readonly string[]
+  /** Optional per-format Clean Plate background images keyed by format id. */
+  backgrounds?: Readonly<Record<string, string>>
+  /** Backdrop brightness tone: `'dark'` switches layered typography & CTA to warm ivory while preserving multiply surface labels. */
+  tone?: 'light' | 'dark'
+}
+
+const VALID_FORMAT_IDS = new Set<string>(TEMPLATE_FORMATS.map((format) => format.id))
 
 /** A chart as poster content: labels name the categories, each series one value per label; `kind` redraws it as another chart. */
 export interface PosterChartContent {
@@ -77,6 +93,20 @@ export interface PosterSuccess {
     hint?: string
     /** text-only: no picture came, so the poster is the template's drawing without one. */
     layout?: 'text-only'
+    /** Present when multiple formats are composed into one multi-size campaign document. */
+    pages?: Array<{
+      page: number
+      slideId: string
+      format: TemplateFormatId
+      templateId: string
+      width: number
+      height: number
+      shrunk?: Array<{ node: string; from: number; to: number }>
+      overflowing?: Array<{ node: string; text: string }>
+      moved?: Array<{ content: keyof PosterContent; text: string; node: string }>
+      unused?: Array<keyof PosterContent>
+      unplaced?: string[]
+    }>
   }
 }
 
@@ -111,6 +141,8 @@ const CONTENT_NAMES: Partial<Record<keyof PosterContent, string>> = {
   brand: '署名',
   details: '信息行',
   image: '图片',
+  foregroundImage: '前景抠图',
+  surfaceLabels: '表面标贴',
   chart: '图表',
   table: '表格',
 }
@@ -233,6 +265,10 @@ export function normalizePosterContent(value: unknown): PosterContent | string {
   if (!title) return 'content.title（海报标题）不能为空'
   if (record.details !== undefined && !Array.isArray(record.details)) return 'content.details 需要是字符串数组'
   const details = Array.isArray(record.details) ? record.details.map(clean).filter((line) => line.length > 0) : []
+  if (record.surfaceLabels !== undefined && (!Array.isArray(record.surfaceLabels) || !record.surfaceLabels.every((line) => typeof line === 'string'))) {
+    return 'content.surfaceLabels 需要是字符串数组'
+  }
+  const surfaceLabels = Array.isArray(record.surfaceLabels) ? record.surfaceLabels.map(clean).filter((line) => line.length > 0) : []
   if (record.table !== undefined && (!Array.isArray(record.table) || !record.table.every((row) => Array.isArray(row)))) {
     return 'content.table 需要是二维字符串数组：[["节次", "周一", …], ["第 1 节", "语文", …], …]'
   }
@@ -240,11 +276,12 @@ export function normalizePosterContent(value: unknown): PosterContent | string {
   // Rows with nothing in them at the end are not rows.
   while (table.length > 0 && table[table.length - 1].every((cell) => !cell)) table.pop()
   const content: PosterContent = { title }
-  for (const key of ['subtitle', 'body', 'recipient', 'cta', 'tag', 'brand', 'image'] as const) {
+  for (const key of ['subtitle', 'body', 'recipient', 'cta', 'tag', 'brand', 'image', 'foregroundImage'] as const) {
     const text = clean(record[key])
     if (text) content[key] = text
   }
   if (details.length > 0) content.details = details
+  if (surfaceLabels.length > 0) content.surfaceLabels = surfaceLabels
   if (table.length > 0) content.table = table
   if (record.chart !== undefined) {
     const chart = normalizeChartContent(record.chart)
@@ -254,11 +291,18 @@ export function normalizePosterContent(value: unknown): PosterContent | string {
   return content
 }
 
-function posterSeries(templateId: string): { series: FreeformPosterSeriesId; create: () => FreeformDocument } | null {
+interface ResolvedPosterTemplate {
+  id: string
+  series: FreeformPosterSeriesId
+  format: TemplateFormatId
+  create: () => FreeformDocument
+}
+
+function posterSeries(templateId: string): ResolvedPosterTemplate | null {
   const template = TEMPLATE_REGISTRY.find((candidate) => candidate.id === templateId)
   if (!template || template.workspace !== 'freeform' || template.kind !== 'poster' || !template.createFreeform) return null
   if (!(template.series in FREEFORM_POSTER_SLOTS)) return null
-  return { series: template.series as FreeformPosterSeriesId, create: template.createFreeform }
+  return { id: template.id, series: template.series as FreeformPosterSeriesId, format: template.format, create: template.createFreeform }
 }
 
 /** A node moved down the page (up when `by` is negative). */
@@ -625,22 +669,59 @@ function linked(nodes: FreeformSceneNode[], name: string, rows: readonly PosterD
   })
 }
 
-export function composePoster(templateId: string, value: unknown): PosterSuccess | PosterError {
-  const template = posterSeries(templateId)
-  if (!template) {
-    const known = TEMPLATE_REGISTRY.find((candidate) => candidate.id === templateId)
-    return {
-      ok: false,
-      error: known?.kind === 'deck'
-        ? `${templateId} 是整套卡片模板，用 create_document_from_content 生成；海报模板在 list_templates 里 kind 为 poster。`
-        : `未知的海报模板 id：${templateId}（先用 list_templates 查询，kind 为 poster 的才是海报）。`,
+interface SinglePosterOutcome {
+  ok: true
+  documentVersion: number
+  templateId: string
+  format: TemplateFormatId
+  slide: FreeformSlide
+  effectiveImage?: string
+  shrunk: PosterSuccess['summary']['shrunk']
+  overflowing: PosterSuccess['summary']['overflowing']
+  unplaced: string[]
+  unused: Array<keyof PosterContent>
+  moved: PosterSuccess['summary']['moved']
+  textOnly: boolean
+  sameImageAsCutout: boolean
+  darkToneIgnored: boolean
+  darkToneOnDefaultPlate: boolean
+}
+
+function applyDarkTone(nodes: FreeformSceneNode[], slots: PosterSlots): FreeformSceneNode[] {
+  const map = slots.darkTone
+  if (!map) return nodes
+  const surface = new Set(slots.surfaceLabels ?? [])
+  const shadows = new Set(slots.foregroundImage?.extras ?? [])
+  return nodes.map((node) => {
+    if (node.type === 'text' && !surface.has(node.name) && node.textFill.type === 'solid') {
+      const next = map.text[node.textFill.color.toLowerCase()]
+      return next ? { ...node, textFill: { type: 'solid', color: next } } : node
     }
-  }
-  const content = normalizePosterContent(value)
-  if (typeof content === 'string') return { ok: false, error: content }
-  // Without a picture, a poster that draws one is set on its text-only drawing.
-  const textOnly = content.image ? undefined : FREEFORM_POSTER_TEXT_ONLY[template.series]
-  const slots = textOnly ? posterTextOnlySlots(template.series) : FREEFORM_POSTER_SLOTS[template.series]
+    if (node.type === 'line') {
+      const next = map.line[node.stroke.toLowerCase()]
+      return next ? { ...node, stroke: next } : node
+    }
+    if (node.type === 'shape' && !shadows.has(node.name) && node.fill.type === 'solid') {
+      const next = map.shape[node.fill.color.toLowerCase()]
+      return next ? { ...node, fill: { type: 'solid', color: next } } : node
+    }
+    return node
+  })
+}
+
+function composeSinglePoster(
+  template: ResolvedPosterTemplate,
+  content: PosterContent,
+  backgroundOverride?: string,
+  tone: 'light' | 'dark' = 'light',
+): SinglePosterOutcome | PosterError {
+  const effectiveImage = backgroundOverride ?? content.image
+  // Without a picture (or a foreground cutout on a template that actually takes one),
+  // a photo poster switches to its text-only drawing.
+  const baseSlots = FREEFORM_POSTER_SLOTS[template.series]
+  const hasVisual = Boolean(effectiveImage || (baseSlots.foregroundImage && content.foregroundImage))
+  const textOnly = hasVisual ? undefined : FREEFORM_POSTER_TEXT_ONLY[template.series]
+  const slots = textOnly ? posterTextOnlySlots(template.series) : baseSlots
   const made = template.create()
   const slide = textOnly ? textOnly() : made.slides[0]
 
@@ -714,10 +795,10 @@ export function composePoster(templateId: string, value: unknown): PosterSuccess
   const pictured = new Map<string, FreeformSceneNode>()
   if (slots.image) {
     const node = slide.nodes.find((candidate) => candidate.name === slots.image!.node)
-    if (node && content.image) {
-      if (node.type === 'image') pictured.set(node.name, { ...node, src: content.image, alt: content.title })
+    if (node && effectiveImage) {
+      if (node.type === 'image') pictured.set(node.name, { ...node, src: effectiveImage, alt: content.title })
       else if (node.type === 'shape') {
-        pictured.set(node.name, { ...node, fill: { type: 'image', src: content.image, fit: 'cover', framing: createDefaultImageFraming() } })
+        pictured.set(node.name, { ...node, fill: { type: 'image', src: effectiveImage, fit: 'cover', framing: createDefaultImageFraming() } })
       }
     } else if (node?.type === 'shape' && slots.image.fallback) {
       pictured.set(node.name, { ...node, fill: { ...slots.image.fallback } })
@@ -727,8 +808,48 @@ export function composePoster(templateId: string, value: unknown): PosterSuccess
       remove.add(node.name)
       slots.image.extras?.forEach((name) => remove.add(name))
     }
-  } else if (content.image) {
+  } else if (effectiveImage) {
     unused.push('image')
+  }
+
+  let foregroundPresent = false
+  if (slots.foregroundImage) {
+    const node = slide.nodes.find((candidate) => candidate.name === slots.foregroundImage!.node)
+    if (node && content.foregroundImage) {
+      foregroundPresent = true
+      if (node.type === 'image') {
+        pictured.set(node.name, { ...node, src: content.foregroundImage, alt: content.title })
+      } else if (node.type === 'shape') {
+        pictured.set(node.name, { ...node, fill: { type: 'image', src: content.foregroundImage, fit: 'contain', framing: createDefaultImageFraming() } })
+      }
+    } else if (node && slots.foregroundImage.keep && !effectiveImage) {
+      // No custom background or cutout arrived: keep the template's studio subject intact.
+      foregroundPresent = true
+    } else if (node) {
+      remove.add(node.name)
+      slots.foregroundImage.extras?.forEach((name) => remove.add(name))
+    }
+  } else if (content.foregroundImage) {
+    unused.push('foregroundImage')
+  }
+
+  const labelSlots = slots.surfaceLabels ?? []
+  const labelLines = content.surfaceLabels ?? []
+  const unplacedLabels: string[] = []
+  if (labelSlots.length > 0) {
+    if (slots.foregroundImage && !foregroundPresent) {
+      // No foreground subject survived (e.g. full-shot photo without cutout): drop floating multiply labels.
+      labelSlots.forEach((slotName) => remove.add(slotName))
+      if (labelLines.length > 0) unused.push('surfaceLabels')
+    } else {
+      labelSlots.forEach((slotName, index) => {
+        if (labelLines[index] !== undefined) texts.set(slotName, labelLines[index])
+        else remove.add(slotName)
+      })
+      unplacedLabels.push(...labelLines.slice(labelSlots.length))
+    }
+  } else if (labelLines.length > 0) {
+    unused.push('surfaceLabels')
   }
 
   // The chart is filled from its own content: the template's labels set the
@@ -955,7 +1076,7 @@ export function composePoster(templateId: string, value: unknown): PosterSuccess
   const filledRows = Math.min(rows.length, lines.length) + rowsTaken.length
   if (filledRows === 0) slots.detailsExtras?.forEach((name) => remove.add(name))
   if (filledRows < 2 && slots.link) remove.add(slots.link)
-  unplaced.unshift(...leftLines)
+  unplaced.unshift(...leftLines, ...unplacedLabels)
 
   const nodes: FreeformSceneNode[] = working.flatMap((node): FreeformSceneNode[] => {
     if (node === tableAnchor) return tableCells
@@ -1004,29 +1125,214 @@ export function composePoster(templateId: string, value: unknown): PosterSuccess
   })
 
   const placed = settle(nodes, slide.nodes, slots, filledRows, { height: slide.height, title: content.title })
-  const document = normalizeFreeformDocument({ documentVersion: made.documentVersion, activeSlideId: slide.id, slides: [{ ...slide, nodes: placed }] })
+  const toned = tone === 'dark' ? applyDarkTone(placed, slots) : placed
+  const background = tone === 'dark' && slots.darkTone?.background
+    ? { type: 'solid' as const, color: slots.darkTone.background }
+    : slide.background
+  const builtSlide: FreeformSlide = { ...slide, background, nodes: toned }
+  const verified = normalizeFreeformDocument({ documentVersion: made.documentVersion, activeSlideId: builtSlide.id, slides: [builtSlide] })
+  if (!verified) return { ok: false, error: '生成的海报没有通过文档校验，请反馈。' }
+  return {
+    ok: true,
+    documentVersion: made.documentVersion,
+    templateId: template.id,
+    format: template.format,
+    slide: verified.slides[0],
+    ...(effectiveImage ? { effectiveImage } : {}),
+    shrunk,
+    overflowing,
+    unplaced,
+    unused,
+    moved,
+    textOnly: Boolean(textOnly),
+    sameImageAsCutout: Boolean(effectiveImage && content.foregroundImage && effectiveImage === content.foregroundImage),
+    darkToneIgnored: tone === 'dark' && !slots.darkTone,
+    darkToneOnDefaultPlate: tone === 'dark' && Boolean(slots.darkTone) && !effectiveImage,
+  }
+}
+
+function normalizeBackgrounds(value: unknown): Partial<Record<TemplateFormatId, string>> | string {
+  if (value === undefined) return {}
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return 'backgrounds 需要是按尺寸 id 索引的对象（如 { "xhs": "…", "landscape": "…" }）'
+  }
+  const result: Partial<Record<TemplateFormatId, string>> = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!VALID_FORMAT_IDS.has(key)) {
+      return `backgrounds 里包含未知的尺寸 id「${key}」（可选：${[...VALID_FORMAT_IDS].join('、')}）`
+    }
+    if (typeof raw !== 'string') return `backgrounds.${key} 需要是图片路径或 URL 字符串`
+    const trimmed = clean(raw)
+    if (trimmed) result[key as TemplateFormatId] = trimmed
+  }
+  return result
+}
+
+function normalizeFormats(value: unknown): TemplateFormatId[] | string {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((entry) => typeof entry === 'string')) {
+    return 'formats 需要是尺寸 id 字符串数组（如 ["xhs", "landscape", "square", "story"]）'
+  }
+  const deduped: TemplateFormatId[] = []
+  for (const raw of value) {
+    const id = raw.trim()
+    if (!VALID_FORMAT_IDS.has(id)) {
+      return `formats 里包含未知的尺寸 id「${raw}」（可选：${[...VALID_FORMAT_IDS].join('、')}）`
+    }
+    if (!deduped.includes(id as TemplateFormatId)) deduped.push(id as TemplateFormatId)
+  }
+  return deduped
+}
+
+export function composePoster(
+  templateId: string,
+  value: unknown,
+  options?: ComposePosterOptions,
+): PosterSuccess | PosterError {
+  const template = posterSeries(templateId)
+  if (!template) {
+    const known = TEMPLATE_REGISTRY.find((candidate) => candidate.id === templateId)
+    return {
+      ok: false,
+      error: known?.kind === 'deck'
+        ? `${templateId} 是整套卡片模板，用 create_document_from_content 生成；海报模板在 list_templates 里 kind 为 poster。`
+        : `未知的海报模板 id：${templateId}（先用 list_templates 查询，kind 为 poster 的才是海报）。`,
+    }
+  }
+  const content = normalizePosterContent(value)
+  if (typeof content === 'string') return { ok: false, error: content }
+  const backgrounds = normalizeBackgrounds(options?.backgrounds)
+  if (typeof backgrounds === 'string') return { ok: false, error: backgrounds }
+  const formats = normalizeFormats(options?.formats)
+  if (typeof formats === 'string') return { ok: false, error: formats }
+  const rawTone = options?.tone
+  if (rawTone !== undefined && rawTone !== 'light' && rawTone !== 'dark') {
+    return { ok: false, error: 'tone 只能是 "light"（浅色底图，深色字）或 "dark"（深色底图，浅色字）' }
+  }
+  const tone = rawTone ?? 'light'
+
+  const slots = FREEFORM_POSTER_SLOTS[template.series]
+  const targets: ResolvedPosterTemplate[] = []
+  if (formats.length === 0) {
+    targets.push(template)
+  } else {
+    const campaign = slots.campaignFormats
+    for (const fmt of formats) {
+      if (fmt === template.format) {
+        targets.push(template)
+        continue
+      }
+      const companionSeries = campaign?.[fmt]
+      const companion = companionSeries ? posterSeries(`${companionSeries}-freeform`) : null
+      if (!companion) {
+        const supported = campaign ? Object.keys(campaign) : [template.format]
+        return {
+          ok: false,
+          error: campaign
+            ? `模板 ${templateId} 支持的多尺寸延展为：${supported.join('、')}，不支持 ${fmt}。`
+            : `模板 ${templateId} 仅支持单尺寸（${template.format}），不支持多尺寸延展 ${fmt}；多尺寸商业海报请用 layered-hero-freeform（支持 xhs、landscape、square、story）。`,
+        }
+      }
+      targets.push(companion)
+    }
+  }
+
+  const outcomes: SinglePosterOutcome[] = []
+  for (const target of targets) {
+    const single = composeSinglePoster(target, content, backgrounds[target.format], tone)
+    if (!single.ok) return single
+    outcomes.push(single)
+  }
+
+  const slides = outcomes.map((entry) => entry.slide)
+  const document = normalizeFreeformDocument({
+    documentVersion: outcomes[0].documentVersion,
+    activeSlideId: slides[0].id,
+    slides,
+  })
   if (!document) return { ok: false, error: '生成的海报没有通过文档校验，请反馈。' }
+
+  const multi = outcomes.length > 1
+  const targetFormats = new Set(targets.map((entry) => entry.format))
+  const unusedBackgroundFormats = Object.keys(backgrounds).filter((fmt) => !targetFormats.has(fmt as TemplateFormatId))
+  const shrunk = outcomes.flatMap((entry) => entry.shrunk)
+  const overflowing = outcomes.flatMap((entry) => entry.overflowing)
+  const moved = outcomes.flatMap((entry) => entry.moved)
+  const unplaced = [...new Set(outcomes.flatMap((entry) => entry.unplaced))]
+  const unused = (outcomes[0].unused).filter((key) => outcomes.every((entry) => entry.unused.includes(key)))
+
+  const hints: string[] = []
   const left = [
-    ...unused.map((key) => `${CONTENT_NAMES[key] ?? key}${typeof content[key] === 'string' && key !== 'image' ? `「${content[key]}」` : ''}`),
+    ...unused.map((key) => `${CONTENT_NAMES[key] ?? key}${typeof content[key] === 'string' && key !== 'image' && key !== 'foregroundImage' ? `「${content[key]}」` : ''}`),
     ...unplaced.map((line) => `「${line}」`),
   ]
+  if (left.length > 0) {
+    hints.push(`海报上没有放下：${left.join('、')}。换一个有这些位置的模板（用 list_templates 的 ids 看 posterCapacity），或生成后用 apply_actions 加上。`)
+  }
+  const hasSameImageAsCutout = outcomes.some((entry) => entry.sameImageAsCutout)
+  if (hasSameImageAsCutout) {
+    hints.push('背景图与前景抠图地址相同，可能导致主体重影：请为背景使用无主体的干净场景底图（Clean Plate）。')
+  }
+  if (multi && content.foregroundImage) {
+    const bgCounts = new Map<string, number>()
+    for (const entry of outcomes) {
+      if (entry.effectiveImage && !entry.sameImageAsCutout) {
+        bgCounts.set(entry.effectiveImage, (bgCounts.get(entry.effectiveImage) ?? 0) + 1)
+      }
+    }
+    if ([...bgCounts.values()].some((count) => count > 1)) {
+      hints.push('多尺寸构图共用了同一张背景图：若原底图内已含产品主体，在构图偏移的尺寸上可能出现重影，建议通过 backgrounds 为各尺寸传入无主体干净底图（Clean Plate）。')
+    }
+  }
+  if (Object.keys(backgrounds).length > 0 && !content.image) {
+    const missingBgFormats = targets.filter((target) => !backgrounds[target.format]).map((target) => target.format)
+    if (missingBgFormats.length > 0) {
+      hints.push(`backgrounds 未覆盖这些尺寸（${missingBgFormats.join('、')}），已回退为模板默认底图。`)
+    }
+  }
+  if (unusedBackgroundFormats.length > 0) {
+    hints.push(`backgrounds 中的尺寸（${unusedBackgroundFormats.join('、')}）未包含在本次生成的 formats 中，已忽略。`)
+  }
+  if (outcomes.every((entry) => entry.darkToneIgnored)) {
+    hints.push('tone: "dark" 仅作用于支持深浅底图切换的景深叠层模板；普通模板请用 apply_actions 的 document/restyle 调整配色。')
+  }
+  const darkOnBrightFormats = outcomes.filter((entry) => entry.darkToneOnDefaultPlate).map((entry) => entry.format)
+  if (darkOnBrightFormats.length > 0) {
+    hints.push(`tone: "dark" 将文案切为浅色，但 ${darkOnBrightFormats.join('、')} 仍使用浅色默认棚拍底图，建议通过 image 或 backgrounds 传入深色底图以保证对比度。`)
+  }
+
   return {
     ok: true,
     document,
     summary: {
-      documentVersion: made.documentVersion,
-      templateId,
-      width: slide.width,
-      height: slide.height,
+      documentVersion: outcomes[0].documentVersion,
+      templateId: outcomes[0].templateId,
+      width: slides[0].width,
+      height: slides[0].height,
       shrunk,
       overflowing,
       unplaced,
       unused,
       moved,
-      ...(left.length > 0
-        ? { hint: `海报上没有放下：${left.join('、')}。换一个有这些位置的模板（用 list_templates 的 ids 看 posterCapacity），或生成后用 apply_actions 加上。` }
+      ...(hints.length > 0 ? { hint: hints.join(' ') } : {}),
+      ...(!multi && outcomes[0].textOnly ? { layout: 'text-only' as const } : {}),
+      ...(multi
+        ? {
+            pages: outcomes.map((entry, index) => ({
+              page: index + 1,
+              slideId: entry.slide.id,
+              format: entry.format,
+              templateId: entry.templateId,
+              width: entry.slide.width,
+              height: entry.slide.height,
+              ...(entry.shrunk.length > 0 ? { shrunk: entry.shrunk } : {}),
+              ...(entry.overflowing.length > 0 ? { overflowing: entry.overflowing } : {}),
+              ...(entry.moved.length > 0 ? { moved: entry.moved } : {}),
+              ...(entry.unused.length > 0 ? { unused: entry.unused } : {}),
+              ...(entry.unplaced.length > 0 ? { unplaced: entry.unplaced } : {}),
+            })),
+          }
         : {}),
-      ...(textOnly ? { layout: 'text-only' as const } : {}),
     },
   }
 }

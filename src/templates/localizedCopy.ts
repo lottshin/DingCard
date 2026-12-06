@@ -747,6 +747,56 @@ export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, rea
       },
     },
   ],
+  'layered-hero': [
+    {
+      slideName: 'Hero · 3:4',
+      nodes: {
+        标贴副字: { text: 'CEDAR MIST', fontSize: 22, letterSpacing: 4 },
+        副标题: { text: 'Cedar mist & damp moss — woody extract', fontSize: 26, letterSpacing: 0 },
+        信息一: { text: 'Top Lime Leaf · Heart Hinoki · Base White Cedar', fontSize: 20, letterSpacing: 0 },
+        信息二: '50 ML · $98',
+        按钮文字: { text: 'EXPLORE', letterSpacing: 3 },
+      },
+    },
+  ],
+  'layered-banner': [
+    {
+      slideName: 'Banner · 16:9',
+      nodes: {
+        标贴副字: { text: 'CEDAR MIST', fontSize: 20, letterSpacing: 4 },
+        副标题: { text: 'Cedar mist & damp moss — quiet woody extract', fontSize: 34, letterSpacing: 0 },
+        正文: { text: 'Distilled from Kyoto Kitayama fir and fresh rain moss, balancing crisp timber with restrained amber warmth.', fontSize: 22, letterSpacing: 0 },
+        信息一: { text: 'Top Lime Leaf · Heart Hinoki · Base White Cedar', fontSize: 20, letterSpacing: 0 },
+        信息二: '50 ML · $98',
+        按钮文字: { text: 'EXPLORE', letterSpacing: 3 },
+      },
+    },
+  ],
+  'layered-square': [
+    {
+      slideName: 'Square · 1:1',
+      nodes: {
+        标贴副字: { text: 'CEDAR MIST', fontSize: 18, letterSpacing: 3 },
+        副标题: { text: 'Cedar mist & damp moss — woody extract', fontSize: 26, letterSpacing: 0 },
+        信息一: { text: 'Lime Leaf · Hinoki · White Cedar', fontSize: 20, letterSpacing: 0 },
+        信息二: '50 ML · $98',
+        按钮文字: { text: 'EXPLORE', letterSpacing: 3 },
+      },
+    },
+  ],
+  'layered-story': [
+    {
+      slideName: 'Story · 9:16',
+      nodes: {
+        标贴副字: { text: 'CEDAR MIST', fontSize: 24, letterSpacing: 4 },
+        副标题: { text: 'Cedar mist & damp moss — quiet woody extract', fontSize: 32, letterSpacing: 0 },
+        正文: { text: 'Distilled from Kyoto Kitayama fir and fresh rain moss, balancing crisp timber with restrained amber warmth.', fontSize: 22, letterSpacing: 0 },
+        信息一: { text: 'Lime Leaf · Hinoki · White Cedar', fontSize: 20, letterSpacing: 0 },
+        信息二: '50 ML · $98',
+        按钮文字: { text: 'EXPLORE', letterSpacing: 3 },
+      },
+    },
+  ],
 }
 
 function applySlideOverrides(nodes: FreeformSceneNode[], overrides: Record<string, TextOverride>): FreeformSceneNode[] {

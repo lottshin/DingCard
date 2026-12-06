@@ -129,6 +129,10 @@ export type FreeformPosterSeriesId =
   | 'type-riot'
   | 'hanzi-rift'
   | 'out-of-orbit'
+  | 'layered-hero'
+  | 'layered-banner'
+  | 'layered-square'
+  | 'layered-story'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

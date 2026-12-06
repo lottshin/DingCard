@@ -100,13 +100,29 @@ export const GUIDE_SECTIONS = {
   'outline': { title: 'Outline: Markdown outline syntax for create_document_from_outline', text: OUTLINE_SCHEMA_HINT },
   'poster-content': {
     title: 'Poster content: fields and overflow rules for create_poster_from_content',
-    text: `Fields for create_poster_from_content (single-page poster templates):
-- title (required): main headline (explicit "\\n" line breaks respected). subtitle: subhead or lead. body: body paragraph (when the template has a body slot). recipient: awardee/name on certificates (omitting leaves a blank signature line). cta: button text. tag: badge/pill/year (for data recaps & milestones, tag is the large header year). brand: organizer/footer credit. image: local file path (/, ~/, ./, file://), http(s) URL, or data URL. When image is omitted on photo-backed posters (talk, promo, product, wechat cover, flyer, photo cover, portfolio, magazine), the layout automatically switches to a typography-led text-only variant (summary.layout = "text-only"); illustrative posters keep their built-in artwork.
+    text: `Fields inside \`content\` for create_poster_from_content (single-page poster templates and multi-size layered campaigns):
+- title (required): main headline (explicit "\\n" line breaks respected). subtitle: subhead or lead. body: body paragraph (when the template has a body slot). recipient: awardee/name on certificates (omitting leaves a blank signature line). cta: button text. tag: badge/pill/year (for data recaps & milestones, tag is the large header year). brand: organizer/footer credit. image: local file path (/, ~/, ./, file://), http(s) URL, or data URL. When image is omitted on photo-backed posters (talk, promo, product, wechat cover, flyer, photo cover, portfolio, magazine), the layout automatically switches to a typography-led text-only variant (summary.layout = "text-only"); illustrative and layered studio posters keep their built-in artwork.
+- foregroundImage / surfaceLabels (inside \`content\`, layered templates): transparent PNG/WebP/SVG cutout subject layered above the display title, plus 1–3 editable multiply-blended label lines printed onto the subject surface. See get_guide("layered-poster").
 - details: array of info lines such as "Date: Oct 18, 14:00", "Latte: $5", or "Mar: Shipped v1" (part before colon becomes the label; colon-free lines fill the value and hide the label).
 - table: 2D string array for timetable/comparison posters (row 0 is header; comparison table supports up to 12×6 cells, <=24 chars/cell; overflow listed in summary.unplaced).
 - chart: { kind?: "bar"|"ring"|"line"|"radar", labels?, series: [{ name?, values, color? }] } for data posters.
 - Overflow & fallback: extra detail rows flow downward if space allows or into unused brand/body/subtitle slots; unmapped fields move into empty compatible slots (logged in summary.moved); remaining items appear in summary.unplaced / summary.unused with summary.hint. Auto-shrunk text is listed in summary.shrunk (badges down to 50%, others 72%); still-clipping text appears in summary.overflowing.
-- Pass documentId (+ optional afterSlideId) to append the generated poster as a new slide inside an existing document (returns added).`,
+Top-level tool arguments (siblings of \`content\`, NOT inside \`content\`):
+- formats / backgrounds / tone: pass formats (e.g. ["xhs", "landscape", "square", "story"]) on layered templates to emit a multi-size campaign in one document, optional per-format Clean Plate backgrounds ({ xhs: "…", landscape: "…" }), and tone ("light" | "dark" for dark/moody photo backdrops).
+- documentId (+ optional afterSlideId): append the generated poster slide(s) inside an existing document (returns added).`,
+  },
+  'layered-poster': {
+    title: 'Layered posters: 2D depth compositing, surface labels, and multi-size campaigns',
+    text: `DingCard turns AI-generated photography and product cutouts into controllable, editable commercial poster campaigns across 4 companion templates:
+- layered-hero-freeform (xhs 3:4, 1080×1440), layered-banner-freeform (landscape 16:9, 1920×1080), layered-square-freeform (square 1:1, 1080×1080), layered-story-freeform (story 9:16, 1080×1920).
+- 5-layer depth stack: (1) full-bleed Clean Plate backdrop (image / backgrounds[format]) -> (2) giant midground display title -> (3) grounding soft+contact shadows & transparent foregroundImage cutout ABOVE the display title -> (4) editable blendMode:"multiply" surfaceLabels printed onto the product/packaging -> (5) crisp editorial copy & CTA.
+- Clean Plate rule (avoid double-subject ghosting): when compositing foregroundImage across multiple aspect ratios, give each format a subject-free Clean Plate via backgrounds ({ xhs: "plate-3x4.png", landscape: "plate-16x9.png", ... }). Never reuse a hero photo that already has the subject baked in behind an offset cutout.
+- Flexible inputs:
+  - image + foregroundImage + surfaceLabels: full depth-layered compositing (Clean Plate + cutout + multiply surface labels).
+  - foregroundImage only (omit image): stages your cutout cleanly on the built-in sunlit travertine Clean Plate.
+  - image only (omit foregroundImage): removes the template's built-in SVG bottle, shadows, and surfaceLabels so your full-shot photo stays unobstructed.
+- Multi-size one-call reflow: call create_poster_from_content with templateId="layered-hero-freeform", formats=["xhs","landscape","square","story"], backgrounds={...}, and tone="dark" (for dark/moody photo backdrops — switches poster typography & CTA to warm ivory while keeping multiply surfaceLabels dark on light packaging; default "light" for bright studio plates).
+- Fine-tuning & checks: adjust subject box, shadow, or surface label positions per slide via apply_actions; run check_document(fix: true) (giant display titles >=100px layered <=65% behind transparent PNG/WebP/SVG cutouts pass cleanly) and render_document to inspect thumbnails.`,
   },
   'html-import': { title: 'HTML import: writing HTML/CSS for create_document_from_html', text: HTML_IMPORT_GUIDE },
   'templates': {
@@ -117,7 +133,7 @@ export const GUIDE_SECTIONS = {
 - format: page size id — xhs (3:4 1080×1440), story (9:16 1080×1920), square (1:1 1080×1080), landscape (16:9 1920×1080), wechat-cover (2.35:1 1800×766), a4 (1240×1754), a4-landscape (1754×1240), moments-grid (3240×3240, export with grid: true), og (1.91:1 1200×630 Open Graph), portrait-4x5 (4:5 1080×1350 LinkedIn/Instagram).
 - After shortlisting candidates, call list_templates with ids (up to 12) for full metadata: series, workspace, pageCount, tags, colors, format dimensions, plus:
   - capacity (deck): sectionPoints, sectionBody, sectionQuote, endingPoints, coverSubtitle, coverContents, layouts.
-  - posterCapacity (poster): subtitle, body, recipient, details count, cta, tag, brand, image, table limits, chart, timeline.`,
+  - posterCapacity (poster): subtitle, body, recipient, details count, cta, tag, brand, image, foregroundImage, surfaceLabels, campaignFormats, darkTone, table limits, chart, timeline.`,
   },
   'check': {
     title: 'Layout check: every issue kind check_document reports and how to fix it',

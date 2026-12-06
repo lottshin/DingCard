@@ -128,13 +128,40 @@ describe('template slots', () => {
   })
 
   it('give each poster picture slot a picture, and a fallback only to a shape', () => {
+    const bySeries = new Map(TEMPLATE_REGISTRY.map((template) => [template.series, template]))
     for (const { series: id, document } of posterTemplates()) {
-      const image = FREEFORM_POSTER_SLOTS[id].image
-      if (!image) continue
-      const node = document.slides[0].nodes.find((candidate) => candidate.name === image.node)
-      const picture = node?.type === 'image' || (node?.type === 'shape' && node.fill.type === 'image')
-      expect(picture, `${id}: ${image.node}`).toBe(true)
-      if (image.fallback) expect(node?.type, `${id}: ${image.node}`).toBe('shape')
+      const slots = FREEFORM_POSTER_SLOTS[id]
+      if (slots.image) {
+        const node = document.slides[0].nodes.find((candidate) => candidate.name === slots.image!.node)
+        const picture = node?.type === 'image' || (node?.type === 'shape' && node.fill.type === 'image')
+        expect(picture, `${id}: ${slots.image.node}`).toBe(true)
+        if (slots.image.fallback) expect(node?.type, `${id}: ${slots.image.node}`).toBe('shape')
+      }
+      if (slots.foregroundImage) {
+        const node = document.slides[0].nodes.find((candidate) => candidate.name === slots.foregroundImage!.node)
+        const picture = node?.type === 'image' || (node?.type === 'shape' && node.fill.type === 'image')
+        expect(picture, `${id}: ${slots.foregroundImage.node}`).toBe(true)
+      }
+      for (const labelName of slots.surfaceLabels ?? []) {
+        const node = document.slides[0].nodes.find((candidate) => candidate.name === labelName)
+        expect(node?.type, `${id}: surfaceLabels.${labelName}`).toBe('text')
+      }
+      if (slots.darkTone) {
+        const HEX_LOWER = /^#[0-9a-f]{6}$/
+        if (slots.darkTone.background) expect(slots.darkTone.background, `${id}: darkTone.background`).toMatch(HEX_LOWER)
+        for (const map of [slots.darkTone.text, slots.darkTone.line, slots.darkTone.shape]) {
+          for (const [from, to] of Object.entries(map)) {
+            expect(from, `${id}: darkTone key ${from}`).toMatch(HEX_LOWER)
+            expect(to, `${id}: darkTone val ${to}`).toMatch(HEX_LOWER)
+          }
+        }
+      }
+      for (const [format, companionSeries] of Object.entries(slots.campaignFormats ?? {})) {
+        const companion = bySeries.get(companionSeries!)
+        expect(companion?.kind, `${id}: campaignFormats.${format}`).toBe('poster')
+        expect(companion?.format, `${id}: campaignFormats.${format}`).toBe(format)
+        expect(companion?.id, `${id}: campaignFormats.${format}`).toBe(`${companionSeries}-freeform`)
+      }
     }
   })
 

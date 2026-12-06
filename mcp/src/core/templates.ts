@@ -13,6 +13,7 @@ import type {
   DeckLayoutId,
   FreeformPosterSeriesId,
   MarkdownTemplateDocument,
+  TemplateFormatId,
   TemplateKind,
   TemplateWorkspace,
 } from '../../../src/templates/types'
@@ -52,6 +53,14 @@ export interface PosterCapacity {
   chart: boolean
   /** A timeline it fills with `details` lines (the part before the colon the time label). */
   timeline: boolean
+  /** Transparent cutout subject layered above the display headline (`foregroundImage`). */
+  foregroundImage?: boolean
+  /** Editable multiply-blended surface label lines on the subject (`surfaceLabels`). */
+  surfaceLabels?: number
+  /** Companion formats supported for one-call multi-size campaign generation (`formats`). */
+  campaignFormats?: TemplateFormatId[]
+  /** Supports `tone: "dark"` to flip poster typography/CTA to warm ivory on moody backdrops while keeping surface labels dark. */
+  darkTone?: boolean
 }
 
 export interface TemplateSummary {
@@ -115,6 +124,10 @@ function posterCapacityOf(series: string): PosterCapacity | undefined {
     ...(slots.tableElement ? { table: { maxRows: 12, maxColumns: 6 } } : {}),
     chart: Boolean(slots.chart),
     timeline: Boolean(slots.timeline),
+    ...(slots.foregroundImage ? { foregroundImage: true } : {}),
+    ...(slots.surfaceLabels?.length ? { surfaceLabels: slots.surfaceLabels.length } : {}),
+    ...(slots.campaignFormats ? { campaignFormats: Object.keys(slots.campaignFormats) as TemplateFormatId[] } : {}),
+    ...(slots.darkTone ? { darkTone: true } : {}),
   }
 }
 

@@ -159,7 +159,7 @@ const SERVER_INSTRUCTIONS = [
   'DingCard builds editable visual designs (social card decks, single-page posters, Markdown cards, and custom layered graphics) that export to PNG/JPEG/PDF and open in the browser editor.',
   'Workflow:',
   '1. For multi-page decks or posters, start with list_templates (supports Chinese and English style/use keywords), inspect shortlisted ids, then call create_document_from_content, create_poster_from_content, or create_document_from_outline.',
-  '2. For bespoke or photo-layered layouts, call get_guide("html-import") or get_guide("document-model") before calling create_document_from_html or validate_document.',
+  '2. For depth-layered commercial posters & multi-size campaigns (cutout subject over display type + multiply surface labels), read get_guide("layered-poster"); for bespoke layouts, read get_guide("html-import") or get_guide("document-model") before create_document_from_html or validate_document.',
   '3. For freeform documents, always run check_document(fix: true) and render_document (inspecting thumbnails) before delivering; for Markdown cards, use render_markdown.',
 ].join('\n')
 
@@ -355,34 +355,39 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'create_poster_from_content',
-    'Compose a single-page poster, cover, menu, certificate, schedule, or data card from a poster template (kind="poster"). Replaces all placeholder copy, removes unused slots, and switches photo posters to text-only layouts when image is omitted. Field rules & overflow behavior: get_guide("poster-content"). Pass documentId to append the poster as a slide in an existing deck.',
+    'Compose a poster or multi-size layered campaign from a poster template (kind="poster"). Replaces placeholder copy, drops unused slots, and supports transparent cutout foregrounds, multiply surface labels, and multi-size formats[] reflow on layered templates. Details: get_guide("poster-content") and get_guide("layered-poster"). Pass documentId to append.',
     {
       templateId: z.string().describe('Poster template id from list_templates (kind="poster")'),
       content: z.object({
-        title: z.string().describe('Poster headline (supports "\\n" line breaks)'),
+        title: z.string().describe('Poster headline ("\\n" breaks)'),
         subtitle: z.string().optional().describe('Subtitle or lead copy'),
         body: z.string().optional().describe('Body paragraph'),
         recipient: z.string().optional().describe('Recipient name (certificates)'),
-        details: z.array(z.string()).optional().describe('Info lines ("Label: value", e.g. "Date: Oct 18", "Latte: $5")'),
-        table: z.array(z.array(z.string())).optional().describe('2D table rows (schedules / comparison posters)'),
+        details: z.array(z.string()).optional().describe('Info lines ("Label: value")'),
+        table: z.array(z.array(z.string())).optional().describe('2D table rows'),
         chart: z.object({
           kind: z.enum(['bar', 'ring', 'line', 'radar']).optional(),
           labels: z.array(z.string()).optional(),
           series: z.array(z.object({ name: z.string().optional(), values: z.array(z.number()), color: z.string().optional() })).min(1),
-        }).optional().describe('Chart data (data posters); see get_guide("poster-content")'),
-        cta: z.string().optional().describe('Button / call-to-action label'),
-        tag: z.string().optional().describe('Badge, tag, price pill, or headline year'),
-        brand: z.string().optional().describe('Organizer, brand, or footer credit'),
-        image: z.string().optional().describe('Hero image: local file path, http(s) URL, or data URL'),
+        }).optional().describe('Chart data (data posters)'),
+        cta: z.string().optional().describe('CTA button text'),
+        tag: z.string().optional().describe('Badge, tag, price pill, or year'),
+        brand: z.string().optional().describe('Brand or footer credit'),
+        image: z.string().optional().describe('Backdrop/hero image: local path, URL, or data URL'),
+        foregroundImage: z.string().optional().describe('Cutout PNG/WebP/SVG over title: local path, URL, or data URL'),
+        surfaceLabels: z.array(z.string()).optional().describe('1–3 multiply-blended label lines on subject (layered templates)'),
       }),
+      formats: z.array(z.string()).optional().describe('Multi-size formats to emit in one doc (e.g. ["xhs","landscape","square","story"])'),
+      backgrounds: z.record(z.string(), z.string()).optional().describe('Per-format Clean Plate backdrop map keyed by format id'),
+      tone: z.enum(['light', 'dark']).optional().describe('Backdrop tone for layered templates: "dark" flips typography to warm ivory while keeping surfaceLabels dark'),
       ...documentInput,
-      documentId: z.string().optional().describe('Append poster to this existing document (omit all doc inputs to create a new document)'),
-      afterSlideId: z.string().optional().describe('Insert after this slide id when appending to an existing document'),
+      documentId: z.string().optional().describe('Append slide(s) to this existing document'),
+      afterSlideId: z.string().optional().describe('Insert after this slide id when appending'),
       includeDocument,
     },
-    async ({ templateId, content, afterSlideId, includeDocument: withDocument, ...input }) => {
+    async ({ templateId, content, formats, backgrounds, tone, afterSlideId, includeDocument: withDocument, ...input }) => {
       try {
-        const composed = composePoster(templateId, content)
+        const composed = composePoster(templateId, content, { formats, backgrounds, tone })
         if (!composed.ok) return jsonResult(composed)
         const embedded = await embedLocalImages(composed.document, process.cwd())
         if (!embedded.ok) return jsonResult(embedded)
@@ -393,7 +398,16 @@ export function createDingcardServer(): McpServer {
         if (!resolved.ok) return jsonResult(resolved)
         const placed = insertPages(resolved.document, embedded.document.slides, { afterSlideId })
         if (!placed.ok) return jsonResult(placed)
-        return jsonResult({ ok: true, summary: composed.summary, ...handleOf(keep(placed.document, resolved.documentId), withDocument), added: placed.added })
+        const summary = composed.summary.pages
+          ? {
+              ...composed.summary,
+              pages: composed.summary.pages.map((entry, index) => ({
+                ...entry,
+                page: placed.added[index]?.page ?? entry.page,
+              })),
+            }
+          : composed.summary
+        return jsonResult({ ok: true, summary, ...handleOf(keep(placed.document, resolved.documentId), withDocument), added: placed.added })
       } catch (error) {
         return errorResult(error)
       }

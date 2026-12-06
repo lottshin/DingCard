@@ -557,5 +557,216 @@ describe('composePoster', () => {
     expect(composePoster('nope', TALK)).toMatchObject({ ok: false })
     expect(normalizePosterContent({ title: ' ' })).toContain('标题')
     expect(normalizePosterContent({ title: 'a', details: 'x' })).toContain('details')
+    expect(normalizePosterContent({ title: 'a', surfaceLabels: 'x' })).toContain('surfaceLabels')
+  })
+
+  test('composes depth-layered posters with cutout foregrounds, multiply surface labels, and Clean Plate handling', () => {
+    // Case A: full Path B — Clean Plate backdrop + transparent cutout foreground + multiply surface labels.
+    const full = compose('layered-hero-freeform', {
+      title: 'KIRI',
+      subtitle: '雪松冷雾与苔藓',
+      tag: 'AUTUMN · NO.04',
+      brand: 'ATELIER KIRI',
+      details: ['冷杉 · 白雪松', '50 ML · ¥ 680'],
+      cta: '探索香氛',
+      image: 'https://example.com/plate.png',
+      foregroundImage: 'https://example.com/bottle-cutout.png',
+      surfaceLabels: ['K I R I', '雾 杉', 'EDP · 50 ML'],
+    })
+    expect(full.summary).toMatchObject({ width: 1080, height: 1440, unused: [], unplaced: [] })
+    expect(full.summary.hint).toBeUndefined()
+    const nodes = full.document.slides[0].nodes
+    const titleIndex = nodes.findIndex((node) => node.name === '标题')
+    const cutoutIndex = nodes.findIndex((node) => node.name === '前景主体')
+    const labelIndex = nodes.findIndex((node) => node.name === '标贴主字')
+    expect(cutoutIndex).toBeGreaterThan(titleIndex)
+    expect(labelIndex).toBeGreaterThan(cutoutIndex)
+    expect((named(full, '背景图') as FreeformShapeElement).fill).toMatchObject({ type: 'image', src: 'https://example.com/plate.png' })
+    expect((named(full, '前景主体') as FreeformImageElement).src).toBe('https://example.com/bottle-cutout.png')
+    expect(named(full, '主体软影')).toBeDefined()
+    expect(named(full, '主体接触影')).toBeDefined()
+    expect((named(full, '标贴主字') as FreeformTextElement)).toMatchObject({ text: 'K I R I', blendMode: 'multiply' })
+    expect((named(full, '标贴副字') as FreeformTextElement).text).toBe('雾 杉')
+    expect((named(full, '标贴规格') as FreeformTextElement).text).toBe('EDP · 50 ML')
+
+    // Case B: full-shot photo only (image without foregroundImage) drops built-in SVG bottle, shadows, and floating surfaceLabels.
+    const photoOnly = compose('layered-hero-freeform', {
+      title: 'KIRI',
+      image: 'https://example.com/full-hero.png',
+      surfaceLabels: ['K I R I', '雾 杉'],
+    })
+    expect(named(photoOnly, '前景主体')).toBeUndefined()
+    expect(named(photoOnly, '主体软影')).toBeUndefined()
+    expect(named(photoOnly, '主体接触影')).toBeUndefined()
+    expect(named(photoOnly, '标贴主字')).toBeUndefined()
+    expect(named(photoOnly, '标贴副字')).toBeUndefined()
+    expect(photoOnly.summary.unused).toContain('surfaceLabels')
+
+    // Case C: cutout only (foregroundImage without image) keeps built-in sunlit travertine Clean Plate.
+    const cutoutOnly = compose('layered-hero-freeform', {
+      title: 'AURA',
+      foregroundImage: 'https://example.com/cutout.png',
+      surfaceLabels: ['A U R A', '银 杉', 'EDP · 50 ML', '多余第四行'],
+    })
+    expect((named(cutoutOnly, '背景图') as FreeformShapeElement).fill).toMatchObject({ type: 'image', src: '/templates/layered-studio-plate.svg' })
+    expect((named(cutoutOnly, '前景主体') as FreeformImageElement).src).toBe('https://example.com/cutout.png')
+    expect((named(cutoutOnly, '标贴主字') as FreeformTextElement).text).toBe('A U R A')
+    expect(cutoutOnly.summary.unplaced).toContain('多余第四行')
+
+    // Case D: bare layered poster keeps built-in studio Clean Plate & flacon while dropping sample surfaceLabels.
+    const bare = compose('layered-hero-freeform', { title: 'AURA' })
+    expect((named(bare, '背景图') as FreeformShapeElement).fill).toMatchObject({ type: 'image', src: '/templates/layered-studio-plate.svg' })
+    expect((named(bare, '前景主体') as FreeformImageElement).src).toBe('/templates/layered-flacon.svg')
+    expect(named(bare, '标贴主字')).toBeUndefined()
+
+    // Identical image & foregroundImage warns about double-subject ghosting.
+    const ghostRisk = compose('layered-hero-freeform', {
+      title: 'KIRI',
+      image: 'https://example.com/same.png',
+      foregroundImage: 'https://example.com/same.png',
+    })
+    expect(ghostRisk.summary.hint).toContain('Clean Plate')
+
+    // Non-layered photo poster keeps text-only fallback when only foregroundImage is passed (Blocker #1 regression).
+    const talkWithCutout = compose('talk-poster-freeform', {
+      title: '公开讲座',
+      foregroundImage: 'https://example.com/cutout.png',
+    })
+    expect(talkWithCutout.summary.layout).toBe('text-only')
+    expect(talkWithCutout.summary.unused).toContain('foregroundImage')
+
+    // Non-layered poster reports foregroundImage and surfaceLabels as unused.
+    const nonLayered = compose('quote-card-freeform', {
+      title: '一句金句',
+      foregroundImage: 'https://example.com/cutout.png',
+      surfaceLabels: ['LABEL'],
+    })
+    expect(nonLayered.summary.unused).toEqual(expect.arrayContaining(['foregroundImage', 'surfaceLabels']))
+
+    // tone: 'dark' flips poster typography, rules, CTA, and slide background while keeping multiply surfaceLabels & shadows dark.
+    const dark = composePoster('layered-hero-freeform', {
+      title: 'KIRI',
+      subtitle: '深色底图上的浅色文案',
+      cta: '立即探索',
+      image: 'https://example.com/dark-stone.png',
+      foregroundImage: 'https://example.com/bottle.png',
+      surfaceLabels: ['K I R I', '雾 杉'],
+    }, { tone: 'dark' })
+    if (!dark.ok) throw new Error(dark.error)
+    expect(dark.document.slides[0].background).toEqual({ type: 'solid', color: '#181615' })
+    expect((named(dark, '标题') as FreeformTextElement).textFill).toEqual({ type: 'solid', color: '#f4efe6' })
+    expect((named(dark, '按钮底板') as FreeformShapeElement).fill).toEqual({ type: 'solid', color: '#f4efe6' })
+    expect((named(dark, '按钮文字') as FreeformTextElement).textFill).toEqual({ type: 'solid', color: '#1c1917' })
+    expect((named(dark, '主体软影') as FreeformShapeElement).fill).toEqual({ type: 'solid', color: '#1c1917' })
+    expect((named(dark, '标贴主字') as FreeformTextElement).textFill).toEqual({ type: 'solid', color: '#24201c' })
+    expect(dark.summary.hint).toBeUndefined()
+
+    // tone: 'dark' without a dark backdrop warns about bright default studio plate; on non-layered templates warns darkToneIgnored.
+    const darkOnBright = composePoster('layered-hero-freeform', { title: 'KIRI' }, { tone: 'dark' })
+    expect(darkOnBright.ok && darkOnBright.summary.hint).toContain('默认棚拍底图')
+    const darkOnQuote = composePoster('quote-card-freeform', { title: '一句' }, { tone: 'dark' })
+    expect(darkOnQuote.ok && darkOnQuote.summary.hint).toContain('document/restyle')
+  })
+
+  test('generates multi-size layered campaigns in one call with per-format backgrounds and Clean Plate warnings', () => {
+    const campaign = composePoster('layered-banner-freeform', {
+      title: 'KIRI',
+      subtitle: '雪松冷雾与苔藓',
+      body: '京都北山冷杉与初雨青苔的木质调香氛。',
+      tag: 'AUTUMN · NO.04',
+      brand: 'ATELIER KIRI',
+      details: ['冷杉 · 白雪松', '50 ML · ¥ 680'],
+      cta: '立即探索',
+      foregroundImage: 'https://example.com/bottle-cutout.png',
+      surfaceLabels: ['K I R I', '雾 杉', 'EDP · 50 ML'],
+    }, {
+      formats: ['xhs', 'landscape', 'square', 'story', 'xhs'],
+      backgrounds: {
+        xhs: 'https://example.com/plate-3x4.png',
+        landscape: 'https://example.com/plate-16x9.png',
+        square: 'https://example.com/plate-1x1.png',
+        story: 'https://example.com/plate-9x16.png',
+      },
+      tone: 'dark',
+    })
+    if (!campaign.ok) throw new Error(campaign.error)
+    // Duplicate 'xhs' deduped in caller order; all slide and node IDs unique across pages.
+    expect(campaign.document.slides).toHaveLength(4)
+    expect(campaign.document.slides.map((s) => [s.width, s.height])).toEqual([
+      [1080, 1440],
+      [1920, 1080],
+      [1080, 1080],
+      [1080, 1920],
+    ])
+    const allIds = campaign.document.slides.flatMap((s) => [s.id, ...s.nodes.map((n) => n.id)])
+    expect(new Set(allIds).size).toBe(allIds.length)
+    expect(campaign.summary.pages?.map((p) => p.format)).toEqual(['xhs', 'landscape', 'square', 'story'])
+    // `body` was placed on landscape & story, so it is not globally unused, while xhs/square record it per-page.
+    expect(campaign.summary.unused).toEqual([])
+    expect(campaign.summary.pages?.[0].unused).toContain('body')
+    expect(campaign.summary.pages?.[1].unused).toBeUndefined()
+    expect(campaign.summary.hint).toBeUndefined()
+    // Dark tone applied across every slide in the campaign.
+    expect(campaign.document.slides.every((s) => s.background.type === 'solid' && s.background.color === '#181615')).toBe(true)
+    // Each slide got its own per-format Clean Plate.
+    const plateSrcs = campaign.document.slides.map((s) => (s.nodes.find((n) => n.name === '背景图') as FreeformShapeElement).fill)
+    expect(plateSrcs.map((f) => f.type === 'image' ? f.src : '')).toEqual([
+      'https://example.com/plate-3x4.png',
+      'https://example.com/plate-16x9.png',
+      'https://example.com/plate-1x1.png',
+      'https://example.com/plate-9x16.png',
+    ])
+
+    // Single-format override switches template cleanly without `pages`; empty `formats` keeps base template.
+    const singleOverride = composePoster('layered-hero-freeform', { title: 'KIRI' }, { formats: ['landscape'] })
+    expect(singleOverride.ok).toBe(true)
+    if (singleOverride.ok) {
+      expect(singleOverride.document.slides).toHaveLength(1)
+      expect(singleOverride.summary).toMatchObject({ templateId: 'layered-banner-freeform', width: 1920, height: 1080 })
+      expect(singleOverride.summary.pages).toBeUndefined()
+    }
+    const emptyFormats = composePoster('layered-hero-freeform', { title: 'KIRI' }, { formats: [] })
+    expect(emptyFormats.ok && emptyFormats.summary.width).toBe(1080)
+
+    // Per-page attribution carries shrunk/moved/overflowing when only some sizes shrink or move copy.
+    const perPageFit = composePoster('layered-hero-freeform', {
+      title: 'KIRI',
+      body: '一段在紧凑尺寸中移动到副标题槽位的长介绍文案',
+    }, { formats: ['xhs', 'landscape'] })
+    expect(perPageFit.ok).toBe(true)
+    if (perPageFit.ok) {
+      expect(perPageFit.summary.pages?.[0].moved?.some((m) => m.content === 'body')).toBe(true)
+      expect(perPageFit.summary.pages?.[1].moved).toBeUndefined()
+    }
+
+    // Reusing one shared background across multiple formats with a cutout emits a Clean Plate hint.
+    const sharedBg = composePoster('layered-hero-freeform', {
+      title: 'KIRI',
+      image: 'https://example.com/shared.png',
+      foregroundImage: 'https://example.com/cutout.png',
+    }, {
+      formats: ['xhs', 'square'],
+    })
+    expect(sharedBg.ok && sharedBg.summary.hint).toContain('Clean Plate')
+
+    // Partial backgrounds and unused backgrounds keys both surface clear hints.
+    const partialBg = composePoster('layered-hero-freeform', { title: 'KIRI' }, {
+      formats: ['xhs', 'landscape'],
+      backgrounds: { xhs: 'https://example.com/p1.png', story: 'https://example.com/unused.png' },
+    })
+    expect(partialBg.ok).toBe(true)
+    if (partialBg.ok) {
+      expect(partialBg.summary.hint).toContain('landscape')
+      expect(partialBg.summary.hint).toContain('story')
+    }
+
+    // Validation errors for unsupported/unknown formats, bad backgrounds, and invalid tone.
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { formats: ['a4'] })).toMatchObject({ ok: false, error: expect.stringContaining('不支持 a4') })
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { formats: ['nope'] })).toMatchObject({ ok: false, error: expect.stringContaining('未知的尺寸') })
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { formats: 'xhs' as unknown as string[] })).toMatchObject({ ok: false, error: expect.stringContaining('formats') })
+    expect(composePoster('quote-card-freeform', { title: '一句' }, { formats: ['xhs', 'landscape'] })).toMatchObject({ ok: false, error: expect.stringContaining('layered-hero-freeform') })
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { backgrounds: { nope: 'a.png' } })).toMatchObject({ ok: false, error: expect.stringContaining('未知的尺寸') })
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { backgrounds: [] as unknown as Record<string, string> })).toMatchObject({ ok: false, error: expect.stringContaining('backgrounds') })
+    expect(composePoster('layered-hero-freeform', { title: 'KIRI' }, { tone: 'neon' as 'dark' })).toMatchObject({ ok: false, error: expect.stringContaining('tone') })
   })
 })

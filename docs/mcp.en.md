@@ -80,13 +80,13 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 
 | Category | Tool | Purpose |
 | --- | --- | --- |
-| **Guides & discovery** | `get_guide` | Read full reference guides on demand (`document-model`, `actions`, `deck-content`, `outline`, `poster-content`, `html-import`, `templates`, `check`, `render-export`). |
-| | `list_templates` | Browse 112 built-in templates (`kind`, `format`, `q` filters); pass `ids` (up to 12) for full capacity, colors, and slide counts. |
+| **Guides & discovery** | `get_guide` | Read full reference guides on demand (`document-model`, `actions`, `deck-content`, `outline`, `poster-content`, `layered-poster`, `html-import`, `templates`, `check`, `render-export`). |
+| | `list_templates` | Browse 116 built-in templates (`kind`, `format`, `q` filters); pass `ids` (up to 12) for full capacity, colors, and slide counts. |
 | | `list_assets` | Search built-in `icons` (97), `decorations` (48), `styles` (palettes + font pairings), `text_styles` (16), `collages` (6), and `filter_presets` (8). |
 | **Create** | `create_document_from_template` | Instantiate a template as a fresh document (`documentId` for freeform; Markdown envelope for long reads). |
 | | `create_document_from_content` | Build a full deck from structured JSON (`title`, `subtitle`, `pages[]`, `ending`), replacing all sample copy and picking page layouts automatically (`section`, `statement`, `list`, `data`, `closing`). |
 | | `create_document_from_outline` | Same as above, authored as a Markdown outline (`#` cover, `##` pages, `-` points, `>` quote, `## 结尾：…` / closing). |
-| | `create_poster_from_content` | Fill any single-page template (`title`, `subtitle`, `body`, `recipient`, `details`, `table`, `chart`, `cta`, `tag`, `brand`, `image`). Pass `documentId` to append as a page in an existing deck. |
+| | `create_poster_from_content` | Fill any single-page template (`title`, `subtitle`, `body`, `recipient`, `details`, `table`, `chart`, `cta`, `tag`, `brand`, `image`, plus layered `foregroundImage` & multiply `surfaceLabels`) and optionally emit multi-size campaigns via top-level `formats`, per-format Clean Plate `backgrounds`, and `tone` (`"light"`/`"dark"`). Pass `documentId` to append slide(s) to an existing deck. |
 | | `create_document_from_html` | Lay out custom HTML/CSS in a sandboxed headless browser and convert every box, text run, list, table, image, and inline `<svg>` into editable freeform nodes. |
 | | `add_template_pages` | Insert specific pages from any freeform template into an existing document (mix templates across pages). |
 | **Inspect & edit** | `inspect_document` | Return page summaries, recursive node tree, and active colors/fonts/body size. |
@@ -109,7 +109,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 
 - `dingcard://schema/freeform` — complete v44 document schema and validation rules
 - `dingcard://schema/actions` — `FreeformAction` union reference for `apply_actions`
-- `dingcard://templates` — full catalog of all 112 templates
+- `dingcard://templates` — full catalog of all 116 templates
 - `dingcard://examples/freeform` — complete v44 freeform document example
 - `dingcard://examples/markdown` — complete Markdown card envelope example
 - `dingcard://icons` — all 97 built-in line icons with 24×24 SVG paths

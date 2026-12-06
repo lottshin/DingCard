@@ -55,6 +55,12 @@ import {
   createKineticTypeDocument,
   createSonicArtDocument,
 } from './showstopperPosters'
+import {
+  createLayeredBannerDocument,
+  createLayeredHeroDocument,
+  createLayeredSquareDocument,
+  createLayeredStoryDocument,
+} from './layeredPosters'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5382,6 +5388,10 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'type-riot': poster('字体暴动', '荧光字体海报：超大字被红色切片打断，配网点与条码，适合字体展和设计周。', ['字体', '潮酷', '设计展'], 'story'),
   'hanzi-rift': poster('汉字裂隙', '实验汉字海报：巨型毛笔「裂」压在等高线上，被朱红斜光劈开，适合汉字展和文化论坛。', ['汉字', '实验', '国风'], 'story'),
   'out-of-orbit': poster('轨道之外', '横版宇宙封面：左侧宋体大标题，右侧黑色面板里的橙色行星沿轨道运行，适合杂志和天文活动。', ['宇宙', '杂志', '横版'], 'landscape'),
+  'layered-hero': poster('景深叠层主图', '3:4 商业叠层主视觉：大字夹在底图与透明前景主体之间，配正片叠底标贴与多尺寸延展。', ['商品', '景深', '叠层'], 'xhs'),
+  'layered-banner': poster('景深横幅海报', '16:9 商业横幅：左栏大字排版配右侧前景抠图与正片叠底标贴，支持多尺寸延展。', ['横幅', '景深', '叠层'], 'landscape'),
+  'layered-square': poster('景深方图主视觉', '1:1 方图叠层海报：透明前景主体压过展示大字，配正片叠底标贴与精简底栏。', ['方图', '景深', '叠层'], 'square'),
+  'layered-story': poster('景深竖屏海报', '9:16 竖屏商业海报：大字景深遮挡、前景抠图、正片叠底标贴与底部行动按钮。', ['竖屏', '景深', '叠层'], 'story'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5488,6 +5498,10 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'type-riot': createTypeRiotDocument,
   'hanzi-rift': createHanziRiftDocument,
   'out-of-orbit': createOutOfOrbitDocument,
+  'layered-hero': createLayeredHeroDocument,
+  'layered-banner': createLayeredBannerDocument,
+  'layered-square': createLayeredSquareDocument,
+  'layered-story': createLayeredStoryDocument,
 }
 
 /**
@@ -5614,6 +5628,10 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'daily-quote',
   'intro-card',
   'product-card',
+  'layered-hero',
+  'layered-banner',
+  'layered-square',
+  'layered-story',
   'video-cover',
   'pitch-cover',
   'course-cover',

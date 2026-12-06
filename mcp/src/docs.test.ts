@@ -112,7 +112,7 @@ describe('dingcard-mcp tool descriptions stay current', () => {
     const catalogue = (JSON.parse(((await (client.callTool({ name: 'get_guide', arguments: {} })) as Content).content[0].text ?? '{}')) as { sections: Array<{ id: string }> }).sections
     const ids = new Set(catalogue.map((section) => section.id))
     expect([...ids].sort()).toEqual([
-      'actions', 'check', 'deck-content', 'document-model', 'html-import', 'outline', 'poster-content', 'render-export', 'templates',
+      'actions', 'check', 'deck-content', 'document-model', 'html-import', 'layered-poster', 'outline', 'poster-content', 'render-export', 'templates',
     ])
     // get_guide's own description names every topic.
     const guideDescription = listing.tools.find((tool) => tool.name === 'get_guide')?.description ?? ''
