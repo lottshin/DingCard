@@ -259,6 +259,22 @@ function short(text: string): string {
   return flat.length > 16 ? `${flat.slice(0, 16)}…` : flat
 }
 
+function isOpaqueJpegSrc(src: string): boolean {
+  const trimmed = src.trim()
+  if (/^data:/i.test(trimmed)) return /^data:image\/jpe?g(?:[;,]|$)/i.test(trimmed)
+  return /\.jpe?g(?:[?#]|$)/i.test(trimmed)
+}
+
+/** Whether a foreground visual may carry alpha transparency (cutout subject over display type). */
+function isCutoutImage(node: FreeformSceneNode): boolean {
+  const src = node.type === 'image'
+    ? node.src
+    : node.type === 'shape' && node.fill.type === 'image'
+      ? node.fill.src
+      : null
+  return src !== null && !isOpaqueJpegSrc(src)
+}
+
 /** Whether a node hides what lies under its box: opaque shapes, and paths with a fill. */
 function coversBelow(node: FreeformSceneNode): boolean {
   // Multiplied (a highlighter stroke) or darkened, dark words show through.
@@ -654,6 +670,11 @@ export function layoutIssues(document: FreeformDocument, inspected: readonly Ins
 
     for (const text of texts) {
       if (!text.area) continue
+      const textEntry = nodes.get(text.nodeId)
+      const textNode = textEntry?.node
+      const effectiveFontSize = textNode?.type === 'text'
+        ? textNode.fontSize * textEntry!.path.reduce((scale, id) => scale * (nodes.get(id)?.node.scale ?? 1), 1)
+        : 0
       const textAt = order.indexOf(text.nodeId)
       const textArea = text.area.width * text.area.height
       for (const above of order.slice(textAt + 1)) {
@@ -664,10 +685,15 @@ export function layoutIssues(document: FreeformDocument, inspected: readonly Ins
         if (!coversBelow(node)) continue
         const rect = rectOf.get(above)
         const mask = masks.get(above)
-        const covered = rect && textArea > 0 && (mask
-          ? paintedShare(mask, rect, text.area) > 0.3
-          : intersection(rect, text.area) / textArea > 0.3)
-        if (covered) {
+        const share = rect && textArea > 0
+          ? (mask ? paintedShare(mask, rect, text.area) : intersection(rect, text.area) / textArea)
+          : 0
+        // Magazine-style depth layering places a transparent-capable cutout image partly
+        // over a giant display headline; still flag opaque JPEGs, body copy, shapes, or buried titles.
+        if (isCutoutImage(node) && effectiveFontSize >= 100 && share <= 0.65) {
+          continue
+        }
+        if (share > 0.3) {
           issue('covered-text', text.nodeId, `被上面的「${node.name}」挡住了：把文字移到它上层，或者挪开。`)
           break
         }

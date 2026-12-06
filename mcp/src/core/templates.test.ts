@@ -45,6 +45,9 @@ describe('listTemplates', () => {
     expect(ids('菜单价目')).toEqual(['menu-freeform', 'dessert-menu-freeform', 'price-list-freeform'])
     expect(listTemplates({ q: '长文卡片' }).every((template) => template.workspace === 'markdown')).toBe(true)
     expect(listTemplates({ kind: 'poster', q: 'PPT' }).map((template) => template.id)).toContain('pitch-cover-freeform')
+    expect(ids('editorial')[0]).toBe('editorial-freeform')
+    expect(ids('magazine')[0]).toBe('magazine-cover-freeform')
+    expect(ids('product').slice(0, 2)).toEqual(['product-card-freeform', 'product-launch-freeform'])
   })
 
   test('freeform template ids cover the ten decks, poster ids the ninety-three posters', () => {

@@ -130,7 +130,20 @@ export interface TemplateFilter {
 
 export function listTemplates(filter: TemplateFilter = {}): TemplateSummary[] {
   const query = filter.q?.trim() ?? ''
-  return TEMPLATE_REGISTRY.filter((template) => !query || templateScore(template, query) > 0).map((template) => {
+  const matched = TEMPLATE_REGISTRY
+    .map((template, index) => ({
+      template,
+      index,
+      score: query ? templateScore(template, query) : 1,
+    }))
+    .filter(({ template, score }) => {
+      if (score <= 0) return false
+      if (filter.kind && template.kind !== filter.kind) return false
+      if (filter.format && !template.format.toLowerCase().includes(filter.format.toLowerCase())) return false
+      return true
+    })
+  if (query) matched.sort((a, b) => b.score - a.score || a.index - b.index)
+  return matched.map(({ template }) => {
     const capacity = template.workspace === 'freeform' && template.kind === 'deck' ? capacityOf(template.series) : undefined
     const posterCapacity = template.kind === 'poster' ? posterCapacityOf(template.series) : undefined
     const facets = templateFacets(template)
@@ -150,10 +163,6 @@ export function listTemplates(filter: TemplateFilter = {}): TemplateSummary[] {
       ...(capacity ? { capacity } : {}),
       ...(posterCapacity ? { posterCapacity } : {}),
     }
-  }).filter((template) => {
-    if (filter.kind && template.kind !== filter.kind) return false
-    if (filter.format && !template.format.id.toLowerCase().includes(filter.format.toLowerCase())) return false
-    return true
   })
 }
 

@@ -324,6 +324,90 @@ describe('path issues', () => {
       [{ id: '标题', area: { x: 108, y: 608, width: 384, height: 48 } }],
     )))).toEqual([])
   })
+
+  test('a foreground cutout image partly over a giant display headline is allowed, while body copy, opaque JPEGs, or buried titles still warn', () => {
+    const heroBox = { x: 40, y: 120, width: 1000, height: 320 }
+    const heroArea = { x: 60, y: 140, width: 960, height: 280 }
+    const bottleBox = { x: 340, y: 200, width: 400, height: 900 }
+    const photo = (id: string, rect: { x: number; y: number; width: number; height: number }, src = 'data:image/png;base64,AAAA'): FreeformSceneNode => ({
+      id, name: id, locked: false, hidden: false, type: 'image', ...rect, rotation: 0, scale: 1,
+      src, alt: '', fit: 'contain', framing: { focusX: 0.5, focusY: 0.5, zoom: 1 },
+    })
+
+    const layered = deck([text('主标', { ...heroBox, fontSize: 220 }), photo('透明瓶身', bottleBox)])
+    expect(kinds(layoutIssues(layered, measured(
+      [{ id: '主标', rect: heroBox }, { id: '透明瓶身', rect: bottleBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toEqual([])
+
+    // Exact thresholds: 100px at <=65% passes; 99px or >65% warns.
+    const box65 = { x: 60, y: 140, width: 624, height: 280 } // 624/960 = 0.65 exactly
+    const box66 = { x: 60, y: 140, width: 634, height: 280 } // 634/960 = 0.6604
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 100 }), photo('瓶身', box65)]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '瓶身', rect: box65 }],
+      [{ id: '主标', area: heroArea }],
+    )))).toEqual([])
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 99 }), photo('瓶身', box65)]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '瓶身', rect: box65 }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 100 }), photo('瓶身', box66)]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '瓶身', rect: box66 }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+
+    // Effective fontSize respects node and ancestor group scale.
+    expect(kinds(layoutIssues(deck([text('放大标', { ...heroBox, fontSize: 80, scale: 2 }), photo('瓶身', bottleBox)]), measured(
+      [{ id: '放大标', rect: heroBox }, { id: '瓶身', rect: bottleBox }],
+      [{ id: '放大标', area: heroArea }],
+    )))).toEqual([])
+    const shrunkGroup: FreeformSceneNode = {
+      id: '缩小组', name: '缩小组', locked: false, hidden: false, type: 'group', x: 0, y: 0, rotation: 0, scale: 0.25,
+      children: [text('缩小标', { ...heroBox, fontSize: 100 })],
+    }
+    expect(kinds(layoutIssues(deck([shrunkGroup, photo('瓶身', bottleBox)]), measured(
+      [{ id: '缩小标', rect: heroBox }, { id: '瓶身', rect: bottleBox }],
+      [{ id: '缩小标', area: heroArea }],
+    )))).toContain('covered-text:缩小标')
+
+    // Definitely-opaque JPEGs still warn, while PNG-filled shapes (e.g. rounded HTML <img>) are allowed.
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 220 }), photo('实底照片', bottleBox, 'data:image/jpeg;base64,/9j/')]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '实底照片', rect: bottleBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 220 }), photo('实底照片', bottleBox, 'https://example.com/photo.jpg?w=800')]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '实底照片', rect: bottleBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+    const cutoutShape: FreeformSceneNode = {
+      id: '圆角主体', name: '圆角主体', locked: false, hidden: false, type: 'shape', ...bottleBox, rotation: 0, scale: 1,
+      shape: 'rect', fill: { type: 'image', src: 'data:image/png;base64,AAAA', fit: 'contain', framing: { focusX: 0.5, focusY: 0.5, zoom: 1 } },
+      stroke: 'transparent', strokeWidth: 0,
+    }
+    expect(kinds(layoutIssues(deck([text('主标', { ...heroBox, fontSize: 220 }), cutoutShape]), measured(
+      [{ id: '主标', rect: heroBox }, { id: '圆角主体', rect: bottleBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toEqual([])
+
+    const bodyCovered = deck([text('正文', { ...heroBox, fontSize: 28 }), photo('透明瓶身', bottleBox)])
+    expect(kinds(layoutIssues(bodyCovered, measured(
+      [{ id: '正文', rect: heroBox }, { id: '透明瓶身', rect: bottleBox }],
+      [{ id: '正文', area: heroArea }],
+    )))).toContain('covered-text:正文')
+
+    const buriedBox = { x: 80, y: 120, width: 900, height: 900 }
+    const buried = deck([text('主标', { ...heroBox, fontSize: 220 }), photo('大图', buriedBox)])
+    expect(kinds(layoutIssues(buried, measured(
+      [{ id: '主标', rect: heroBox }, { id: '大图', rect: buriedBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+
+    const shapeCover = deck([text('主标', { ...heroBox, fontSize: 220 }), card('遮挡块', '#18181b', bottleBox)])
+    expect(kinds(layoutIssues(shapeCover, measured(
+      [{ id: '主标', rect: heroBox }, { id: '遮挡块', rect: bottleBox }],
+      [{ id: '主标', area: heroArea }],
+    )))).toContain('covered-text:主标')
+  })
 })
 
 describe('text on a picture background', () => {

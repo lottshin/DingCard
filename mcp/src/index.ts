@@ -155,12 +155,25 @@ const pageSchema = z.object({
   }).optional().describe('Optional progress bar/ring'),
 }).meta({ id: 'deckPage' })
 
+const SERVER_INSTRUCTIONS = [
+  'DingCard builds editable visual designs (social card decks, single-page posters, Markdown cards, and custom layered graphics) that export to PNG/JPEG/PDF and open in the browser editor.',
+  'Workflow:',
+  '1. For multi-page decks or posters, start with list_templates (supports Chinese and English style/use keywords), inspect shortlisted ids, then call create_document_from_content, create_poster_from_content, or create_document_from_outline.',
+  '2. For bespoke or photo-layered layouts, call get_guide("html-import") or get_guide("document-model") before calling create_document_from_html or validate_document.',
+  '3. For freeform documents, always run check_document(fix: true) and render_document (inspecting thumbnails) before delivering; for Markdown cards, use render_markdown.',
+].join('\n')
+
 /** Build a dingcard MCP server with all tools, resources, and prompts registered. */
 export function createDingcardServer(): McpServer {
-  const server = new McpServer({
-    name: 'dingcard-mcp',
-    version: packageVersion,
-  })
+  const server = new McpServer(
+    {
+      name: 'dingcard-mcp',
+      version: packageVersion,
+    },
+    {
+      instructions: SERVER_INSTRUCTIONS,
+    },
+  )
   const documents = new DocumentStore()
 
   const documentInput = {
@@ -211,7 +224,7 @@ export function createDingcardServer(): McpServer {
     {
       kind: z.enum(['deck', 'poster']).optional().describe('Filter by template kind: deck or poster'),
       format: z.string().optional().describe('Case-insensitive format id substring (e.g. "xhs", "a4", "landscape")'),
-      q: z.string().optional().describe('Search keyword matching title, tags, uses, styles, and description'),
+      q: z.string().optional().describe('Chinese or English keyword matching title, tags, uses, styles, and description'),
       ids: z.array(z.string()).min(1).max(12).optional().describe('Fetch full metadata & capacity for these template ids (ignores filters)'),
     },
     async ({ kind, format, q, ids }) => {

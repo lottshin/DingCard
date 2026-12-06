@@ -124,6 +124,25 @@ describe('dingcard-mcp tool descriptions stay current', () => {
     }
   })
 
+  test('server handshake instructions stay concise and reference real tools and guides', async () => {
+    const client = await connect()
+    const instructions = client.getInstructions() ?? ''
+    expect(instructions.length).toBeGreaterThan(80)
+    expect(instructions.length).toBeLessThan(1500)
+    expect(instructions).not.toContain('${')
+    const listing = await client.listTools()
+    const toolNames = new Set(listing.tools.map((tool) => tool.name))
+    const catalogue = (JSON.parse(((await (client.callTool({ name: 'get_guide', arguments: {} })) as Content).content[0].text ?? '{}')) as { sections: Array<{ id: string }> }).sections
+    const guideIds = new Set(catalogue.map((section) => section.id))
+    for (const match of instructions.matchAll(/get_guide\("([a-z-]+)"\)/g)) {
+      expect(guideIds.has(match[1]), `SERVER_INSTRUCTIONS 指向的 get_guide 主题 ${match[1]} 不存在`).toBe(true)
+    }
+    for (const tool of ['list_templates', 'create_document_from_content', 'create_poster_from_content', 'create_document_from_outline', 'create_document_from_html', 'validate_document', 'check_document', 'render_document', 'render_markdown']) {
+      expect(instructions).toContain(tool)
+      expect(toolNames.has(tool)).toBe(true)
+    }
+  })
+
   test('the check topic explains exactly the kinds check_document reports', async () => {
     // One bullet per kind (or a pair sharing a line), none forgotten, none invented.
     const client = await connect()

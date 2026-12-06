@@ -25,11 +25,25 @@ const USE_ALIASES: Record<TemplateUseId, readonly string[]> = {
   carousel: ['套图', '多页', '图文', '轮播', 'carousel', 'deck', 'slides'],
   social: ['封面', '配图', '头图', 'social', 'cover', 'card', 'og', 'open graph', 'twitter', 'linkedin', 'instagram'],
   event: ['活动', '海报', '宣传', '报名', 'event', 'poster', 'flyer'],
-  promo: ['促销', '电商', '打折', '新品', '优惠', '海报', 'launch', 'promo', 'sale'],
+  promo: ['促销', '电商', '打折', '新品', '优惠', '海报', 'launch', 'promo', 'sale', 'product', 'brand', 'ecommerce'],
   menu: ['菜单', '价目', '餐厅', '饮品', 'menu', 'price list'],
   festival: ['节日', '节气', '问候', '祝福', 'holiday', 'festival'],
   invite: ['请柬', '请帖', '邀请', '贺卡', 'invite', 'invitation', 'greeting'],
   office: ['办公', '工作', '汇报', 'PPT', '学习', '学校', 'pitch', 'presentation', 'resume', 'certificate'],
+}
+
+/** Bilingual style words so English queries (like MCP's q="editorial") hit even in zh locale. */
+const STYLE_ALIASES: Record<TemplateStyleId, readonly string[]> = {
+  minimal: ['minimal', 'minimalist', 'clean'],
+  editorial: ['editorial', 'magazine', 'zine'],
+  literary: ['literary', 'book', 'poetry'],
+  chinese: ['chinese', 'guofeng', 'ink'],
+  retro: ['retro', 'vintage', 'classic'],
+  handdrawn: ['handdrawn', 'hand-drawn', 'sketch', 'doodle'],
+  elegant: ['elegant', 'luxury', 'chic'],
+  bold: ['bold', 'modern', 'vibrant'],
+  business: ['business', 'corporate', 'tech'],
+  fresh: ['fresh', 'airy', 'soft'],
 }
 
 export interface TemplateQuery {
@@ -62,12 +76,17 @@ function weightedWords(template: TemplateDefinition): Array<[string, number]> {
   const format = templateFormat(template.format)
   const words: Array<[string, number]> = [
     [template.title, 8],
+    [template.series, 6],
     ...template.tags.map((tag): [string, number] => [tag, 4]),
     ...uses.map((use): [string, number] => [useName(use), 4]),
+    ...uses.map((use): [string, number] => [use, 3]),
     ...uses.flatMap((use) => USE_ALIASES[use].map((alias): [string, number] => [alias, 2])),
     ...styles.map((style): [string, number] => [styleName(style), 3]),
+    ...styles.flatMap((style) => STYLE_ALIASES[style].map((alias): [string, number] => [alias, 2])),
     ...colors.map((color): [string, number] => [colorName(color), 2]),
+    ...colors.map((color): [string, number] => [color, 2]),
     [format.name, 2],
+    [format.id, 2],
     [format.ratio, 2],
     [template.workspace === 'markdown' ? 'Markdown 卡片' : '自由编辑', 1],
     [template.description, 1],
@@ -79,14 +98,33 @@ function weightedWords(template: TemplateDefinition): Array<[string, number]> {
   })
 }
 
+const ASCII_TERM = /^[a-z0-9][a-z0-9.:_-]*$/
+
+function wordMatchesTerm(word: string, term: string): boolean {
+  if (!ASCII_TERM.test(term)) return word.includes(term)
+  if (word === term) return true
+  const pattern = /[-.:_]/.test(term)
+    ? /[a-z0-9]+(?:[-.:_][a-z0-9]+)*/g
+    : /[a-z0-9]+/g
+  for (const match of word.matchAll(pattern)) {
+    const token = match[0]
+    if (token === term || (term.length >= 3 && token.startsWith(term))) return true
+  }
+  return false
+}
+
 /** How well a template answers the typed words: 0 when one of them misses. */
 export function templateScore(template: TemplateDefinition, text: string): number {
   const terms = text.trim().toLowerCase().split(/\s+/).filter(Boolean)
   if (terms.length === 0) return 1
   const words = weightedWords(template)
+  const fullId = template.id.toLowerCase()
   let score = 0
   for (const term of terms) {
-    const best = words.reduce((top, [word, weight]) => (word.includes(term) ? Math.max(top, weight) : top), 0)
+    let best = term === fullId ? 8 : 0
+    for (const [word, weight] of words) {
+      if (weight > best && wordMatchesTerm(word, term)) best = weight
+    }
     if (best === 0) return 0
     score += best
   }

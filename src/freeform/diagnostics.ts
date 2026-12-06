@@ -69,14 +69,24 @@ function diagnoseNode(page: string, slide: Record<string, unknown>, claimedVersi
     // A group is only as valid as its children; try each one on its own.
     if (node.type === 'group' && Array.isArray(node.children)) {
       const children = node.children
+      const seenChildIds = new Set<string>()
       for (let childIndex = 0; childIndex < children.length; childIndex += 1) {
         const child = children[childIndex]
         const childWhere = `${where}里的第 ${childIndex + 1} 个子节点`
         if (!isRecord(child)) return `${childWhere}不是对象`
-        const alone = nodePassesAt({ ...node, children: [child] }, claimedVersion, width, height)
-        if (alone) continue
-        const childReason = diagnoseChild(child, childWhere, claimedVersion, width, height)
-        if (childReason) return childReason
+        if (typeof child.id === 'string') {
+          if (typeof node.id === 'string' && child.id === node.id) {
+            return `${childWhere}的 id「${child.id}」与所在组重复`
+          }
+          if (seenChildIds.has(child.id)) {
+            return `${childWhere}的 id「${child.id}」与同组前面的节点重复`
+          }
+          seenChildIds.add(child.id)
+        }
+        if (!nodePassesAt(child, claimedVersion, width, height)) {
+          const childReason = diagnoseChild(child, childWhere, claimedVersion, width, height)
+          if (childReason) return childReason
+        }
       }
     }
     const reason = diagnoseChild(node, where, claimedVersion, width, height)
@@ -87,6 +97,327 @@ function diagnoseNode(page: string, slide: Record<string, unknown>, claimedVersi
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+/** Optional boolean flags that only accept literal `true` (omit the key when off). */
+const TRUE_ONLY_BOOLEAN_KEYS = new Set(['italic', 'vertical'])
+
+/** Safe probe defaults for required keys so value errors can be isolated one key at a time. */
+function probeRequiredDefaults(node: Record<string, unknown>, version: number): Record<string, unknown> | null {
+  const type = node.type
+  if (typeof type !== 'string') return null
+  const base: Record<string, unknown> = {
+    id: '__probe_node__',
+    name: 'probe',
+    locked: false,
+    hidden: false,
+    type,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    scale: 1,
+  }
+  const sized = { ...base, width: 200, height: 100 }
+  switch (type) {
+    case 'text':
+      return {
+        ...sized,
+        text: 'a',
+        fontSize: 24,
+        fontFamily: 'system',
+        textFill: { type: 'solid', color: '#18181b' },
+        align: 'left',
+        fontWeight: 'normal',
+      }
+    case 'image':
+      return {
+        ...sized,
+        src: 'https://example.com/probe.png',
+        alt: '',
+        fit: 'cover',
+        ...(version >= 4 ? { framing: { focusX: 0.5, focusY: 0.5, zoom: 1 } } : {}),
+      }
+    case 'shape':
+      return {
+        ...sized,
+        shape: 'rect',
+        fill: { type: 'solid', color: '#18181b' },
+        stroke: '#18181b',
+        strokeWidth: 0,
+      }
+    case 'line':
+      return {
+        ...sized,
+        lineKind: 'line',
+        stroke: '#18181b',
+        strokeWidth: 2,
+      }
+    case 'path':
+      return {
+        ...sized,
+        d: 'M0 0L10 10',
+        viewBox: { x: 0, y: 0, width: 10, height: 10 },
+        fill: { type: 'solid', color: '#18181b' },
+        stroke: '#18181b',
+        strokeWidth: 0,
+      }
+    case 'qrcode':
+      return {
+        ...sized,
+        payload: 'https://example.com',
+        dark: '#18181b',
+        light: '#ffffff',
+      }
+    case 'chart':
+      return version >= 26
+        ? { ...sized, chartKind: 'bar', labels: ['A'], series: [{ values: [1], color: '#18181b' }] }
+        : { ...sized, chartKind: 'bar', labels: ['A'], values: [1], accent: '#18181b' }
+    case 'table':
+      return { ...sized, rows: 2, cols: 1, cells: ['A', 'B'] }
+    case 'timeline':
+      return { ...sized, items: [{ text: 'A' }, { text: 'B' }] }
+    case 'progress':
+      return { ...sized, progressKind: 'bar', value: 50 }
+    case 'group':
+      return {
+        ...base,
+        children: [{
+          id: '__probe_group_child__',
+          name: 'probe-child',
+          locked: false,
+          hidden: false,
+          type: 'text',
+          x: 0,
+          y: 0,
+          width: 200,
+          height: 100,
+          rotation: 0,
+          scale: 1,
+          text: 'a',
+          fontSize: 24,
+          fontFamily: 'system',
+          textFill: { type: 'solid', color: '#18181b' },
+          align: 'left',
+          fontWeight: 'normal',
+        }],
+      }
+    default:
+      return null
+  }
+}
+
+function briefValue(value: unknown): string {
+  if (typeof value === 'string') {
+    const clipped = value.length > 32 ? `${value.slice(0, 32)}…` : value
+    return JSON.stringify(clipped)
+  }
+  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return String(value)
+  if (Array.isArray(value)) return `[数组，共 ${value.length} 项]`
+  if (typeof value === 'object') return '{对象}'
+  return String(value)
+}
+
+function syntheticLabels(count: number): string[] {
+  return Array.from({ length: count }, (_, index) => `L${index + 1}`)
+}
+
+/**
+ * Isolate coupled required fields for `chart` and `table` without fixed-size
+ * default mismatches (e.g. a 3-point chart or 3×2 table). Returns keys to skip
+ * from generic single-field probing, the offending coupled keys, and a patched
+ * copy of the coupled fields to keep `validBase` dimensional-consistent.
+ */
+function probeCoupledRequired(
+  node: Record<string, unknown>,
+  defaults: Record<string, unknown>,
+  claimedVersion: number,
+  width: number,
+  height: number,
+): { handled: Set<string>; bad: string[]; cleanValues: Record<string, unknown> } {
+  if (node.type === 'chart') {
+    const dataKey = claimedVersion >= 26 ? 'series' : 'values'
+    const handled = new Set(['labels', dataKey])
+    const bad: string[] = []
+
+    const rawLabels = node.labels
+    const labelLen = Array.isArray(rawLabels) && rawLabels.length > 0 && rawLabels.length <= 64 ? rawLabels.length : 1
+    const labelsOk = nodePassesAt(
+      {
+        ...defaults,
+        labels: rawLabels,
+        ...(dataKey === 'series'
+          ? { series: [{ values: Array(labelLen).fill(1), color: '#18181b' }] }
+          : { values: Array(labelLen).fill(1) }),
+      },
+      claimedVersion,
+      width,
+      height,
+    )
+    if (!labelsOk) bad.push('labels')
+
+    const rawData = node[dataKey]
+    let dataLen = 1
+    if (dataKey === 'series' && Array.isArray(rawData) && isRecord(rawData[0]) && Array.isArray(rawData[0].values)) {
+      const n = rawData[0].values.length
+      if (n > 0 && n <= 64) dataLen = n
+    } else if (dataKey === 'values' && Array.isArray(rawData) && rawData.length > 0 && rawData.length <= 64) {
+      dataLen = rawData.length
+    }
+    const dataOk = nodePassesAt(
+      { ...defaults, labels: syntheticLabels(dataLen), [dataKey]: rawData },
+      claimedVersion,
+      width,
+      height,
+    )
+    if (!dataOk) bad.push(dataKey)
+
+    if (labelsOk && dataOk) {
+      const togetherOk = nodePassesAt(
+        { ...defaults, labels: rawLabels, [dataKey]: rawData },
+        claimedVersion,
+        width,
+        height,
+      )
+      if (!togetherOk) bad.push('labels', dataKey)
+    }
+
+    const cleanValues: Record<string, unknown> = bad.length === 0
+      ? { labels: rawLabels, [dataKey]: rawData }
+      : { labels: defaults.labels, [dataKey]: defaults[dataKey] }
+    return { handled, bad, cleanValues }
+  }
+
+  if (node.type === 'table') {
+    const handled = new Set(['rows', 'cols', 'cells'])
+    const bad: string[] = []
+    const rawRows = node.rows
+    const rawCols = node.cols
+    const rawCells = node.cells
+
+    const rowsInt = typeof rawRows === 'number' && Number.isInteger(rawRows) && rawRows >= 1 && rawRows <= 64
+    const rowsOk = rowsInt && nodePassesAt(
+      { ...defaults, rows: rawRows, cols: 1, cells: Array(rawRows).fill('A') },
+      claimedVersion,
+      width,
+      height,
+    )
+    if (!rowsOk) bad.push('rows')
+
+    const colsInt = typeof rawCols === 'number' && Number.isInteger(rawCols) && rawCols >= 1 && rawCols <= 64
+    const colsOk = colsInt && nodePassesAt(
+      { ...defaults, rows: 2, cols: rawCols, cells: Array(2 * rawCols).fill('A') },
+      claimedVersion,
+      width,
+      height,
+    )
+    if (!colsOk) bad.push('cols')
+
+    if (!Array.isArray(rawCells)) {
+      bad.push('cells')
+    } else if (rowsOk && colsOk) {
+      const cellsOk = nodePassesAt(
+        { ...defaults, rows: rawRows, cols: rawCols, cells: rawCells },
+        claimedVersion,
+        width,
+        height,
+      )
+      if (!cellsOk) bad.push('cells')
+    } else {
+      // rows or cols is invalid; still check whether any cell entry itself is invalid.
+      const cellInvalid = rawCells.some((cell) => !nodePassesAt(
+        { ...defaults, rows: 2, cols: 1, cells: [cell, 'A'] },
+        claimedVersion,
+        width,
+        height,
+      ))
+      if (cellInvalid) bad.push('cells')
+    }
+
+    const cleanValues: Record<string, unknown> = bad.length === 0
+      ? { rows: rawRows, cols: rawCols, cells: rawCells }
+      : colsOk
+        ? { rows: 2, cols: rawCols, cells: Array(2 * (rawCols as number)).fill('A') }
+        : { rows: defaults.rows, cols: defaults.cols, cells: defaults.cells }
+    return { handled, bad, cleanValues }
+  }
+
+  return { handled: new Set(), bad: [], cleanValues: {} }
+}
+
+/**
+ * Probe which specific field value(s) on an already-failing node make it
+ * fail strict validation, returning the offending key names in source order.
+ */
+function findInvalidFields(
+  node: Record<string, unknown>,
+  claimedVersion: number,
+  width: number,
+  height: number,
+): string[] {
+  const keys = Object.keys(node)
+  const optionalKeys: string[] = []
+  const requiredKeys: string[] = []
+  for (const key of keys) {
+    if (key === 'type') {
+      requiredKeys.push(key)
+      continue
+    }
+    const without = { ...node }
+    delete without[key]
+    if (describeNodeKeyProblem(without, claimedVersion as StrictVersion) === null) {
+      optionalKeys.push(key)
+    } else {
+      requiredKeys.push(key)
+    }
+  }
+
+  const baseRequired: Record<string, unknown> = {}
+  for (const key of requiredKeys) baseRequired[key] = node[key]
+
+  const badRequired = new Set<string>()
+  let validBase: Record<string, unknown> | null = null
+
+  if (nodePassesAt(baseRequired, claimedVersion, width, height)) {
+    validBase = baseRequired
+  } else {
+    const defaults = probeRequiredDefaults(node, claimedVersion)
+    if (defaults && nodePassesAt(defaults, claimedVersion, width, height)) {
+      const coupled = probeCoupledRequired(node, defaults, claimedVersion, width, height)
+      for (const key of coupled.bad) badRequired.add(key)
+
+      for (const key of requiredKeys) {
+        if (key === 'type' || coupled.handled.has(key) || !(key in defaults)) continue
+        const tested = { ...defaults, [key]: node[key] }
+        if (!nodePassesAt(tested, claimedVersion, width, height)) {
+          badRequired.add(key)
+        }
+      }
+
+      // Preserve every valid required field from `node` so coupled optional fields
+      // (like text `spans`, line `points`, table `colWidths`) validate against real geometry/content.
+      const rebuilt: Record<string, unknown> = { ...baseRequired, ...coupled.cleanValues }
+      for (const key of badRequired) {
+        if (key in defaults && !(key in coupled.cleanValues)) rebuilt[key] = defaults[key]
+      }
+      validBase = nodePassesAt(rebuilt, claimedVersion, width, height) ? rebuilt : defaults
+    }
+  }
+
+  const badOptional = new Set<string>()
+  if (validBase) {
+    for (const key of optionalKeys) {
+      // Skip optional fields whose coupled required field is already reported as invalid.
+      if (key === 'spans' && badRequired.has('text')) continue
+      if (key === 'points' && (badRequired.has('width') || badRequired.has('height'))) continue
+      if (key === 'colWidths' && badRequired.has('cols')) continue
+      const tested = { ...validBase, [key]: node[key] }
+      if (!nodePassesAt(tested, claimedVersion, width, height)) {
+        badOptional.add(key)
+      }
+    }
+  }
+
+  return keys.filter((key) => badRequired.has(key) || badOptional.has(key))
 }
 
 /** Describe one already-failing node: key problem, version gap, or bad value. */
@@ -106,6 +437,23 @@ function diagnoseChild(
     }
   }
   if (keyProblem) return `${where}${keyProblem}`
+  const badFields = findInvalidFields(node, claimedVersion, width, height)
+  if (badFields.length === 1) {
+    const field = badFields[0]
+    const val = node[field]
+    if (TRUE_ONLY_BOOLEAN_KEYS.has(field) && val === false) {
+      return `${where}的字段「${field}」的值（false）不合法（该键仅接受 true，关闭请直接省略）`
+    }
+    return `${where}的字段「${field}」的值（${briefValue(val)}）不合法（检查数值范围、#RRGGBB 颜色、枚举值和文本长度）`
+  }
+  if (badFields.length > 1) {
+    const details = badFields.map((field) => (
+      TRUE_ONLY_BOOLEAN_KEYS.has(field) && node[field] === false
+        ? `「${field}」（仅接受 true，关闭请省略）`
+        : `「${field}」`
+    ))
+    return `${where}的字段${details.join('、')}的值不合法（检查数值范围、#RRGGBB 颜色、枚举值和文本长度）`
+  }
   return `${where}的键与类型匹配，但某个字段的值不合法（检查数值范围、#RRGGBB 颜色、枚举值和文本长度）`
 }
 

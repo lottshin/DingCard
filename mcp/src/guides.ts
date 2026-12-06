@@ -124,7 +124,7 @@ export const GUIDE_SECTIONS = {
     text: `Issue kinds returned by check_document:
 - text-overflow: glyphs clipped by text box; fitFontSize gives the largest size that fits (fix: true applies it).
 - text-overlap: two text boxes overlap each other.
-- covered-text: >=30% of a text box is occluded by an opaque shape, image or path above it (hollow hand-drawn circles and multiply highlighters are excluded).
+- covered-text: >=30% of a text box is occluded by an opaque shape, image or path above it (hollow hand-drawn circles, multiply highlighters, and display headlines >=100px partially layered <=65% behind a transparent-capable foreground image are excluded).
 - off-page: text extends outside slide bounds.
 - low-contrast: text/data ink contrast against its card, background, or backdrop image is below 4.5:1 (3:1 for >=48px or bold >=40px).
 - sample-text: leftover placeholder copy from the template.

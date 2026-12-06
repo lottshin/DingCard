@@ -57,6 +57,29 @@ describe('findTemplates', () => {
     expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'linkedin' }))).toContain('linkedin-carousel-freeform')
   })
 
+  it('matches English style, id, and product keywords even when UI language is zh (MCP default)', () => {
+    setLang('zh')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'editorial' }))[0]).toBe('editorial-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'magazine' }))[0]).toBe('magazine-cover-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'minimal' }))).toContain('checklist-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'product' })).slice(0, 2)).toEqual(['product-card-freeform', 'product-launch-freeform'])
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'night flight' }))[0]).toBe('night-flight-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'editorial-freeform' }))).toEqual(['editorial-freeform'])
+
+    // Guard against -freeform/-markdown suffix leaks and short ASCII substring collisions.
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'form' }))).toEqual([])
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'free' }))).toEqual([])
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'brutalist' }))).toEqual(['brutalist-freeform'])
+    const xHits = ids(findTemplates(TEMPLATE_REGISTRY, { text: 'X' }))
+    expect(xHits).toContain('x-thread-freeform')
+    expect(xHits).not.toContain('editorial-freeform')
+    expect(xHits).not.toContain('xuan-markdown')
+    const inkHits = ids(findTemplates(TEMPLATE_REGISTRY, { text: 'ink' }))
+    expect(inkHits).toContain('ink-salon-freeform')
+    expect(inkHits).not.toContain('linkedin-carousel-freeform')
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { text: 'light' }))).not.toContain('night-flight-freeform')
+  })
+
   it('orders templates naturally by active UI language while keeping every template accessible', () => {
     setLang('zh')
     const zhDecks = ids(findTemplates(TEMPLATE_REGISTRY, { use: 'carousel' }))
