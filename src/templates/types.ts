@@ -24,6 +24,10 @@ export type FreeformDeckSeriesId =
   | 'thesis'
   | 'founder-pitch'
   | 'linkedin-carousel'
+  | 'xhs-howto'
+  | 'xhs-roundup'
+  | 'xhs-travel'
+  | 'xhs-reading'
 
 /**
  * Pages a deck can draw besides its section and closing pages, picked by what
@@ -155,6 +159,13 @@ export type FreeformPosterSeriesId =
   | 'referral'
   | 'franchise'
   | 'quote-sheet'
+  // Life events: a first month, a new flat, a graduation, a festival, a mother's day, a pet.
+  | 'baby-month'
+  | 'housewarming'
+  | 'graduation'
+  | 'lantern-festival'
+  | 'mothers-day'
+  | 'pet-adoption'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

@@ -297,8 +297,8 @@ test('templates start a new project in the matching editor', async ({ page }) =>
     .toHaveAttribute('href', /docs\/templates\.md$/)
   await page.getByRole('group', { name: '按系统筛选' }).getByRole('button', { name: /^自由编辑/ }).click()
   await expect(page).toHaveURL(/#\/templates\?system=canvas$/)
-  // Ten decks and eighty-seven posters.
-  await expect(page.getByTestId('template-card')).toHaveCount(97)
+  // Fourteen decks and one hundred and twenty-three posters.
+  await expect(page.getByTestId('template-card')).toHaveCount(137)
 
   await page.getByRole('button', { name: '用「夜航」新建项目' }).click()
   await expect(page.getByTestId('freeform-toolbar')).toBeVisible()
@@ -312,30 +312,30 @@ test('the template center finds templates by words, use, size and style, and pre
   await page.getByRole('link', { name: '模板中心' }).click()
   const cards = page.getByTestId('template-card')
   // Unfiltered, every template once, under what it is for.
-  await expect(cards).toHaveCount(106)
+  await expect(cards).toHaveCount(146)
   await expect(page.getByRole('heading', { level: 2, name: '长文卡片' })).toBeVisible()
 
   // Words find titles and what a template is for: a price list is filed under menus.
   const search = page.getByTestId('template-center-search')
   await search.fill('菜单')
-  await expect(cards).toHaveCount(3)
-  await expect(page.getByTestId('template-center-count')).toHaveText('3 套模板')
+  await expect(cards).toHaveCount(5)
+  await expect(page.getByTestId('template-center-count')).toHaveText('5 套模板')
   await search.press('Escape')
   await expect(search).toHaveValue('')
 
   // A use, then a size: the facets combine and offer only what is left.
   await page.getByTestId('template-use-festival').click()
-  await expect(cards).toHaveCount(11)
+  await expect(cards).toHaveCount(14)
   await page.getByTestId('template-filter-format').click()
   await page.getByRole('option', { name: '竖版海报 · 9:16' }).click()
-  await expect(cards).toHaveCount(7)
+  await expect(cards).toHaveCount(9)
   await page.getByRole('button', { name: '清除筛选' }).first().click()
-  await expect(cards).toHaveCount(106)
+  await expect(cards).toHaveCount(146)
 
   // A style from its menu.
   await page.getByTestId('template-filter-style').click()
   await page.getByRole('option', { name: '国风' }).click()
-  await expect(cards).toHaveCount(8)
+  await expect(cards).toHaveCount(11)
 
   // The preview steps through the results, shows every page, and opens the template.
   await page.getByRole('button', { name: '预览宣纸' }).click()

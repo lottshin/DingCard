@@ -47,9 +47,9 @@ describe('listTemplates', () => {
     expect(listTemplates({ kind: 'poster', q: 'PPT' }).map((template) => template.id)).toContain('pitch-cover-freeform')
   })
 
-  test('freeform template ids cover the ten decks, poster ids the one hundred and seventeen posters', () => {
-    expect(freeformTemplateIds()).toHaveLength(10)
-    expect(posterTemplateIds()).toHaveLength(117)
+  test('freeform template ids cover the fourteen decks, poster ids the one hundred and twenty-three posters', () => {
+    expect(freeformTemplateIds()).toHaveLength(14)
+    expect(posterTemplateIds()).toHaveLength(123)
   })
 
   test('says what each template makes and the size it is drawn at, and what a poster has room for', () => {

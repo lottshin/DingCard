@@ -11,7 +11,15 @@ import { TEMPLATE_REGISTRY, templatesForWorkspace } from './registry'
 const english = readFileSync('README.md', 'utf8')
 const chinese = readFileSync('README.zh-CN.md', 'utf8')
 const mcpSource = readFileSync('mcp/src/index.ts', 'utf8')
-const HAN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
+
+/** A count as the READMEs spell it: 九, 十, 十四, 二十三. */
+function han(value: number): string {
+  if (value < 10) return DIGITS[value]
+  const tens = Math.floor(value / 10)
+  const ones = value % 10
+  return `${tens === 1 ? '' : DIGITS[tens]}十${ones === 0 ? '' : DIGITS[ones]}`
+}
 
 describe('README counts', () => {
   const freeform = templatesForWorkspace('freeform')
@@ -38,8 +46,8 @@ describe('README counts', () => {
     expect(chinese).toContain(`<strong>${TEMPLATE_REGISTRY.length}</strong> 套模板`)
     expect(chinese).toContain(`**${TEMPLATE_REGISTRY.length} 套模板，都在仓库里维护。**`)
     expect(chinese).toContain(`**Markdown 长文版式** ${looks} 套`)
-    expect(chinese).toContain(`${HAN[looks]}套长文版式`)
-    expect(chinese).toContain(`自由画布有${HAN[decks]}套`)
+    expect(chinese).toContain(`${han(looks)}套长文版式`)
+    expect(chinese).toContain(`自由画布有${han(decks)}套`)
     expect(chinese).toContain(`**单页模板** ${posters} 张，覆盖 ${TEMPLATE_FORMATS.length} 种尺寸`)
     expect(chinese).toContain(`<strong>${TEMPLATE_FORMATS.length}</strong> 种预设尺寸`)
   })

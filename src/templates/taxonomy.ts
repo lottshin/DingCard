@@ -80,6 +80,10 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   thesis: facets(['carousel', 'office'], ['business', 'elegant'], ['blue', 'white']),
   'founder-pitch': facets(['carousel', 'office'], ['business', 'bold'], ['black', 'blue', 'purple']),
   'linkedin-carousel': facets(['carousel', 'social'], ['editorial', 'minimal'], ['beige', 'blue']),
+  'xhs-howto': facets(['carousel'], ['minimal', 'fresh'], ['white', 'blue']),
+  'xhs-roundup': facets(['carousel'], ['editorial'], ['beige', 'red']),
+  'xhs-travel': facets(['carousel'], ['fresh', 'handdrawn'], ['blue', 'beige']),
+  'xhs-reading': facets(['carousel'], ['literary', 'elegant'], ['beige', 'orange']),
   // Posters
   'note-cover': facets(['social'], ['fresh'], ['beige', 'yellow']),
   'photo-cover': facets(['social'], ['retro'], ['beige', 'black']),
@@ -201,6 +205,13 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   referral: facets(['promo'], ['bold', 'minimal'], ['blue', 'white']),
   franchise: facets(['promo', 'office'], ['business'], ['blue', 'white']),
   'quote-sheet': facets(['office', 'promo'], ['business', 'minimal'], ['white', 'blue']),
+  // Life events
+  'baby-month': facets(['invite'], ['elegant', 'fresh'], ['pink', 'beige']),
+  housewarming: facets(['invite'], ['chinese', 'elegant'], ['red', 'beige']),
+  graduation: facets(['invite', 'event'], ['fresh', 'minimal'], ['blue', 'white']),
+  'lantern-festival': facets(['festival', 'invite'], ['chinese'], ['red', 'yellow']),
+  'mothers-day': facets(['festival', 'invite'], ['literary', 'elegant'], ['pink', 'beige']),
+  'pet-adoption': facets(['social', 'invite'], ['fresh'], ['green', 'beige']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {

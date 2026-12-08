@@ -323,6 +323,7 @@ export const data: Record<string, Translation> = {
   '欧普艺术平面展海报：十六条克莱因蓝与墨黑矢量波浪带在瑞士网格上弯曲共振，朱红焦点圆切开画面，适合设计展、字体展和创意峰会。': 'A 9:16 Tokyo TDC Op-Art poster: sixteen hyperbolic Klein-blue and ink cubic-Bézier wave ribbons sliced by a vermilion focal disc above a sharp Swiss billing grid.',
   '秋山茶事': 'Song ink tea salon',
   '宋韵山水雅集海报：三层流动贝塞尔水墨远山、淡雾山岚与朱砂红日，配竖排宋体大字、朱文方印和落款纸卡，适合茶会、古琴雅集、国风沙龙和文化展。': 'A 9:16 Song-Dynasty ink poster: flowing cubic-Bézier mountain silhouettes, atmospheric mist, a luminous cinnabar sun, artisan seal, and warm paper salon card.',
+  '套图': 'Carousel',
   // Modern single pages
   '公众号话题图': 'WeChat topic image',
   '深蓝渐变上左文右卡：话题标题、一句副标题，右边一张要点卡列三条清单，适合公众号话题图、周报封面和社群分享。': 'A navy gradient with the topic on the left and a card on the right: a headline, a standfirst and three checklist lines — for WeChat topic images, weekly covers and community posts.',

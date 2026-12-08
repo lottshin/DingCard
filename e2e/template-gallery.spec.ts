@@ -146,8 +146,8 @@ test('Freeform gallery renders real layers and starts a fresh history', async ({
   await openFreeformTemplateGallery(page)
 
   const dialog = page.getByRole('dialog', { name: '从一套成品开始' })
-  await expect(dialog.locator('.template-tile')).toHaveCount(97)
-  await expect(dialog.locator('.template-freeform-artboard')).toHaveCount(98)
+  await expect(dialog.locator('.template-tile')).toHaveCount(137)
+  await expect(dialog.locator('.template-freeform-artboard')).toHaveCount(138)
   await expect(dialog.locator('.template-freeform-artboard .freeform-preview-element').first()).toBeVisible()
 
   await dialog.getByRole('button', { name: '使用这套模板', exact: true }).click()
@@ -195,13 +195,13 @@ test('favorites shortlist templates and follow the browser across reloads', asyn
   await page.goto('/#/edit/canvas')
   await openFreeformTemplateGallery(page)
   const dialog = page.getByRole('dialog', { name: '从一套成品开始' })
-  await expect(dialog.locator('.template-tile')).toHaveCount(97)
+  await expect(dialog.locator('.template-tile')).toHaveCount(137)
 
   // A heart favorites its tile without picking it; the list itself stays whole.
   await page.getByTestId('template-favorite-podcast-cover-freeform').click()
   await expect(page.getByTestId('template-favorite-podcast-cover-freeform')).toHaveClass(/on/)
   await page.getByTestId('template-favorite-autumn-market-freeform').click()
-  await expect(dialog.locator('.template-tile')).toHaveCount(97)
+  await expect(dialog.locator('.template-tile')).toHaveCount(137)
 
   // The 收藏 filter narrows to the hearts, in registry order.
   await page.getByTestId('template-filter-favorites').click()
@@ -216,7 +216,7 @@ test('favorites shortlist templates and follow the browser across reloads', asyn
 
   // Turning the filter off brings the whole list back.
   await page.getByTestId('template-filter-favorites').click()
-  await expect(dialog.locator('.template-tile')).toHaveCount(97)
+  await expect(dialog.locator('.template-tile')).toHaveCount(137)
 
   // The hearts live in this browser: a reload keeps the shortlist.
   await page.reload()
@@ -238,7 +238,7 @@ test('gallery search narrows the list by keyword and combines with the size filt
   await openFreeformTemplateGallery(page)
 
   const dialog = page.getByRole('dialog', { name: '从一套成品开始' })
-  await expect(dialog.locator('.template-tile')).toHaveCount(97)
+  await expect(dialog.locator('.template-tile')).toHaveCount(137)
 
   const search = dialog.getByTestId('template-search')
 
@@ -265,7 +265,7 @@ test('gallery search narrows the list by keyword and combines with the size filt
   await search.click()
   await page.keyboard.press('Escape')
   await expect(search).toHaveValue('')
-  await expect(dialog.locator('.template-tile')).toHaveCount(29)
+  await expect(dialog.locator('.template-tile')).toHaveCount(34)
 
   // A second Escape closes the gallery.
   await page.keyboard.press('Escape')
@@ -279,14 +279,14 @@ test('gallery uses narrow the list to one kind of template', async ({ page }) =>
   const uses = dialog.getByRole('group', { name: '按用途筛选' })
   await expect(uses.getByRole('button')).toHaveText(['全部', '图文套图', '社交配图', '活动海报', '营销电商', '菜单价目', '节日节气', '邀请贺卡', '办公学习'])
   await dialog.getByTestId('template-gallery-use-menu').click()
-  await expect(dialog.locator('.template-tile h3')).toHaveText(['菜单', '甜品菜单', '价目表'])
+  await expect(dialog.locator('.template-tile h3')).toHaveText(['菜单', '甜品菜单', '价目表', '酒水单', '下午茶套餐'])
   // The detail follows the list.
   await expect(dialog.locator('.template-detail-series')).toHaveText('菜单')
   await dialog.getByTestId('template-format-a4').click()
-  await expect(dialog.locator('.template-tile')).toHaveCount(2)
+  await expect(dialog.locator('.template-tile')).toHaveCount(4)
   await uses.getByRole('button', { name: '全部', exact: true }).click()
-  // Every A4 page: 菜单, 甜品菜单, 简历, 红头通知, 年度报告 and 宣传单.
-  await expect(dialog.locator('.template-tile')).toHaveCount(6)
+  // Every A4 page: the three menus, 酒水单, 下午茶套餐, 简历, 红头通知, 年度报告 and 宣传单.
+  await expect(dialog.locator('.template-tile')).toHaveCount(9)
 })
 
 test('Freeform sidebar mounts scene nodes only near the visible thumbnails', async ({ page }) => {
@@ -411,7 +411,7 @@ test('templates come from the repository only; the editors offer no way to save 
   await insertFreeformText(page)
   await openFreeformTemplateGallery(page)
   const gallery = page.getByRole('dialog', { name: '从一套成品开始' })
-  await expect(gallery.locator('.template-tile')).toHaveCount(97)
+  await expect(gallery.locator('.template-tile')).toHaveCount(137)
   await expect(gallery.getByText('我的模板')).toHaveCount(0)
   await expect(gallery.getByRole('button', { name: '删除此模板' })).toHaveCount(0)
   await gallery.getByRole('button', { name: '使用这套模板', exact: true }).click()

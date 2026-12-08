@@ -65,6 +65,71 @@ const steps = (names: readonly [string, string, string]): SlotItem[] => names.ma
 /** The five rows a list page draws, named 一 to 五. */
 const FIVE = ['一', '二', '三', '四', '五'] as const
 
+const XHS_DECK_SLOTS = (): TemplateSlots => ({
+  cover: {
+    title: '标题',
+    lead: '副标题',
+    numbers: ['页码'],
+    remove: [{ text: '角标' }, { text: '品牌' }, { text: '信息一' }, { text: '信息二' }],
+  },
+  section: {
+    title: '标题',
+    lead: '导语',
+    items: ['一', '二', '三'].map((n) => ({
+      text: `要点${n}`,
+      note: `说明${n}`,
+      extras: [`序号底${n}`, `序号${n}`],
+    })),
+    quote: { text: '引文', extras: ['引文底'] },
+    numbers: ['页码'],
+    remove: [{ text: '角标' }, { text: '品牌' }],
+  },
+  ending: {
+    title: '标题',
+    lead: '正文',
+    list: '结尾清单',
+    numbers: ['页码'],
+    remove: [{ text: '角标' }, { text: '品牌' }, { text: '信息一' }],
+  },
+  layouts: {
+    statement: {
+      title: '标题',
+      lead: '导语',
+      numbers: ['页码'],
+      remove: [{ text: '角标' }, { text: '品牌' }],
+    },
+    list: {
+      title: '标题',
+      lead: '导语',
+      items: ['一', '二', '三', '四'].map((n) => ({
+        text: `要点${n}`,
+        note: `说明${n}`,
+        extras: [`编号${n}`, `要点线${n}`],
+      })),
+      numbers: ['页码'],
+      remove: [{ text: '角标' }, { text: '品牌' }],
+    },
+    data: {
+      title: '标题',
+      lead: '导语',
+      // The figure is the line, its words the note under it.
+      items: ['一', '二', '三'].map((n) => ({
+        text: `信息${n}`,
+        note: `标签${n}`,
+        extras: [`数据底${n}`],
+      })),
+      numbers: ['页码'],
+      remove: [{ text: '角标' }, { text: '品牌' }],
+    },
+    closing: {
+      title: '标题',
+      lead: '正文',
+      numbers: ['页码'],
+      remove: [{ text: '角标' }, { text: '品牌' }],
+    },
+  },
+})
+
 export const FREEFORM_TEMPLATE_SLOTS: Record<FreeformDeckSeriesId, TemplateSlots> = {
   editorial: {
     cover: {
@@ -514,6 +579,10 @@ export const FREEFORM_TEMPLATE_SLOTS: Record<FreeformDeckSeriesId, TemplateSlots
       closing: { title: '主标题', lead: '收束句', numbers: ['页码'] },
     },
   },
+  'xhs-howto': XHS_DECK_SLOTS(),
+  'xhs-roundup': XHS_DECK_SLOTS(),
+  'xhs-travel': XHS_DECK_SLOTS(),
+  'xhs-reading': XHS_DECK_SLOTS(),
 }
 
 /** Every name a slot spec points at, for checking the spec against its template. */
@@ -1842,6 +1911,60 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
       { value: '信息九' },
     ],
     cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // --- Life events (lifeEvents.ts) ---
+  // 1080x1080 first-month card: the name, the date and three lines for the guests.
+  'baby-month': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 housewarming: a vertical title, the new address and a seal.
+  housewarming: {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`线${n}`])),
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 graduation: the cap, the class, then when and where.
+  graduation: {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 lantern fair: lanterns over the date, one riddle, one button.
+  'lantern-festival': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [{ value: '信息一' }],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 Mother's Day: a drawn flower over one line to her.
+  'mothers-day': {
+    title: '标题',
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [{ value: '信息一' }],
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 adoption card: the name, the basics, the habits, how to call.
+  'pet-adoption': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`),
     brand: { text: '品牌' },
   },
 }

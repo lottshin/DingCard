@@ -84,6 +84,24 @@ import {
   createReferralDocument,
   createTeatimeSetDocument,
 } from './storePrint'
+import {
+  createBabyMonthDocument,
+  createGraduationDocument,
+  createHousewarmingDocument,
+  createLanternFestivalDocument,
+  createMothersDayDocument,
+  createPetAdoptionDocument,
+} from './lifeEvents'
+import {
+  createXhsHowtoDocument,
+  createXhsReadingDocument,
+  createXhsRoundupDocument,
+  createXhsTravelDocument,
+  XHS_HOWTO,
+  XHS_READING,
+  XHS_ROUNDUP,
+  XHS_TRAVEL,
+} from './xhsDecks'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5317,6 +5335,10 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   spotlight: { title: '聚光', description: '16:9 演示套图：暖白底上一轮橙色大圆，黑色粗体大标题、细线和大页码，观点页整页铺橙色，适合汇报、路演、课程和分享。', pageCount: 3, tags: ['演示', '汇报'], format: 'landscape' },
   'founder-pitch': { title: '英文路演', description: '16:9 英文演示套图：深炭蓝底配电光靛蓝光晕与圆角要点卡，含观点、清单、数据和收尾版式，适合创业路演、产品评审和全球团队汇报。', pageCount: 3, tags: ['路演', 'Pitch', 'SaaS'], format: 'landscape', locale: 'en' },
   'linkedin-carousel': { title: '海外轮播', description: '4:5 英文轮播套图：暖纸白配钴蓝顶条与圆角卡片，带滑动提示和页码，适合 LinkedIn 和 Instagram 多页知识轮播。', pageCount: 3, tags: ['LinkedIn', '轮播', 'Instagram'], format: 'portrait-4x5', locale: 'en' },
+  'xhs-howto': { title: '教程套图', description: '3:4 教程套图：白底、左侧浅蓝竖栏和蓝色序号，封面三行大标题，内页逐条讲步骤，结尾给行动清单，含观点、清单、数据和收尾四种自动版式。', pageCount: 3, tags: ['教程', '套图'], format: 'xhs' },
+  'xhs-roundup': { title: '清单套图', description: '3:4 好物清单套图：米色纸感、顶部色带和朱红编号，封面写清单标题，内页逐件点评，结尾给购买建议，含四种自动版式。', pageCount: 3, tags: ['清单', '好物', '套图'], format: 'xhs' },
+  'xhs-travel': { title: '攻略套图', description: '3:4 旅行攻略套图：浅蓝渐变配页头色带和左侧竖栏，封面放目的地大标题，内页按天写行程要点，结尾是花费与建议，含四种自动版式。', pageCount: 3, tags: ['旅行', '攻略', '套图'], format: 'xhs' },
+  'xhs-reading': { title: '读书套图', description: '3:4 读书笔记套图：米黄纸感、宋体标题和朱褐引文块，封面写书名与三句话，内页逐个观点，结尾给阅读方法，含四种自动版式。', pageCount: 3, tags: ['读书', '笔记', '套图'], format: 'xhs' },
   'talk-poster': poster('讲座', '大图配大标题，时间、地点、嘉宾一目了然，适合讲座、分享会和活动报名。', ['活动', '讲座'], 'story'),
   'sale-poster': poster('促销', '大字优惠配产品插画，适合新品、折扣和门店活动。', ['促销', '门店'], 'story'),
   'hiring-poster': poster('招聘', '团队头像排成一格，空着的那格留给新人，下面列职位和投递方式，适合招聘和团队介绍。', ['招聘', '团队'], 'story'),
@@ -5437,6 +5459,13 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'referral': poster('老带新', '蓝色渐变上的邀请码大字与三步奖励说明，适合老带新、邀请返现和会员裂变。', ['邀约', '返现'], 'square'),
   'franchise': poster('招商加盟', '三张数据卡分别写投资、回本和门店数，配四步开店说明与手册按钮，适合招商加盟和渠道合作。', ['招商', '加盟'], 'story'),
   'quote-sheet': poster('报价单', 'A4 报价单：客户与日期在左、合计在右，四行项目带金额，底下一枚确认按钮与条款，适合自由职业与工作室报价。', ['报价', '商务'], 'a4'),
+  // Life events: the cards a family or a class sends round.
+  'baby-month': poster('满月喜宴', '粉色圆框里一枚小心，配满月标题、日期与三行赴宴信息，适合满月酒、百天宴和孩子生日。', ['满月', '喜宴'], 'square'),
+  housewarming: poster('乔迁之喜', '竖排宋体「乔迁之喜」配一枚朱红印章，左边是新居地址、日期和电话，适合乔迁、暖房和新家派对。', ['乔迁', '暖房'], 'xhs'),
+  graduation: poster('毕业季', '淡蓝底上一顶线描学士帽，大标题与时间地点三行，适合毕业典礼、班级聚和毕业照配图。', ['毕业', '班级'], 'xhs'),
+  'lantern-festival': poster('元宵灯会', '深红底上三盏灯笼，下面是灯会信息、一条灯谜和报名按钮，适合元宵活动、庙会和节日问候。', ['元宵', '灯会'], 'story'),
+  'mothers-day': poster('母亲节', '浅粉底上一枝线描花，配一句写给妈妈的话和一个爱心，适合母亲节问候与礼物卡片。', ['母亲节', '问候'], 'square'),
+  'pet-adoption': poster('宠物领养', '绿色印章与一个圆底脚掌，下面是名字、基本情况、三条习性和一段领养文案，适合领养、寻宠和寄养。', ['领养', '宠物'], 'xhs'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5450,6 +5479,10 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   thesis: createThesisDocument,
   'founder-pitch': createFounderPitchDocument,
   'linkedin-carousel': createLinkedinCarouselDocument,
+  'xhs-howto': createXhsHowtoDocument,
+  'xhs-roundup': createXhsRoundupDocument,
+  'xhs-travel': createXhsTravelDocument,
+  'xhs-reading': createXhsReadingDocument,
   'talk-poster': createTalkPosterDocument,
   'sale-poster': createSalePosterDocument,
   'hiring-poster': createHiringPosterDocument,
@@ -5567,6 +5600,12 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   referral: createReferralDocument,
   franchise: createFranchiseDocument,
   'quote-sheet': createQuoteSheetDocument,
+  'baby-month': createBabyMonthDocument,
+  housewarming: createHousewarmingDocument,
+  graduation: createGraduationDocument,
+  'lantern-festival': createLanternFestivalDocument,
+  'mothers-day': createMothersDayDocument,
+  'pet-adoption': createPetAdoptionDocument,
 }
 
 /**
@@ -5585,6 +5624,10 @@ export const FREEFORM_DECK_LAYOUTS: Partial<Record<FreeformDeckSeriesId, Record<
   thesis: THESIS_LAYOUTS,
   'founder-pitch': FOUNDER_PITCH_LAYOUTS,
   'linkedin-carousel': LINKEDIN_CAROUSEL_LAYOUTS,
+  'xhs-howto': XHS_HOWTO.layouts,
+  'xhs-roundup': XHS_ROUNDUP.layouts,
+  'xhs-travel': XHS_TRAVEL.layouts,
+  'xhs-reading': XHS_READING.layouts,
 }
 
 /**
@@ -5627,6 +5670,10 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'thesis',
   'founder-pitch',
   'linkedin-carousel',
+  'xhs-howto',
+  'xhs-roundup',
+  'xhs-travel',
+  'xhs-reading',
   // Posters, the scenes asked for most first.
   'note-cover',
   'photo-cover',
@@ -5750,6 +5797,13 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'referral',
   'franchise',
   'quote-sheet',
+  // Life events.
+  'baby-month',
+  'housewarming',
+  'graduation',
+  'lantern-festival',
+  'mothers-day',
+  'pet-adoption',
 ]
 
 function createMarkdownTemplate(series: MarkdownTemplateSeriesId): TemplateDefinition {
