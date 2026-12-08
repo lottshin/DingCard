@@ -122,6 +122,17 @@ export type FreeformPosterSeriesId =
   | 'kinetic-type'
   | 'ink-salon'
   | 'sonic-art'
+  // Everyday sheets for a first design: what a beginner needs most often.
+  | 'morning-note'
+  | 'tip-list'
+  | 'qa-card'
+  | 'step-guide'
+  | 'checklist-sheet'
+  | 'poem-vertical'
+  | 'outfit-log'
+  | 'mood-note'
+  | 'recipe-steps'
+  | 'study-notes'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

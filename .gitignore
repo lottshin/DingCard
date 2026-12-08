@@ -18,6 +18,9 @@ playwright-report/
 # TypeScript build cache
 *.tsbuildinfo
 
+# Design review sheets (rendered, regenerated on demand)
+review/
+
 # Logs
 *.log
 npm-debug.log*

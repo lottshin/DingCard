@@ -1540,6 +1540,98 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     cta: { text: '按钮文字', extras: ['按钮底板'] },
     brand: { text: '品牌' },
   },
+  // --- Everyday sheets for a first design (everydayCover.ts) ---
+  // 1080x1440 morning note: eyebrow, brand, big date, month, headline, one line, weather.
+  'morning-note': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['日期数字'] },
+    details: rows(1, () => undefined, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+    titleFlow: { pinned: ['信息一', '品牌'] },
+  },
+  // 1080x1440 three-point tip list: pill, brand, headline, standfirst, 3 numbered points, footer.
+  'tip-list': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? ['编号三'] : [`编号${n}`, `要点线${n}`])),
+    spreadDetails: true,
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 question card: a big yellow 问, the question, one line of reasoning, the answer on a slab.
+  'qa-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文', extras: ['回答底板'] },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 three-step guide: eyebrow, brand, headline, standfirst, 3 tinted step cards.
+  'step-guide': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`步骤卡${n}`, `步骤圆${n}`, `编号${n}`]),
+    spreadDetails: true,
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 packing checklist: eyebrow, brand, headline, standfirst, 5 ticked rows.
+  'checklist-sheet': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(5, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`框${n}`, `线${n}`]),
+    spreadDetails: true,
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 vertical classical verse: eyebrow, two columns of verse, the poem's name, a seal.
+  'poem-vertical': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 outfit log: masthead, look number, headline, 4 pieces with colour chips and prices, footer.
+  'outfit-log': {
+    title: '标题',
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(4, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`色块${n}`, `价格${n}`]),
+    spreadDetails: true,
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 mood note: a sticky note on pink, the mood, a line about the day, three chips.
+  'mood-note': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => [`标签底${n}`]),
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 pour-over recipe: a picture, the ratio, and 3 steps each with its own note.
+  'recipe-steps': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`),
+    brand: { text: '品牌' },
+    image: { node: '主图' },
+  },
+  // 1080x1440 class notes: subject tag, headline, 3 highlighted lines, closing line, page mark.
+  'study-notes': {
+    title: '标题',
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`荧光${n}`]),
+    brand: { text: '品牌' },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

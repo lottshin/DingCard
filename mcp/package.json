@@ -44,7 +44,8 @@
     "build:app": "node -e \"const fs=require('fs');fs.rmSync('dist/app',{recursive:true,force:true});fs.cpSync('../dist','dist/app',{recursive:true});fs.copyFileSync('../LICENSE','LICENSE')\"",
     "prepack": "npm --prefix .. run build && npm run build:app && npm run build && node scripts/shrinkwrap.mjs",
     "postpack": "node -e \"require('fs').rmSync('npm-shrinkwrap.json',{force:true})\"",
-    "eval": "vitest run --config vitest.render.config.ts src/eval/eval.sheet.ts"
+    "eval": "vitest run --config vitest.render.config.ts src/eval/eval.sheet.ts",
+    "sheet:templates": "vitest run --config vitest.render.config.ts src/eval/templates.sheet.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

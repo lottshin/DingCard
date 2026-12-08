@@ -47,6 +47,19 @@ import {
   createKineticTypeDocument,
   createSonicArtDocument,
 } from './showstopperPosters'
+import {
+  createChecklistSheetDocument,
+  createMoodNoteDocument,
+  createMorningNoteDocument,
+  createOutfitLogDocument,
+  createPoemVerticalDocument,
+  createQaCardDocument,
+  createRecipeStepsDocument,
+  createStepGuideDocument,
+  createStudyNotesDocument,
+  createTipListDocument,
+  recipeStepsTextOnly,
+} from './everydayCover'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5367,6 +5380,17 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'kinetic-type': poster('动态字体展', '欧普艺术平面展海报：十六条克莱因蓝与墨黑矢量波浪带在瑞士网格上弯曲共振，朱红焦点圆切开画面，适合设计展、字体展和创意峰会。', ['字体', '平面设计', '视觉'], 'story'),
   'ink-salon': poster('秋山茶事', '宋韵山水雅集海报：三层流动贝塞尔水墨远山、淡雾山岚与朱砂红日，配竖排宋体大字、朱文方印和落款纸卡，适合茶会、古琴雅集、国风沙龙和文化展。', ['国风', '茶会', '雅集'], 'story'),
   'sonic-art': poster('声景共振节', '暗黑声景电子艺术节海报：纯黑底上电光青、品红与酸性绿滤色光斑交织，配声学透镜弧线、示波折线与空心叠字标题，适合电子音乐节、视听演出和先锋派对。', ['电音', '视听', '音乐节'], 'story'),
+  // Everyday sheets for a first design, in the order the template center lists them.
+  'morning-note': poster('早安心语', '一页日期卡：大号日期、月份和一句心情，配细框与天气行，适合每日问候、早安日签和朋友圈配图。', ['日签', '早安'], 'xhs'),
+  'tip-list': poster('三条干货', '编号 01–03 的要点清单：大标题加三条一句话干货，适合教程、经验分享和知识笔记封面。', ['干货', '清单'], 'xhs'),
+  'qa-card': poster('问答封面', '黑底黄字的问答卡：写一个大大的「问」，下面是问题与一句答案，适合答疑、科普和专栏封面。', ['问答', '科普'], 'xhs'),
+  'step-guide': poster('三步教程', '三张浅绿步骤卡，每张一个编号圆和一句做法，适合新手教程、操作指南和流程说明。', ['教程', '步骤'], 'xhs'),
+  'checklist-sheet': poster('打勾清单', '五个待勾选的方框配一句提醒，纸感底色和右侧红边，适合出门清单、准备事项和检查表。', ['清单', '检查'], 'xhs'),
+  'poem-vertical': poster('竖排诗句', '竖排宋体诗句配一枚朱红印章和一笔淡墨，适合诗词、节气文案和国风分享。', ['诗句', '国风'], 'xhs'),
+  'outfit-log': poster('穿搭记录', '一套穿搭拆成四件单品，每件配色块、价格和一句说明，适合 OOTD、开箱和衣橱整理。', ['穿搭', 'OOTD'], 'xhs'),
+  'mood-note': poster('心情便签', '粉底上贴一张黄色便签，配手写体心情和三个小标签，适合日记、心情记录和周末随记。', ['心情', '手账'], 'xhs'),
+  'recipe-steps': poster('手冲食谱', '一张成品图配粉水比和三步做法，每步带一行要点，适合食谱、咖啡教程和饮品配方。', ['食谱', '咖啡'], 'xhs'),
+  'study-notes': poster('课堂笔记', '横格纸上的课堂笔记：学科标签、大标题和三条荧光重点，适合课程笔记、读书笔记和知识整理。', ['笔记', '学习'], 'xhs'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5467,6 +5491,16 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'kinetic-type': createKineticTypeDocument,
   'ink-salon': createInkSalonDocument,
   'sonic-art': createSonicArtDocument,
+  'morning-note': createMorningNoteDocument,
+  'tip-list': createTipListDocument,
+  'qa-card': createQaCardDocument,
+  'step-guide': createStepGuideDocument,
+  'checklist-sheet': createChecklistSheetDocument,
+  'poem-vertical': createPoemVerticalDocument,
+  'outfit-log': createOutfitLogDocument,
+  'mood-note': createMoodNoteDocument,
+  'recipe-steps': createRecipeStepsDocument,
+  'study-notes': createStudyNotesDocument,
 }
 
 /**
@@ -5494,6 +5528,7 @@ export const FREEFORM_DECK_LAYOUTS: Partial<Record<FreeformDeckSeriesId, Record<
  * illustration was. The composer sets content without an image here.
  */
 export const FREEFORM_POSTER_TEXT_ONLY: Partial<Record<FreeformPosterSeriesId, () => FreeformSlide>> = {
+  'recipe-steps': recipeStepsTextOnly,
   'talk-poster': talkPosterTextOnly,
   'sale-poster': salePosterTextOnly,
   'product-card': productCardTextOnly,
@@ -5616,6 +5651,17 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'product-launch',
   'x-thread',
   'creator-card',
+  // Everyday sheets for a first design.
+  'morning-note',
+  'tip-list',
+  'qa-card',
+  'step-guide',
+  'checklist-sheet',
+  'poem-vertical',
+  'outfit-log',
+  'mood-note',
+  'recipe-steps',
+  'study-notes',
 ]
 
 function createMarkdownTemplate(series: MarkdownTemplateSeriesId): TemplateDefinition {

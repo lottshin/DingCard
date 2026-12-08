@@ -220,8 +220,11 @@ describe('list_templates filters', () => {
     const client = await connect()
     const result = (await client.callTool({ name: 'list_templates', arguments: {} })) as Content
     const text = result.content[0].text ?? ''
-    expect(text.length).toBeLessThan(20000)
     const { templates } = JSON.parse(text) as { templates: Array<Record<string, unknown>> }
+    // The answer grows with the catalogue; a card may not. ~200 characters a
+    // card is the budget, and the words that pick one (title, uses, styles,
+    // one-clause description) are all it holds.
+    expect(text.length / templates.length, `${templates.length} 张卡片，每张 ${Math.round(text.length / templates.length)} 字`).toBeLessThan(200)
     for (const card of templates) {
       expect(Object.keys(card).sort()).toEqual(['description', 'format', 'id', 'kind', 'styles', 'title', 'uses'])
     }

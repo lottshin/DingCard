@@ -168,6 +168,17 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'kinetic-type': facets(['event'], ['bold', 'minimal'], ['white', 'blue', 'black', 'red']),
   'ink-salon': facets(['event', 'invite'], ['chinese', 'literary'], ['beige', 'black', 'red']),
   'sonic-art': facets(['event', 'promo'], ['bold'], ['black', 'green', 'blue', 'pink']),
+  // Everyday sheets for a first design.
+  'morning-note': facets(['social'], ['elegant', 'literary'], ['beige', 'orange']),
+  'tip-list': facets(['social', 'office'], ['minimal'], ['white', 'blue']),
+  'qa-card': facets(['social'], ['bold'], ['black', 'yellow']),
+  'step-guide': facets(['social', 'office'], ['fresh', 'minimal'], ['green', 'white']),
+  'checklist-sheet': facets(['office', 'social'], ['handdrawn', 'minimal'], ['beige', 'red']),
+  'poem-vertical': facets(['social'], ['chinese', 'literary'], ['beige', 'black']),
+  'outfit-log': facets(['social'], ['elegant', 'minimal'], ['beige', 'gray']),
+  'mood-note': facets(['social'], ['handdrawn', 'fresh'], ['pink', 'yellow']),
+  'recipe-steps': facets(['social'], ['fresh'], ['green', 'orange']),
+  'study-notes': facets(['office', 'social'], ['minimal', 'editorial'], ['yellow', 'black']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {
