@@ -133,6 +133,17 @@ export type FreeformPosterSeriesId =
   | 'mood-note'
   | 'recipe-steps'
   | 'study-notes'
+  // Modern single pages: rounded cards, gradients, a line icon in a disc.
+  | 'wechat-topic'
+  | 'blog-og'
+  | 'podcast-episode'
+  | 'newsletter-head'
+  | 'product-hero'
+  | 'review-verdict'
+  | 'lesson-cover'
+  | 'event-recap'
+  | 'x-post'
+  | 'webinar-invite'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

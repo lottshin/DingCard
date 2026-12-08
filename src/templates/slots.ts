@@ -1632,6 +1632,105 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`荧光${n}`]),
     brand: { text: '品牌' },
   },
+  // --- Modern single pages (appCards.ts) ---
+  // 1800x766 WeChat topic image: a topic pill, the headline, a standfirst, and a card of three lines.
+  'wechat-topic': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`要点线${n}`])),
+    detailsExtras: ['要点卡'],
+    brand: { text: '品牌' },
+  },
+  // 1200x630 blog share card: pill, headline, standfirst, domain, a gradient tile.
+  'blog-og': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    body: { text: '信息一' },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 podcast episode: number, headline, waveform, play badge, a line about the show.
+  'podcast-episode': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    brand: { text: '品牌' },
+  },
+  // 1920x1080 newsletter masthead: issue mark, headline, standfirst, three rounded contents cards.
+  'newsletter-head': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`条目卡${n}`, `图标底${n}`, `编号${n}`]),
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 shop hero: product, price, three reasons with icons, buy button.
+  'product-hero': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+    // The bottle is drawn, not a sample photo: it stays as the design.
+    image: { node: '产品', keep: true },
+  },
+  // 1080x1440 review verdict: a score, then the good and the bad in two tinted cards.
+  'review-verdict': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['结论卡一'] },
+      { value: '信息二' },
+      { label: '标签三', value: '信息三', extras: ['结论卡三'] },
+      { value: '信息四' },
+    ],
+    body: { text: '正文' },
+    brand: { text: '品牌' },
+  },
+  // 1080x1440 lesson cover: gradient header, three takeaways with icon discs, a closing line.
+  'lesson-cover': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`图标底${n}`]),
+    body: { text: '正文' },
+    brand: { text: '品牌' },
+  },
+  // 1920x1080 event recap: a full-bleed photo, a dark panel with three figures and a closing line.
+  'event-recap': {
+    title: '标题',
+    tag: { text: '角标' },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`信息线${n}`])),
+    body: { text: '正文' },
+    brand: { text: '品牌' },
+    image: { node: '主图', fallback: block('#1f2937') },
+  },
+  // 1200x630 X post card: the quote, an avatar disc, the name and the handle.
+  'x-post': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标', extras: ['角标底'] },
+    body: { text: '信息一' },
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 webinar invite: LIVE pill, headline, three countdown chips, speaker card, sign-up button.
+  'webinar-invite': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [
+      ...rows(3, () => undefined, (n) => `信息${n}`, (n) => [`倒计时底${n}`, `单位${n}`]),
+      { value: '信息四' },
+      { value: '信息五' },
+    ],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

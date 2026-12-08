@@ -60,6 +60,18 @@ import {
   createTipListDocument,
   recipeStepsTextOnly,
 } from './everydayCover'
+import {
+  createBlogOgDocument,
+  createEventRecapDocument,
+  createLessonCoverDocument,
+  createNewsletterHeadDocument,
+  createPodcastEpisodeDocument,
+  createProductHeroDocument,
+  createReviewVerdictDocument,
+  createWechatTopicDocument,
+  createWebinarInviteDocument,
+  createXPostDocument,
+} from './appCards'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5391,6 +5403,17 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'mood-note': poster('心情便签', '粉底上贴一张黄色便签，配手写体心情和三个小标签，适合日记、心情记录和周末随记。', ['心情', '手账'], 'xhs'),
   'recipe-steps': poster('手冲食谱', '一张成品图配粉水比和三步做法，每步带一行要点，适合食谱、咖啡教程和饮品配方。', ['食谱', '咖啡'], 'xhs'),
   'study-notes': poster('课堂笔记', '横格纸上的课堂笔记：学科标签、大标题和三条荧光重点，适合课程笔记、读书笔记和知识整理。', ['笔记', '学习'], 'xhs'),
+  // Modern single pages, the language a product page speaks.
+  'wechat-topic': poster('公众号话题图', '深蓝渐变上左文右卡：话题标题、一句副标题，右边一张要点卡列三条清单，适合公众号话题图、周报封面和社群分享。', ['公众号', '话题'], 'wechat-cover'),
+  'blog-og': poster('博客分享卡', '浅色分享卡：左边大标题、域名和一条分隔线，右边一块渐变方块配图标，适合博客 OG 图、文章转发卡和技术分享。', ['分享卡', '博客'], 'og'),
+  'podcast-episode': poster('播客单集', '紫色渐变上的播客单集：集数、标题、一条手绘波形和播放圆钮，适合播客封面、单集分享和音频节目。', ['播客', '音频'], 'square'),
+  'newsletter-head': poster('通讯刊头', '横版通讯刊头：左边大标题与期号，右边三张圆角目录卡，各带图标、编号和一句摘要，适合周报、Newsletter 和内容合集。', ['通讯', '周刊'], 'landscape'),
+  'product-hero': poster('电商主图', '白底电商主图：产品插画配价格、三个卖点和购买按钮，适合商品主图、新品上架和详情页首图。', ['电商', '产品'], 'square'),
+  'review-verdict': poster('测评结论', '左边分数、下面是优点与缺点两张圆角色卡，各列两条理由，适合好物测评、对比结论和购买建议。', ['测评', '结论'], 'xhs'),
+  'lesson-cover': poster('单节课封面', '渐变页头压着课号和大标题，下面三条带图标的收获点，适合单节课封面、训练营和知识付费。', ['课程', '学习'], 'xhs'),
+  'event-recap': poster('活动回顾', '右文左图：深色文字板上是活动名称、三组数据和一句复盘，左半页留给现场照片，适合活动回顾、复盘和年度总结。', ['回顾', '活动'], 'landscape'),
+  'x-post': poster('观点卡', '链接预览尺寸的观点卡：一句引用、圆形头像和账号名，右上角一枚「观点」小标签，适合 X、微博和朋友圈转发。', ['观点', '社交'], 'og'),
+  'webinar-invite': poster('线上课预告', '9:16 直播预告：LIVE 标签、大标题、三个倒计时块、讲师卡和报名按钮，适合线上课、直播和公开课报名。', ['直播', '课程'], 'story'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5501,6 +5524,16 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'mood-note': createMoodNoteDocument,
   'recipe-steps': createRecipeStepsDocument,
   'study-notes': createStudyNotesDocument,
+  'wechat-topic': createWechatTopicDocument,
+  'blog-og': createBlogOgDocument,
+  'podcast-episode': createPodcastEpisodeDocument,
+  'newsletter-head': createNewsletterHeadDocument,
+  'product-hero': createProductHeroDocument,
+  'review-verdict': createReviewVerdictDocument,
+  'lesson-cover': createLessonCoverDocument,
+  'event-recap': createEventRecapDocument,
+  'x-post': createXPostDocument,
+  'webinar-invite': createWebinarInviteDocument,
 }
 
 /**
@@ -5662,6 +5695,17 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'mood-note',
   'recipe-steps',
   'study-notes',
+  // Modern single pages.
+  'wechat-topic',
+  'blog-og',
+  'podcast-episode',
+  'newsletter-head',
+  'product-hero',
+  'review-verdict',
+  'lesson-cover',
+  'event-recap',
+  'x-post',
+  'webinar-invite',
 ]
 
 function createMarkdownTemplate(series: MarkdownTemplateSeriesId): TemplateDefinition {

@@ -179,6 +179,17 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'mood-note': facets(['social'], ['handdrawn', 'fresh'], ['pink', 'yellow']),
   'recipe-steps': facets(['social'], ['fresh'], ['green', 'orange']),
   'study-notes': facets(['office', 'social'], ['minimal', 'editorial'], ['yellow', 'black']),
+  // Modern single pages
+  'wechat-topic': facets(['social'], ['business', 'minimal'], ['blue', 'black']),
+  'blog-og': facets(['social', 'office'], ['minimal', 'editorial'], ['white', 'purple']),
+  'podcast-episode': facets(['social'], ['bold', 'retro'], ['purple', 'black']),
+  'newsletter-head': facets(['social', 'office'], ['minimal', 'editorial'], ['white', 'blue']),
+  'product-hero': facets(['promo'], ['minimal', 'fresh'], ['white', 'red']),
+  'review-verdict': facets(['social', 'office'], ['minimal', 'business'], ['white', 'green']),
+  'lesson-cover': facets(['office', 'social'], ['fresh', 'minimal'], ['blue', 'purple']),
+  'event-recap': facets(['event', 'office'], ['editorial', 'business'], ['black', 'blue']),
+  'x-post': facets(['social'], ['minimal'], ['white', 'black']),
+  'webinar-invite': facets(['event', 'office'], ['bold', 'business'], ['black', 'blue']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {
