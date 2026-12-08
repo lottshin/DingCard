@@ -22,7 +22,7 @@
 
 ![The DingCard freeform canvas in English: a 3-slide Q3 Product Review keynote with its headline selected next to a live bar chart and the top toolbar showing font, size, alignment, opacity, position and layer stacking](docs/assets/freeform-canvas-en.webp)
 
-<p align="center"><strong>106</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
+<p align="center"><strong>112</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
 ## Quick start
 
@@ -109,15 +109,15 @@ Paste Markdown on the left and watch it paginate live to RedNote, Weibo, or X/Tw
 
 ## Templates
 
-**106 templates, all maintained in this repository.**
+**112 templates, all maintained in this repository.**
 
 - **9 Markdown looks** for auto-paginated long reads.
 - **10 three-page deck series** on the freeform canvas: Editorial, Checklist, Signal, Night Flight, Brutalist, Blueprint, the 16:9 presentation decks Spotlight, Thesis defense, and Founder Pitch, plus the 4:5 LinkedIn Carousel. When MCP builds a deck, inner pages adapt automatically into statement, list, data, or closing layouts.
-- **87 single-page templates** in 10 sizes: RedNote `3:4`, story `9:16`, square `1:1`, landscape `16:9`, WeChat header `2.35:1`, A4 portrait and landscape, `3×3` Moments grid, Open Graph `1.91:1` (`1200×630`), and portrait `4:5` (`1080×1350`). Pure-vector centerpiece event posters (Risograph jazz, concrete architecture biennale, 35mm cinema, Op-Art kinetic type, Song ink salon, sonic art), OG previews, Bento grids, release notes, pricing tables, architecture diagrams, YouTube thumbnails, product launches, menus, certificates, résumés, festivals, and invitations.
+- **93 single-page templates** in 10 sizes: RedNote `3:4`, story `9:16`, square `1:1`, landscape `16:9`, WeChat header `2.35:1`, A4 portrait and landscape, `3×3` Moments grid, Open Graph `1.91:1` (`1200×630`), and portrait `4:5` (`1080×1350`). Twelve pure-vector centerpiece posters now span Risograph jazz, concrete architecture, 35mm cinema, Op-Art type, Song ink, sonic art, liquid-metal acid flora, cyanotype botany, cut-paper theatre, fluorescent type, fractured hanzi and an orbital editorial cover. Plus OG previews, Bento grids, release notes, pricing tables, architecture diagrams, YouTube thumbnails, product launches, menus, certificates, résumés, festivals, and invitations.
 
-Templates automatically prioritize your active UI language (English or Chinese) while keeping all 106 searchable by name, tag, use, size, style, color, or favorites—and showcase templates switch their sample copy to English automatically in English mode. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
+Templates automatically prioritize your active UI language (English or Chinese) while keeping all 112 searchable by name, tag, use, size, style, color, or favorites—and showcase templates switch their sample copy to English automatically in English mode. Want to add a layout? Send a PR following [docs/templates.md](docs/templates.md).
 
-![The DingCard template center in dark mode showing 106 templates (9 Markdown Cards, 97 Freeform): search, use-case categories, filters by size, style and colour, and centerpiece event posters rendered in English at their true aspect ratios](docs/assets/template-center-en.webp)
+![The DingCard template center in dark mode showing 112 templates (9 Markdown Cards, 103 Freeform): search, use-case categories, filters by size, style and colour, and centerpiece event posters rendered in English at their true aspect ratios](docs/assets/template-center-en.webp)
 
 ## MCP automation
 

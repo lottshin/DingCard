@@ -143,6 +143,97 @@ export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, rea
       },
     },
   ],
+  // --- 6 Avant-Garde Collection Posters ---
+  'acid-bloom': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'ACID BLOOM', fontSize: 40, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 1 },
+        副标题: { text: 'SYNTHETIC BOTANY · LIVE', fontSize: 19, letterSpacing: 1 },
+      },
+    },
+  ],
+  'cyanotype-flora': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'CYANOTYPE\nFLORA', fontSize: 94, fontFamily: "'Playfair Display', serif", letterSpacing: 3 },
+        印文: { text: 'WILD', fontSize: 28 },
+        副标题: { text: 'Light stays on paper; time stays in the veins.', fontSize: 27 },
+        正文: { text: 'An experiment in plants, sunlight and development—\nforty-seven urban wild species, printed in Prussian blue.', fontSize: 25 },
+        标签一: 'DATES',
+        信息一: 'Nov 08 — Dec 14',
+        标签二: 'VENUE',
+        信息二: 'West Bund Art Center · N2',
+        标签三: 'ENTRY',
+        信息三: 'Free with RSVP',
+      },
+    },
+  ],
+  'paper-theatre': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'PAPER\nTHEATRE', fontSize: 108, fontFamily: "'Playfair Display', serif", letterSpacing: 4 },
+        副标题: { text: 'A five-act cut-paper play · Limited run', fontSize: 28 },
+        正文: { text: 'Pull the curtain: watch one sheet become a forest, a room, an entire night.', fontSize: 24 },
+        标签一: 'SHOWS',
+        信息一: 'Fri — Sun · 19:30',
+        标签二: 'VENUE',
+        信息二: 'Old Cotton Mill · Warehouse 3',
+        标签三: 'TICKETS',
+        信息三: 'Early bird ¥120',
+      },
+    },
+  ],
+  'type-riot': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'TYPE RIOT', fontSize: 96, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2 },
+        副标题: { text: 'Experimental type & motion graphics exhibition', fontSize: 28 },
+        正文: { text: 'When letters refuse to stay in line, order becomes interesting again.', fontSize: 24 },
+        标签一: 'DATES',
+        信息一: 'Nov 21 — Dec 05',
+        标签二: 'VENUE',
+        信息二: '505 Art Center · B1',
+        标签三: 'TICKETS',
+        信息三: '¥60 at the door',
+      },
+    },
+  ],
+  'hanzi-rift': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        巨型汉字: { text: '' },
+        标题: { text: 'RIFT', fontSize: 250, fontFamily: "'Archivo Black', sans-serif", letterSpacing: -8 },
+        英文角标: { text: 'HANZI LAB · 01', fontSize: 19, letterSpacing: 2 },
+        副标题: { text: 'ONE BREAK.\nTEN THOUSAND FUTURES.', fontSize: 54, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2, lineHeight: 1.18 },
+        正文: { text: 'From oracle bones to stone rubbings to pixels—\nlook inside a character all over again.', fontSize: 26 },
+        标签一: 'DATES',
+        信息一: 'Dec 12 — Jan 08',
+        标签二: 'VENUE',
+        信息二: 'Between the Lines · Gallery 2F',
+        标签三: 'ENTRY',
+        信息三: 'Free with RSVP',
+      },
+    },
+  ],
+  'out-of-orbit': [
+    {
+      slideName: 'Cover',
+      nodes: {
+        标题: { text: 'OUT OF\nORBIT', fontSize: 126, fontFamily: "'Playfair Display', serif", letterSpacing: 4 },
+        副标题: { text: 'Issue 07 — futures, solitude and the far away', fontSize: 28 },
+        正文: { text: 'Twelve creators look beyond the edge of the Earth.', fontSize: 27 },
+        标签一: 'DATE',
+        信息一: 'Dec 20 · 20:00',
+        标签二: 'VENUE',
+        信息二: { text: 'Planetarium · Dome Hall', fontSize: 21 },
+      },
+    },
+  ],
   // --- 16 Event Posters (the entire Event Posters showcase) ---
   'agenda-sheet': [
     {

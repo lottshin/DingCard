@@ -1540,6 +1540,69 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     cta: { text: '按钮文字', extras: ['按钮底板'] },
     brand: { text: '品牌' },
   },
+  // --- Avant-garde collection (avantGardePosters.ts) ---
+  // 1080x1080 acid bloom: specimen marks around one iridescent vector flower.
+  'acid-bloom': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '标本编号' },
+    brand: { text: '英文眉标' },
+    titleFit: { maxScale: 1.35, maxLines: 2 },
+  },
+  // 1080x1920 cyanotype herbarium: specimen metadata and three exhibition rows.
+  'cyanotype-flora': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '标本号' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`信息线${n}`])),
+    brand: { text: '品牌' },
+    titleFit: { maxScale: 1.25, maxLines: 2 },
+  },
+  // 1080x1920 paper theatre: title over the stage, three practical rows beneath.
+  'paper-theatre': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '英文眉标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`信息线${n}`])),
+    brand: { text: '品牌' },
+    titleFit: { maxScale: 1.3, maxLines: 2 },
+  },
+  // 1080x1920 type riot: sliced display type, then a compact information block.
+  'type-riot': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '英文眉标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`信息线${n}`])),
+    brand: { text: '品牌' },
+    titleFit: { maxScale: 1.35, maxLines: 2 },
+  },
+  // 1080x1920 hanzi rift: the sample character is decoration; the real title can be any length.
+  'hanzi-rift': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '英文角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => (n === '三' ? [] : [`信息线${n}`])),
+    brand: { text: '品牌' },
+    remove: [{ text: '巨型汉字' }],
+    titleFit: { maxScale: 4.8, maxLines: 2 },
+  },
+  // 1920x1080 orbit editorial: two information cells under the quiet left column.
+  'out-of-orbit': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '宇宙眉标' },
+    details: [
+      { label: '标签一', value: '信息一' },
+      { label: '标签二', value: '信息二' },
+    ],
+    brand: { text: '品牌' },
+    titleFit: { maxScale: 1.25, maxLines: 2 },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

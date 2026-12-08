@@ -10,6 +10,7 @@
 |---|---|
 | `src/templates/types.ts` | 系列 id 的类型：`MarkdownTemplateSeriesId`、`FreeformTemplateSeriesId`。 |
 | `src/templates/registry.ts` | 所有模板的内容与元数据，以及 `TEMPLATE_REGISTRY`。 |
+| `src/templates/avantGardePosters.ts` | 先锋视觉系列：液态金属花、蓝晒植物、纸雕剧场、字体暴动、汉字裂隙与轨道封面。 |
 | `src/templates/taxonomy.ts` | 模板中心找模板用的分类：每套模板的用途、风格和颜色（`TEMPLATE_FACETS`）。 |
 | `src/theme.ts`、`src/markdownLooks.css`、`src/markdownLooks.ts` | Markdown 模板的版式（`look`）：字号行距、页眉页码和各种元素的样式。 |
 | `src/templates/registry.test.ts` | 注册表的结构测试（数量、唯一 id、文档能通过校验、每次生成互不共享对象）。 |
