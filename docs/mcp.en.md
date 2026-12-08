@@ -81,7 +81,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 | Category | Tool | Purpose |
 | --- | --- | --- |
 | **Guides & discovery** | `get_guide` | Read full reference guides on demand (`document-model`, `actions`, `deck-content`, `outline`, `poster-content`, `html-import`, `templates`, `check`, `render-export`). |
-| | `list_templates` | Browse 106 built-in templates (`kind`, `format`, `q` filters); pass `ids` (up to 12) for full capacity, colors, and slide counts. |
+| | `list_templates` | Browse 112 built-in templates (`kind`, `format`, `q` filters); pass `ids` (up to 12) for full capacity, colors, and slide counts. |
 | | `list_assets` | Search built-in `icons` (97), `decorations` (48), `styles` (palettes + font pairings), `text_styles` (16), `collages` (6), and `filter_presets` (8). |
 | **Create** | `create_document_from_template` | Instantiate a template as a fresh document (`documentId` for freeform; Markdown envelope for long reads). |
 | | `create_document_from_content` | Build a full deck from structured JSON (`title`, `subtitle`, `pages[]`, `ending`), replacing all sample copy and picking page layouts automatically (`section`, `statement`, `list`, `data`, `closing`). |
@@ -109,7 +109,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 
 - `dingcard://schema/freeform` — complete v44 document schema and validation rules
 - `dingcard://schema/actions` — `FreeformAction` union reference for `apply_actions`
-- `dingcard://templates` — full catalog of all 106 templates
+- `dingcard://templates` — full catalog of all 112 templates
 - `dingcard://examples/freeform` — complete v44 freeform document example
 - `dingcard://examples/markdown` — complete Markdown card envelope example
 - `dingcard://icons` — all 97 built-in line icons with 24×24 SVG paths

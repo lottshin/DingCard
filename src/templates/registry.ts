@@ -40,6 +40,14 @@ import {
   createYoutubeThumbDocument,
 } from './milestone100'
 import {
+  createAcidBloomDocument,
+  createCyanotypeFloraDocument,
+  createHanziRiftDocument,
+  createOutOfOrbitDocument,
+  createPaperTheatreDocument,
+  createTypeRiotDocument,
+} from './avantGardePosters'
+import {
   createArchBiennaleDocument,
   createCinemaNightDocument,
   createInkSalonDocument,
@@ -5367,6 +5375,13 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'kinetic-type': poster('动态字体展', '欧普艺术平面展海报：十六条克莱因蓝与墨黑矢量波浪带在瑞士网格上弯曲共振，朱红焦点圆切开画面，适合设计展、字体展和创意峰会。', ['字体', '平面设计', '视觉'], 'story'),
   'ink-salon': poster('秋山茶事', '宋韵山水雅集海报：三层流动贝塞尔水墨远山、淡雾山岚与朱砂红日，配竖排宋体大字、朱文方印和落款纸卡，适合茶会、古琴雅集、国风沙龙和文化展。', ['国风', '茶会', '雅集'], 'story'),
   'sonic-art': poster('声景共振节', '暗黑声景电子艺术节海报：纯黑底上电光青、品红与酸性绿滤色光斑交织，配声学透镜弧线、示波折线与空心叠字标题，适合电子音乐节、视听演出和先锋派对。', ['电音', '视听', '音乐节'], 'story'),
+  // Avant-garde collection: each page has a distinct material or typographic idea.
+  'acid-bloom': poster('酸性花', '方图合成植物海报：液态金属花瓣围绕发光花心，配渐变巨字与标本标注，适合品牌和艺术展。', ['酸性', '花卉', '主视觉'], 'square'),
+  'cyanotype-flora': poster('蓝晒植物志', '蓝晒植物海报：普鲁士蓝纸上的叶脉与蕨叶从标本框显影，配朱红印章，适合植物展。', ['蓝晒', '植物', '展览'], 'story'),
+  'paper-theatre': poster('纸上剧场', '纸雕剧场海报：四层拱门、硬阴影、纸月亮与微型人偶搭出舞台，适合戏剧。', ['纸雕', '剧场', '演出'], 'story'),
+  'type-riot': poster('字体暴动', '荧光字体海报：超大字被红色切片打断，配网点与条码，适合字体展和设计周。', ['字体', '潮酷', '设计展'], 'story'),
+  'hanzi-rift': poster('汉字裂隙', '实验汉字海报：巨型毛笔「裂」压在等高线上，被朱红斜光劈开，适合汉字展和文化论坛。', ['汉字', '实验', '国风'], 'story'),
+  'out-of-orbit': poster('轨道之外', '横版宇宙封面：左侧宋体大标题，右侧黑色面板里的橙色行星沿轨道运行，适合杂志和天文活动。', ['宇宙', '杂志', '横版'], 'landscape'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5467,6 +5482,12 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'kinetic-type': createKineticTypeDocument,
   'ink-salon': createInkSalonDocument,
   'sonic-art': createSonicArtDocument,
+  'acid-bloom': createAcidBloomDocument,
+  'cyanotype-flora': createCyanotypeFloraDocument,
+  'paper-theatre': createPaperTheatreDocument,
+  'type-riot': createTypeRiotDocument,
+  'hanzi-rift': createHanziRiftDocument,
+  'out-of-orbit': createOutOfOrbitDocument,
 }
 
 /**
@@ -5549,13 +5570,20 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'agenda-sheet',
   'resume',
   'notice',
-  // Gallery-grade showstopper 9:16 posters leading the Event Posters showcase.
+  // Gallery-grade showstopper 9:16 posters.
   'jazz-night',
   'arch-biennale',
   'cinema-night',
   'kinetic-type',
   'ink-salon',
   'sonic-art',
+  // Avant-garde collection leads the poster gallery.
+  'acid-bloom',
+  'cyanotype-flora',
+  'paper-theatre',
+  'type-riot',
+  'hanzi-rift',
+  'out-of-orbit',
   'exhibition-poster',
   'design-week',
   'music-festival',

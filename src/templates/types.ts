@@ -122,6 +122,13 @@ export type FreeformPosterSeriesId =
   | 'kinetic-type'
   | 'ink-salon'
   | 'sonic-art'
+  // Avant-garde collection: material experiments and art-directed typography.
+  | 'acid-bloom'
+  | 'cyanotype-flora'
+  | 'paper-theatre'
+  | 'type-riot'
+  | 'hanzi-rift'
+  | 'out-of-orbit'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

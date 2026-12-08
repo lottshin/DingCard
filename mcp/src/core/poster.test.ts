@@ -69,6 +69,15 @@ describe('composePoster', () => {
     }
   })
 
+  test('fits ordinary multi-character titles in the monumental hanzi slot', () => {
+    for (const title of ['裂隙', '只有一个标题', '汉字裂隙实验书写展']) {
+      const result = compose('hanzi-rift-freeform', { title })
+      expect(result.summary.overflowing, title).toEqual([])
+      expect(named(result, '巨型汉字'), title).toBeUndefined()
+      expect((named(result, '标题') as FreeformTextElement).text.replace(/\n/g, '')).toBe(title)
+    }
+  })
+
   test('fills the chart slot with labels and series, keeping the template colours', () => {
     const result = compose('data-roundup-freeform', {
       title: '季度渠道盘点',

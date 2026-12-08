@@ -143,6 +143,96 @@ export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, rea
       },
     },
   ],
+  // --- 6 Avant-Garde Collection Posters ---
+  'acid-bloom': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'SYNTHETIC FLORA', fontSize: 34, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2 },
+        副标题: { text: 'BOTANICAL ARCHIVE · NOV 08—DEC 14', fontSize: 18, letterSpacing: 1 },
+      },
+    },
+  ],
+  'cyanotype-flora': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'CYANOTYPE\nFLORA', fontSize: 94, fontFamily: "'Playfair Display', serif", letterSpacing: 3 },
+        副标题: { text: '47 urban wild plants, printed in Prussian blue', fontSize: 27 },
+        正文: { text: 'Specimens, sun-printing demonstrations and workshops.', fontSize: 25 },
+        标签一: 'DATES',
+        信息一: 'Nov 08 — Dec 14',
+        标签二: 'VENUE',
+        信息二: 'West Bund Art Center · N2',
+        标签三: 'ENTRY',
+        信息三: 'Free with RSVP',
+      },
+    },
+  ],
+  'paper-theatre': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'PAPER\nTHEATRE', fontSize: 108, fontFamily: "'Playfair Display', serif", letterSpacing: 4 },
+        副标题: { text: 'Five-act paper theatre · 60 minutes', fontSize: 28 },
+        正文: { text: 'Warehouse 3, Old Cotton Mill · Friday to Sunday.', fontSize: 24 },
+        标签一: 'SHOWS',
+        信息一: 'Fri — Sun · 19:30',
+        标签二: 'VENUE',
+        信息二: 'Old Cotton Mill · Warehouse 3',
+        标签三: 'TICKETS',
+        信息三: 'Early bird ¥120',
+      },
+    },
+  ],
+  'type-riot': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        标题: { text: 'TYPE RIOT', fontSize: 96, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2 },
+        副标题: { text: 'Experimental type & motion graphics exhibition', fontSize: 28 },
+        正文: { text: '42 designers, 86 works, live screen printing.', fontSize: 24 },
+        标签一: 'DATES',
+        信息一: 'Nov 21 — Dec 05',
+        标签二: 'VENUE',
+        信息二: '505 Art Center · B1',
+        标签三: 'TICKETS',
+        信息三: '¥60 at the door',
+      },
+    },
+  ],
+  'hanzi-rift': [
+    {
+      slideName: 'Poster',
+      nodes: {
+        巨型汉字: { text: '\u200B', fontFamily: "'Archivo Black', sans-serif" },
+        标题: { text: 'RIFT', fontSize: 250, fontFamily: "'Archivo Black', sans-serif", letterSpacing: -8 },
+        英文角标: { text: 'HANZI LAB · 01', fontSize: 19, letterSpacing: 2 },
+        副标题: { text: 'HANZI STRUCTURE & WRITING', fontSize: 42, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 1, lineHeight: 1.2 },
+        正文: { text: '42 works across oracle bones, stone rubbings and pixels.', fontSize: 26 },
+        标签一: 'DATES',
+        信息一: 'Dec 12 — Jan 08',
+        标签二: 'VENUE',
+        信息二: 'Between the Lines · Gallery 2F',
+        标签三: 'ENTRY',
+        信息三: 'Free with RSVP',
+      },
+    },
+  ],
+  'out-of-orbit': [
+    {
+      slideName: 'Cover',
+      nodes: {
+        标题: { text: 'OUT OF\nORBIT', fontSize: 126, fontFamily: "'Playfair Display', serif", letterSpacing: 4 },
+        副标题: { text: 'Issue 07 · 12 creators, 36 works', fontSize: 28 },
+        正文: { text: 'Planetarium Dome Hall · Dec 20, 20:00.', fontSize: 27 },
+        标签一: 'DATE',
+        信息一: 'Dec 20 · 20:00',
+        标签二: 'VENUE',
+        信息二: { text: 'Planetarium · Dome Hall', fontSize: 21 },
+      },
+    },
+  ],
   // --- 16 Event Posters (the entire Event Posters showcase) ---
   'agenda-sheet': [
     {
