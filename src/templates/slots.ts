@@ -1704,6 +1704,23 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     campaignFormats: LAYERED_CAMPAIGN_FORMATS,
     darkTone: LAYERED_DARK_TONE,
   },
+  // 1080x1440 vertical classical verse: eyebrow, two columns of verse, poem attribution, crimson seal.
+  'poem-vertical': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    brand: { text: '品牌', extras: ['印章底'] },
+  },
+  // 1080x1440 mood note: sticky note on pastel pink, handwritten mood, one line, date, and three chips.
+  'mood-note': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => [`标签底${n}`]),
+    brand: { text: '品牌' },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

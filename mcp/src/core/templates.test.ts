@@ -50,9 +50,9 @@ describe('listTemplates', () => {
     expect(ids('product').slice(0, 2)).toEqual(['product-card-freeform', 'product-launch-freeform'])
   })
 
-  test('freeform template ids cover the ten decks, poster ids the ninety-seven posters', () => {
+  test('freeform template ids cover the ten decks, poster ids the ninety-nine posters', () => {
     expect(freeformTemplateIds()).toHaveLength(10)
-    expect(posterTemplateIds()).toHaveLength(97)
+    expect(posterTemplateIds()).toHaveLength(99)
   })
 
   test('says what each template makes and the size it is drawn at, and what a poster has room for', () => {

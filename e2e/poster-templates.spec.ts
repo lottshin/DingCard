@@ -20,7 +20,7 @@ test('the gallery filters templates by size, and a poster opens as one page at i
 
   await dialog.getByTestId('template-format-story').click()
   await expect(dialog.getByTestId('template-format-story')).toHaveAttribute('aria-pressed', 'true')
-  await expect(dialog.locator('.template-tile')).toHaveCount(33)
+  await expect(dialog.locator('.template-tile')).toHaveCount(34)
   await expect(dialog.locator('.template-detail-series')).toHaveText('价目表')
   // The preview keeps the 9:16 page's proportions.
   const preview = await dialog.locator('.template-tile').first().locator('.template-freeform-preview').boundingBox()
@@ -28,7 +28,7 @@ test('the gallery filters templates by size, and a poster opens as one page at i
 
   await dialog.getByTestId('template-format-landscape').click()
   // The 16:9 decks come first; the video cover is a poster.
-  await expect(dialog.locator('.template-tile')).toHaveCount(15)
+  await expect(dialog.locator('.template-tile')).toHaveCount(16)
   await dialog.getByRole('button', { name: '预览视频封面' }).click()
   await expect(dialog.locator('.template-detail-copy h3')).toHaveText('横版封面 · 1920×1080')
   await dialog.getByRole('button', { name: '使用这套模板', exact: true }).click()

@@ -1017,6 +1017,31 @@ export const EVAL_PROMPTS: EvalPrompt[] = [
     },
   },
   {
+    id: 'poster-poem-vertical',
+    kind: 'poster',
+    templateId: 'poem-vertical-freeform',
+    content: {
+      title: '松风吹解带',
+      subtitle: '《酬张少府》· 王维',
+      body: '山月照弹琴',
+      tag: '唐 诗 摘 句',
+      brand: '青林',
+    },
+  },
+  {
+    id: 'poster-mood-note',
+    kind: 'poster',
+    templateId: 'mood-note-freeform',
+    content: {
+      title: '下班后\n慢慢散步',
+      subtitle: '10 / 24 · 周五',
+      body: '晚风很轻，路过花店顺手买了一小束洋桔梗。',
+      tag: 'DAILY MOOD',
+      details: ['微风 18°C', '散步 半小时', '花 洋桔梗'],
+      brand: 'WEEKEND NOTE · 日常小记',
+    },
+  },
+  {
     id: 'poster-acid-bloom',
     kind: 'poster',
     templateId: 'acid-bloom-freeform',

@@ -133,6 +133,8 @@ export type FreeformPosterSeriesId =
   | 'layered-banner'
   | 'layered-square'
   | 'layered-story'
+  | 'poem-vertical'
+  | 'mood-note'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

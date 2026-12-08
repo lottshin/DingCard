@@ -297,8 +297,8 @@ test('templates start a new project in the matching editor', async ({ page }) =>
     .toHaveAttribute('href', /docs\/templates\.md$/)
   await page.getByRole('group', { name: '按系统筛选' }).getByRole('button', { name: /^自由编辑/ }).click()
   await expect(page).toHaveURL(/#\/templates\?system=canvas$/)
-  // Ten decks and ninety-three posters.
-  await expect(page.getByTestId('template-card')).toHaveCount(103)
+  // Ten decks and ninety-nine posters.
+  await expect(page.getByTestId('template-card')).toHaveCount(109)
 
   await page.getByRole('button', { name: '用「夜航」新建项目' }).click()
   await expect(page.getByTestId('freeform-toolbar')).toBeVisible()
@@ -312,7 +312,7 @@ test('the template center finds templates by words, use, size and style, and pre
   await page.getByRole('link', { name: '模板中心' }).click()
   const cards = page.getByTestId('template-card')
   // Unfiltered, every template once, under what it is for.
-  await expect(cards).toHaveCount(112)
+  await expect(cards).toHaveCount(118)
   await expect(page.getByRole('heading', { level: 2, name: '长文卡片' })).toBeVisible()
 
   // Words find titles and what a template is for: a price list is filed under menus.
@@ -330,12 +330,12 @@ test('the template center finds templates by words, use, size and style, and pre
   await page.getByRole('option', { name: '竖版海报 · 9:16' }).click()
   await expect(cards).toHaveCount(7)
   await page.getByRole('button', { name: '清除筛选' }).first().click()
-  await expect(cards).toHaveCount(112)
+  await expect(cards).toHaveCount(118)
 
   // A style from its menu.
   await page.getByTestId('template-filter-style').click()
   await page.getByRole('option', { name: '国风' }).click()
-  await expect(cards).toHaveCount(9)
+  await expect(cards).toHaveCount(10)
 
   // The preview steps through the results, shows every page, and opens the template.
   await page.getByRole('button', { name: '预览宣纸' }).click()

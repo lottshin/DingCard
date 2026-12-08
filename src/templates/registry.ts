@@ -61,6 +61,10 @@ import {
   createLayeredSquareDocument,
   createLayeredStoryDocument,
 } from './layeredPosters'
+import {
+  createMoodNoteDocument,
+  createPoemVerticalDocument,
+} from './everydayCover'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5392,6 +5396,8 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'layered-banner': poster('景深横幅海报', '16:9 商业横幅：左栏大字排版配右侧前景抠图与正片叠底标贴，支持多尺寸延展。', ['横幅', '景深', '叠层'], 'landscape'),
   'layered-square': poster('景深方图主视觉', '1:1 方图叠层海报：透明前景主体压过展示大字，配正片叠底标贴与精简底栏。', ['方图', '景深', '叠层'], 'square'),
   'layered-story': poster('景深竖屏海报', '9:16 竖屏商业海报：大字景深遮挡、前景抠图、正片叠底标贴与底部行动按钮。', ['竖屏', '景深', '叠层'], 'story'),
+  'poem-vertical': poster('竖排诗句', '竖排宋体诗句配一枚朱红印章和一笔淡墨，适合诗词、节气文案和国风分享。', ['诗句', '国风'], 'xhs'),
+  'mood-note': poster('心情便签', '粉底上贴一张黄色便签，配手写体心情和三个小标签，适合日记、心情记录和周末随记。', ['心情', '手账'], 'xhs'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5502,6 +5508,8 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'layered-banner': createLayeredBannerDocument,
   'layered-square': createLayeredSquareDocument,
   'layered-story': createLayeredStoryDocument,
+  'poem-vertical': createPoemVerticalDocument,
+  'mood-note': createMoodNoteDocument,
 }
 
 /**
@@ -5626,6 +5634,8 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'autumn-market',
   'quote-card',
   'daily-quote',
+  'poem-vertical',
+  'mood-note',
   'intro-card',
   'product-card',
   'layered-hero',

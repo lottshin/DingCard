@@ -195,9 +195,15 @@ export interface TemplateCard {
   styles: string[]
 }
 
+function compactCardDescription(description: string): string {
+  // Keep the first clause for picking; full copy comes back from templateDetails(ids).
+  const firstClause = description.split(/[，；。]/)[0]?.trim() || description.trim()
+  return firstClause.length <= 28 ? firstClause : `${firstClause.slice(0, 27)}…`
+}
+
 export function templateCards(filter: TemplateFilter = {}): TemplateCard[] {
   return listTemplates(filter).map(({ id, title, description, kind, format, uses, styles }) => ({
-    id, title, description, kind, format: format.id, uses, styles,
+    id, title, description: compactCardDescription(description), kind, format: format.id, uses, styles,
   }))
 }
 

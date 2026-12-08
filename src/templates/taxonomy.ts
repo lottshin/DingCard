@@ -179,6 +179,8 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'layered-banner': facets(['promo', 'social'], ['editorial', 'elegant'], ['beige', 'black']),
   'layered-square': facets(['promo', 'social'], ['editorial', 'minimal'], ['beige', 'black']),
   'layered-story': facets(['promo', 'social'], ['editorial', 'elegant'], ['beige', 'black']),
+  'poem-vertical': facets(['social'], ['chinese', 'literary'], ['beige', 'black']),
+  'mood-note': facets(['social'], ['handdrawn', 'fresh'], ['pink', 'yellow']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {
