@@ -144,6 +144,17 @@ export type FreeformPosterSeriesId =
   | 'event-recap'
   | 'x-post'
   | 'webinar-invite'
+  // Shop and print: vouchers, cards, lists and quotes.
+  | 'coupon'
+  | 'flash-sale'
+  | 'member-card'
+  | 'anniversary-sale'
+  | 'drinks-menu'
+  | 'teatime-set'
+  | 'booking-slip'
+  | 'referral'
+  | 'franchise'
+  | 'quote-sheet'
 
 export type FreeformTemplateSeriesId = FreeformDeckSeriesId | FreeformPosterSeriesId
 export type TemplateSeriesId = MarkdownTemplateSeriesId | FreeformTemplateSeriesId

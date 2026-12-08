@@ -42,14 +42,14 @@ describe('listTemplates', () => {
   test('q finds templates by what they are for and their style, not only their words', () => {
     const ids = (q: string) => listTemplates({ q }).map((template) => template.id)
     expect(ids('国风')).toEqual(expect.arrayContaining(['xuan-markdown', 'solar-term-freeform', 'festival-poster-freeform']))
-    expect(ids('菜单价目')).toEqual(['menu-freeform', 'dessert-menu-freeform', 'price-list-freeform'])
+    expect(ids('菜单价目')).toEqual(['menu-freeform', 'dessert-menu-freeform', 'price-list-freeform', 'drinks-menu-freeform', 'teatime-set-freeform'])
     expect(listTemplates({ q: '长文卡片' }).every((template) => template.workspace === 'markdown')).toBe(true)
     expect(listTemplates({ kind: 'poster', q: 'PPT' }).map((template) => template.id)).toContain('pitch-cover-freeform')
   })
 
-  test('freeform template ids cover the ten decks, poster ids the one hundred and seven posters', () => {
+  test('freeform template ids cover the ten decks, poster ids the one hundred and seventeen posters', () => {
     expect(freeformTemplateIds()).toHaveLength(10)
-    expect(posterTemplateIds()).toHaveLength(107)
+    expect(posterTemplateIds()).toHaveLength(117)
   })
 
   test('says what each template makes and the size it is drawn at, and what a poster has room for', () => {

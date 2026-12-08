@@ -31,8 +31,8 @@ describe('findTemplates', () => {
   afterEach(() => setLang('zh'))
 
   it('narrows by use, size, style and colour together', () => {
-    expect(ids(findTemplates(TEMPLATE_REGISTRY, { use: 'menu' }))).toEqual(['menu-freeform', 'dessert-menu-freeform', 'price-list-freeform'])
-    expect(ids(findTemplates(TEMPLATE_REGISTRY, { use: 'menu', format: 'a4' }))).toEqual(['menu-freeform', 'dessert-menu-freeform'])
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { use: 'menu' }))).toEqual(['menu-freeform', 'dessert-menu-freeform', 'price-list-freeform', 'drinks-menu-freeform', 'teatime-set-freeform'])
+    expect(ids(findTemplates(TEMPLATE_REGISTRY, { use: 'menu', format: 'a4' }))).toEqual(['menu-freeform', 'dessert-menu-freeform', 'drinks-menu-freeform', 'teatime-set-freeform'])
     expect(ids(findTemplates(TEMPLATE_REGISTRY, { style: 'chinese' }))).toEqual(['xuan-markdown', 'ink-salon-freeform', 'spring-festival-freeform', 'qixi-stars-freeform', 'dragon-boat-freeform', 'festival-poster-freeform', 'solar-term-freeform', 'word-of-year-freeform', 'poem-vertical-freeform'])
     expect(findTemplates(TEMPLATE_REGISTRY, { color: 'black', use: 'article' }).map((template) => template.series)).toEqual(['night'])
     expect(ids(findTemplates(TEMPLATE_REGISTRY, { only: new Set(['memo-markdown', 'menu-freeform']) }))).toEqual(['memo-markdown', 'menu-freeform'])

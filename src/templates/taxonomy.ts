@@ -190,6 +190,17 @@ export const TEMPLATE_FACETS: Record<TemplateSeriesId, TemplateFacets> = {
   'event-recap': facets(['event', 'office'], ['editorial', 'business'], ['black', 'blue']),
   'x-post': facets(['social'], ['minimal'], ['white', 'black']),
   'webinar-invite': facets(['event', 'office'], ['bold', 'business'], ['black', 'blue']),
+  // Shop and print
+  coupon: facets(['promo', 'event'], ['retro', 'bold'], ['orange', 'yellow']),
+  'flash-sale': facets(['promo'], ['bold'], ['red', 'black']),
+  'member-card': facets(['promo'], ['elegant', 'business'], ['black', 'yellow']),
+  'anniversary-sale': facets(['promo', 'festival'], ['retro', 'elegant'], ['pink', 'red']),
+  'drinks-menu': facets(['menu'], ['elegant'], ['beige', 'gray']),
+  'teatime-set': facets(['menu'], ['elegant', 'fresh'], ['beige', 'green']),
+  'booking-slip': facets(['promo', 'office'], ['minimal', 'fresh'], ['green', 'white']),
+  referral: facets(['promo'], ['bold', 'minimal'], ['blue', 'white']),
+  franchise: facets(['promo', 'office'], ['business'], ['blue', 'white']),
+  'quote-sheet': facets(['office', 'promo'], ['business', 'minimal'], ['white', 'blue']),
 }
 
 export function templateFacets(template: Pick<TemplateDefinition, 'series'>): TemplateFacets {

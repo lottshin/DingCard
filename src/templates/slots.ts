@@ -1731,6 +1731,119 @@ export const FREEFORM_POSTER_SLOTS: Record<FreeformPosterSeriesId, PosterSlots> 
     cta: { text: '按钮文字', extras: ['按钮底板'] },
     brand: { text: '品牌' },
   },
+  // --- Shop and print (storePrint.ts) ---
+  // 1080x1080 voucher: a big amount on the left, the stub with the figure on the right.
+  coupon: {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [{ value: '信息一' }, { value: '信息二' }],
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 flash sale: the countdown under the headline and three rules under it.
+  'flash-sale': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: [...rows(3, () => undefined, (n) => `信息${n}`), { value: '信息四' }],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 membership card: the card face with its number, then the benefits under it.
+  'member-card': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    tag: { text: '角标' },
+    details: [...rows(3, () => undefined, (n) => `信息${n}`), { value: '信息四' }],
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 anniversary: the offer over three milestones, then the button.
+  'anniversary-sale': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, () => undefined, (n) => `信息${n}`, (n) => [`节点${n}`, `连接线${n}`]),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1240x1754 drinks list: two groups of three, each line a name and its price.
+  'drinks-menu': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: [
+      { label: '标签一', value: '信息一', extras: ['组线一', '点线一', '价格一'] },
+      { value: '信息二', extras: ['点线二', '价格二'] },
+      { value: '信息三', extras: ['点线三', '价格三'] },
+      { label: '标签四', value: '信息四', extras: ['组线二', '点线四', '价格四'] },
+      { value: '信息五', extras: ['点线五', '价格五'] },
+      { value: '信息六', extras: ['点线六', '价格六'] },
+      { value: '信息七' },
+    ],
+    brand: { text: '品牌' },
+  },
+  // 1240x1754 afternoon tea: three tiers on the left, the price on the right, a booking button.
+  'teatime-set': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: [...rows(3, () => undefined, (n) => `信息${n}`, (n) => [`托盘${n}`]), { value: '信息四' }],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 booking card: three open slots and how many seats each has left.
+  'booking-slip': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`时段底${n}`]),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1080x1080 referral: one code, three steps of the reward.
+  referral: {
+    title: '标题',
+    body: { text: '正文' },
+    tag: { text: '角标', extras: ['角标底'] },
+    details: rows(4, () => undefined, (n) => `信息${n}`, (n) => (n === '一' ? ['邀请码底'] : [])),
+    brand: { text: '品牌' },
+  },
+  // 1080x1920 franchise pitch: three figures a card each, then the four steps.
+  franchise: {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: rows(3, (n) => `标签${n}`, (n) => `信息${n}`, (n) => [`数据卡${n}`]),
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
+  // 1240x1754 quote: client and date, then four lines and the terms.
+  'quote-sheet': {
+    title: '标题',
+    subtitle: { text: '副标题' },
+    body: { text: '正文' },
+    tag: { text: '角标' },
+    details: [
+      { value: '信息一' },
+      { value: '信息二' },
+      { value: '信息三' },
+      { value: '信息四' },
+      { value: '信息五', extras: ['价格一', '行线一'] },
+      { value: '信息六', extras: ['价格二', '行线二'] },
+      { value: '信息七', extras: ['价格三', '行线三'] },
+      { value: '信息八', extras: ['价格四', '行线四'] },
+      { value: '信息九' },
+    ],
+    cta: { text: '按钮文字', extras: ['按钮底板'] },
+    brand: { text: '品牌' },
+  },
 }
 
 function posterItems(slots: PosterSlots): SlotItem[] {

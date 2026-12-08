@@ -72,6 +72,18 @@ import {
   createWebinarInviteDocument,
   createXPostDocument,
 } from './appCards'
+import {
+  createAnniversarySaleDocument,
+  createBookingSlipDocument,
+  createCouponDocument,
+  createDrinksMenuDocument,
+  createFlashSaleDocument,
+  createFranchiseDocument,
+  createMemberCardDocument,
+  createQuoteSheetDocument,
+  createReferralDocument,
+  createTeatimeSetDocument,
+} from './storePrint'
 import { localizeFreeformTemplate } from './localizedCopy'
 import type {
   DeckLayoutId,
@@ -5414,6 +5426,17 @@ const freeformSeriesMeta: Record<FreeformTemplateSeriesId, TemplateMeta> = {
   'event-recap': poster('活动回顾', '右文左图：深色文字板上是活动名称、三组数据和一句复盘，左半页留给现场照片，适合活动回顾、复盘和年度总结。', ['回顾', '活动'], 'landscape'),
   'x-post': poster('观点卡', '链接预览尺寸的观点卡：一句引用、圆形头像和账号名，右上角一枚「观点」小标签，适合 X、微博和朋友圈转发。', ['观点', '社交'], 'og'),
   'webinar-invite': poster('线上课预告', '9:16 直播预告：LIVE 标签、大标题、三个倒计时块、讲师卡和报名按钮，适合线上课、直播和公开课报名。', ['直播', '课程'], 'story'),
+  // Shop and print, the sheets a small business prints every week.
+  coupon: poster('优惠券', '一张带撕口的券：左边是大面额和用券条件，右边存根印着金额和到期日，适合门店券、满减券和活动券。', ['优惠券', '门店'], 'square'),
+  'flash-sale': poster('限时秒杀', '红黑撞色的秒杀页：大标题、超大倒计时和三条规则，底部一个领券按钮，适合限时折扣、整点开抢和直播预售。', ['秒杀', '折扣'], 'story'),
+  'member-card': poster('会员卡', '深色卡面配金色卡徽、卡号和三条权益，适合会员卡、储值卡和权益说明。', ['会员', '权益'], 'square'),
+  'anniversary-sale': poster('周年庆', '背景里的大数字压着周年庆标题，下面三行里程碑时间点和进店按钮，适合店庆、周年活动和品牌回顾。', ['周年庆', '店庆'], 'story'),
+  'drinks-menu': poster('酒水单', 'A4 酒水单：两组分类、点线连到右对齐的价格，底部是提示与预约电话，适合酒吧、小馆和咖啡店。', ['菜单', '酒水'], 'a4'),
+  'teatime-set': poster('下午茶套餐', '三层托盘配一行行说明，右侧是双人与单人价，底下一个预约按钮，适合下午茶、甜品套餐和节日限定。', ['套餐', '下午茶'], 'a4'),
+  'booking-slip': poster('预约卡', '一张绿色预约卡：本周剩余空位、三个时段各自剩几位，底部是电话与预约按钮，适合工作室、咨询和门店预约。', ['预约', '时段'], 'square'),
+  'referral': poster('老带新', '蓝色渐变上的邀请码大字与三步奖励说明，适合老带新、邀请返现和会员裂变。', ['邀约', '返现'], 'square'),
+  'franchise': poster('招商加盟', '三张数据卡分别写投资、回本和门店数，配四步开店说明与手册按钮，适合招商加盟和渠道合作。', ['招商', '加盟'], 'story'),
+  'quote-sheet': poster('报价单', 'A4 报价单：客户与日期在左、合计在右，四行项目带金额，底下一枚确认按钮与条款，适合自由职业与工作室报价。', ['报价', '商务'], 'a4'),
 }
 
 const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument> = {
@@ -5534,6 +5557,16 @@ const freeformFactories: Record<FreeformTemplateSeriesId, () => FreeformDocument
   'event-recap': createEventRecapDocument,
   'x-post': createXPostDocument,
   'webinar-invite': createWebinarInviteDocument,
+  coupon: createCouponDocument,
+  'flash-sale': createFlashSaleDocument,
+  'member-card': createMemberCardDocument,
+  'anniversary-sale': createAnniversarySaleDocument,
+  'drinks-menu': createDrinksMenuDocument,
+  'teatime-set': createTeatimeSetDocument,
+  'booking-slip': createBookingSlipDocument,
+  referral: createReferralDocument,
+  franchise: createFranchiseDocument,
+  'quote-sheet': createQuoteSheetDocument,
 }
 
 /**
@@ -5706,6 +5739,17 @@ const freeformSeriesIds: FreeformTemplateSeriesId[] = [
   'event-recap',
   'x-post',
   'webinar-invite',
+  // Shop and print.
+  'coupon',
+  'flash-sale',
+  'member-card',
+  'anniversary-sale',
+  'drinks-menu',
+  'teatime-set',
+  'booking-slip',
+  'referral',
+  'franchise',
+  'quote-sheet',
 ]
 
 function createMarkdownTemplate(series: MarkdownTemplateSeriesId): TemplateDefinition {
