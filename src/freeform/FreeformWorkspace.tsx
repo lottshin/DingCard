@@ -109,6 +109,8 @@ import { BLEND_MODES, LINE_POINTS_MIN, sceneFilterEquals } from './appearance'
 import { FILTER_PRESETS, FILTER_PRESET_SWATCH, filterPresetCss } from './filterPresets'
 import { FreeformExportMenu } from './FreeformExportMenu'
 import { FreeformFindReplaceDialog } from './FreeformFindReplaceDialog'
+import { FreeformLayoutCheckPanel } from './FreeformLayoutCheckPanel'
+import { buildLayoutFixActions, type LayoutIssue } from './layoutFixes'
 import { countFindMatches, findReplaceDocument } from './findReplace'
 import { FreeformShareDialog } from './FreeformShareDialog'
 import { DraftHistoryDialog } from '../app/DraftHistoryDialog'
@@ -1395,6 +1397,10 @@ export function FreeformWorkspace({
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [findReplaceOpen, setFindReplaceOpen] = useState(false)
+  const [layoutCheckOpen, setLayoutCheckOpen] = useState(false)
+  const [layoutChecking, setLayoutChecking] = useState(false)
+  const [layoutCheckIssues, setLayoutCheckIssues] = useState<LayoutIssue[] | null>(null)
+  const [layoutCheckError, setLayoutCheckError] = useState<string | null>(null)
   const [shareResult, setShareResult] = useState<Share | null>(null)
   const [shareRevoking, setShareRevoking] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
@@ -4090,6 +4096,56 @@ export function FreeformWorkspace({
       parentPath: [...activeGroupPath],
       nodes: [node],
     }, label)
+  }
+
+  /** Run the shared export-accuracy layout check across all slides without disturbing the live canvas. */
+  async function runLayoutCheck(overrideDoc?: FreeformDocument) {
+    if (layoutChecking) return
+    setLayoutCheckOpen(true)
+    setLayoutChecking(true)
+    setLayoutCheckError(null)
+    const targetDoc = overrideDoc ?? currentDocumentRef.current
+    const targetIdentityGeneration = documentIdentityGenerationRef.current
+    try {
+      const { runEditorLayoutCheck } = await import('./editorLayoutCheck')
+      const issues = await runEditorLayoutCheck(targetDoc, (src) => ownerStore.images.resolve(src))
+      if (documentIdentityGenerationRef.current !== targetIdentityGeneration) return
+      setLayoutCheckIssues(issues)
+    } catch (error) {
+      setLayoutCheckError(error instanceof Error && error.message.trim() ? error.message : t('排版体检失败，请稍后重试'))
+    } finally {
+      setLayoutChecking(false)
+    }
+  }
+
+  /** Jump straight to the slide and select the node reported by a layout issue. */
+  function selectLayoutIssue(issue: LayoutIssue) {
+    const switching = issue.slideId !== activeSlide.id
+    if (switching) selectSlide(issue.slideId)
+    if (issue.path && issue.path.length > 0) {
+      const targetPath = [...issue.path]
+      const applySelection = () => {
+        setSceneUiState((current) => ({
+          ...current,
+          activeGroupPath: targetPath.slice(0, -1),
+          selectionPaths: [targetPath],
+        }))
+        if (!viewPrefs.panelOpen) updateViewPrefs({ panelOpen: true })
+      }
+      if (switching) requestAnimationFrame(applySelection)
+      else applySelection()
+    }
+  }
+
+  /** Apply one-click safe fixes (overflowing text resize & near-miss alignment snap) in one undo step. */
+  function fixLayoutIssues(targetIssues: readonly LayoutIssue[]) {
+    if (layoutChecking) return
+    const actions = buildLayoutFixActions(targetIssues)
+    if (actions.length === 0) return
+    const changed = applyActionGroup(actions, t('排版一键修复'))
+    if (changed) {
+      requestAnimationFrame(() => void runLayoutCheck(currentDocumentRef.current))
+    }
   }
 
   function deleteSelection() {
@@ -7112,6 +7168,39 @@ export function FreeformWorkspace({
                   <path d="M6.5 9h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                 </svg>
               </button>
+              <button
+                type="button"
+                className={layoutCheckOpen ? 'bar-btn on' : 'bar-btn'}
+                data-testid="layout-check-trigger"
+                disabled={renderScale === null || hasImageEditSession || layoutChecking}
+                onClick={() => {
+                  if (layoutCheckOpen && !layoutChecking) {
+                    setLayoutCheckOpen(false)
+                  } else {
+                    void runLayoutCheck()
+                  }
+                }}
+                title={t('排版体检')}
+                aria-label={t('排版体检')}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path
+                    d="M10 2.5 16.5 5v4.8c0 3.7-2.6 6.8-6.5 7.9-3.9-1.1-6.5-4.2-6.5-7.9V5L10 2.5Z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="m7.2 10.1 2 2 3.8-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
               <FreeformExportMenu
               disabled={renderScale === null || hasImageEditSession}
               exporting={exporting}
@@ -7143,6 +7232,18 @@ export function FreeformWorkspace({
           onDismiss={() => setOperationNotice(null)}
         />
       )}
+
+      <FreeformLayoutCheckPanel
+        open={layoutCheckOpen}
+        checking={layoutChecking}
+        issues={layoutCheckIssues}
+        error={layoutCheckError}
+        onClose={() => setLayoutCheckOpen(false)}
+        onRerun={() => void runLayoutCheck()}
+        onSelectIssue={selectLayoutIssue}
+        onFixIssue={(issue) => fixLayoutIssues([issue])}
+        onFixAll={() => fixLayoutIssues(layoutCheckIssues ?? [])}
+      />
 
       {findReplaceOpen && (
         <FreeformFindReplaceDialog

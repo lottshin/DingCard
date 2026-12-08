@@ -8,6 +8,8 @@ import {
 } from '../imageMasks'
 import { contrastRatio, extractPaletteFromPixels } from '../imagePalette'
 import { buildFreehandPathNode, pointsToSmoothSvgPath, simplifyPoints } from '../freehandDraw'
+import { buildLayoutFixActions, isFixableLayoutIssue, type LayoutIssue } from '../layoutIssues'
+import { reduceFreeformDocument } from '../document'
 import { paletteColorMap, restyleDocument } from '../restyle'
 import { normalizeFreeformDocument } from '../sceneDocument'
 import { createDefaultImageFraming } from '../imageFraming'
@@ -198,5 +200,92 @@ describe('freehandDraw', () => {
     expect(hiNode!.blendMode).toBe('multiply')
     expect(hiNode!.opacity).toBeCloseTo(0.48, 2)
     expect(normalizeFreeformDocument(sampleDocumentWithNodes([hiNode!]))).not.toBeNull()
+  })
+})
+
+describe('layoutIssues auto-fix actions', () => {
+  it('builds safe FreeformAction patches for text-overflow and misalignment issues', () => {
+    const issues: LayoutIssue[] = [
+      {
+        page: 1,
+        slideId: 'slide-1',
+        kind: 'text-overflow',
+        nodeId: 'title-1',
+        node: '标题',
+        path: ['title-1'],
+        message: '文字超出文本框',
+        fitFontSize: 42,
+      },
+      {
+        page: 1,
+        slideId: 'slide-1',
+        kind: 'misalignment',
+        nodeId: 'card-2',
+        node: '卡片二',
+        path: ['card-2'],
+        message: '左边缘差 6px',
+        alignment: {
+          axis: 'x',
+          anchorId: 'card-1',
+          moves: [{ path: ['card-2'], nodeId: 'card-2', from: 86, to: 80 }],
+        },
+      },
+      {
+        page: 1,
+        slideId: 'slide-1',
+        kind: 'low-contrast',
+        nodeId: 'title-1',
+        node: '标题',
+        path: ['title-1'],
+        message: '对比度偏低',
+      },
+    ]
+
+    expect(issues.map(isFixableLayoutIssue)).toEqual([true, true, false])
+    const actions = buildLayoutFixActions(issues)
+    expect(actions).toHaveLength(2)
+
+    let doc = sampleDocumentWithNodes([
+      {
+        id: 'title-1',
+        name: '标题',
+        locked: false,
+        hidden: false,
+        type: 'text',
+        x: 80,
+        y: 80,
+        width: 400,
+        height: 100,
+        rotation: 0,
+        scale: 1,
+        text: 'Hello',
+        fontSize: 64,
+        fontFamily: "'Noto Sans SC', sans-serif",
+        textFill: { type: 'solid', color: '#111111' },
+        align: 'left',
+        fontWeight: 'bold',
+      },
+      {
+        id: 'card-2',
+        name: '卡片二',
+        locked: false,
+        hidden: false,
+        type: 'shape',
+        shape: 'rect',
+        x: 86,
+        y: 220,
+        width: 400,
+        height: 120,
+        rotation: 0,
+        scale: 1,
+        fill: { type: 'solid', color: '#f4f4f5' },
+        stroke: 'transparent',
+        strokeWidth: 0,
+      },
+    ])
+    for (const action of actions) doc = reduceFreeformDocument(doc, action)
+    const [title, card] = doc.slides[0].nodes
+    expect(title.type === 'text' && title.fontSize).toBe(42)
+    expect(card.x).toBe(80)
   })
 })
