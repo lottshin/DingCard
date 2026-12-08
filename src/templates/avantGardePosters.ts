@@ -330,7 +330,7 @@ export function createAcidBloomDocument(): FreeformDocument {
       letterSpacing: 4,
       textFill: solid('#d8ff5f'),
     }),
-    textNode('NO. 07', 856, 54, 160, 34, {
+    textNode('NO. 07', 736, 54, 280, 34, {
       name: '标本编号',
       fontSize: 20,
       fontWeight: 'bold',
@@ -401,15 +401,48 @@ export function createCyanotypeFloraDocument(): FreeformDocument {
     'M 582 482 C 636 454 668 412 682 366',
     'M 592 414 C 556 386 540 350 536 314',
   ].join(' ')
-  const fernStem = 'M 140 600 C 172 456 222 324 320 180'
-  const fernLeaflets: string[] = []
-  for (let index = 0; index < 11; index += 1) {
-    const t = index / 10
-    const x = 140 + 180 * t
-    const y = 600 - 420 * t
-    const length = 116 - index * 6
-    fernLeaflets.push(`M ${x} ${y} Q ${x - length * 0.55} ${y - 54} ${x - length} ${y - 76}`)
-    fernLeaflets.push(`M ${x + 4} ${y - 10} Q ${x + length * 0.5} ${y - 66} ${x + length * 0.92} ${y - 92}`)
+  // Organic curved botanical fern frond drawn in the same 1:1 840×840 specimen space
+  const fernStem = 'M 218 712 C 254 570 318 424 446 248'
+  const fernPinnae: string[] = []
+  for (let index = 0; index < 9; index += 1) {
+    const t = (index + 0.6) / 9.8
+    // Cubic Bézier point + tangent along fernStem: P0(218,712), P1(254,570), P2(318,424), P3(446,248)
+    const u = 1 - t
+    const sx = u * u * u * 218 + 3 * u * u * t * 254 + 3 * u * t * t * 318 + t * t * t * 446
+    const sy = u * u * u * 712 + 3 * u * u * t * 570 + 3 * u * t * t * 424 + t * t * t * 248
+    const tx = 3 * u * u * (254 - 218) + 6 * u * t * (318 - 254) + 3 * t * t * (446 - 318)
+    const ty = 3 * u * u * (570 - 712) + 6 * u * t * (424 - 570) + 3 * t * t * (248 - 424)
+    const tLen = Math.hypot(tx, ty)
+    const ux = tx / tLen
+    const uy = ty / tLen
+    // Left and right normals along the arching frond
+    const nx = -uy
+    const ny = ux
+    const envelope = Math.sin(t * Math.PI * 0.88 + 0.18)
+    const len = 112 * envelope + 24
+    const w = 13 * envelope + 4.5
+    for (const side of [-1, 1] as const) {
+      const dx = (nx * side * 0.88 + ux * 0.48)
+      const dy = (ny * side * 0.88 + uy * 0.48)
+      const dLen = Math.hypot(dx, dy)
+      const bx = dx / dLen
+      const by = dy / dLen
+      const px = -by * side
+      const py = bx * side
+      const tipX = sx + bx * len
+      const tipY = sy + by * len
+      const c1x = sx + bx * (len * 0.35) + px * w
+      const c1y = sy + by * (len * 0.35) + py * w
+      const c2x = sx + bx * (len * 0.72) + px * (w * 0.55)
+      const c2y = sy + by * (len * 0.72) + py * (w * 0.55)
+      const c3x = sx + bx * (len * 0.68) - px * (w * 0.45)
+      const c3y = sy + by * (len * 0.68) - py * (w * 0.45)
+      const c4x = sx + bx * (len * 0.28) - px * (w * 0.65)
+      const c4y = sy + by * (len * 0.28) - py * (w * 0.65)
+      fernPinnae.push(
+        `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} C ${c3x.toFixed(1)} ${c3y.toFixed(1)} ${c4x.toFixed(1)} ${c4y.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)} Z`,
+      )
+    }
   }
   const orbit = 'M 190 610 A 350 350 0 1 1 890 610 A 350 350 0 1 1 190 610 Z'
   const tickMarks = Array.from({ length: 48 }, (_, index) => {
@@ -452,15 +485,15 @@ export function createCyanotypeFloraDocument(): FreeformDocument {
       strokeWidth: 5,
       opacity: 0.9,
     }),
-    pathNode(fernStem, 180, 330, 720, 650, [360, 650], { type: 'transparent' }, {
+    pathNode(fernStem, 120, 190, 840, 840, [840, 840], { type: 'transparent' }, {
       name: '蕨叶主茎',
-      stroke: '#d9f7f4',
-      strokeWidth: 6,
+      stroke: '#e6ffff',
+      strokeWidth: 4.5,
+      opacity: 0.94,
     }),
-    pathNode(fernLeaflets.join(' '), 180, 330, 720, 650, [360, 650], { type: 'transparent' }, {
+    pathNode(fernPinnae.join(' '), 120, 190, 840, 840, [840, 840], linear([[0, '#f0ffff'], [0.6, '#b8f0f4'], [1, '#6ecad8']], 135), {
       name: '蕨叶侧脉',
-      stroke: '#d9f7f4',
-      strokeWidth: 4,
+      blendMode: 'screen',
       opacity: 0.92,
     }),
     shapeNode('ellipse', 710, 760, 150, 150, radial([[0, '#e8ffff'], [0.7, '#8ed7df'], [1, '#1e6f8e']]), {
@@ -553,8 +586,11 @@ export function createCyanotypeFloraDocument(): FreeformDocument {
  * 1080 × 1920. Every layer has its own shadow so the page feels physical.
  */
 export function createPaperTheatreDocument(): FreeformDocument {
-  const figure = 'M 46 126 L 30 218 L 52 218 L 70 152 L 88 218 L 110 218 L 94 126 Z'
-  const curtainLeft = 'M 0 0 L 250 0 C 220 180 250 360 196 520 L 0 620 Z'
+  // Poetic cloaked stage silhouette standing cleanly on the spotlighted stage floor
+  const figure = 'M 72 64 C 54 64 42 82 38 118 L 20 220 C 48 228 96 228 124 220 L 108 122 C 118 106 126 92 132 76 C 122 72 112 80 100 94 C 94 74 84 64 72 64 Z'
+  // Curtain hugs the inner arch curve (radius 286 centered at 286,286) so zero square corners stick out!
+  const curtainLeft = 'M 0 636 L 0 286 A 286 286 0 0 1 212 9.8 C 174 176 176 376 112 560 L 0 636 Z'
+  const spotlightCone = 'M 210 176 L 362 176 L 516 636 L 56 636 Z'
   const arches = [
     { x: 70, y: 190, w: 940, h: 920, fill: '#d95d43', shadow: '#7c2d20' },
     { x: 128, y: 248, w: 824, h: 862, fill: '#ef8a63', shadow: '#9b3f2d' },
@@ -583,28 +619,35 @@ export function createPaperTheatreDocument(): FreeformDocument {
       name: `纸雕拱门${index + 1}`,
       shadow: { color: arch.shadow, blur: index === 0 ? 26 : 18, offsetX: 10, offsetY: 14 },
     })),
-    shapeNode('ellipse', 430, 500, 220, 220, radial([[0, '#ffe7a3'], [0.72, '#e9b44c'], [1, '#c77b2e']]), {
+    pathNode(spotlightCone, 254, 374, 572, 736, [572, 736], linear([[0, '#ffe7a3'], [1, '#2a1820']], 180), {
+      name: '舞台追光',
+      blendMode: 'screen',
+      opacity: 0.22,
+    }),
+    shapeNode('ellipse', 438, 492, 204, 204, radial([[0, '#ffe9a8'], [0.72, '#e9b44c'], [1, '#c77b2e']]), {
       name: '纸月亮',
       shadow: { color: '#f6c453', blur: 34, offsetX: 0, offsetY: 0 },
     }),
     pathNode(curtainLeft, 254, 374, 286, 736, [286, 736], solid('#a52f3d'), {
       name: '左幕',
-      opacity: 0.94,
+      shadow: { color: '#160d12', blur: 16, offsetX: 8, offsetY: 4 },
     }),
     pathNode(curtainLeft, 540, 374, 286, 736, [286, 736], solid('#a52f3d'), {
       name: '右幕',
       flipX: true,
-      opacity: 0.94,
+      shadow: { color: '#160d12', blur: 16, offsetX: -8, offsetY: 4 },
     }),
     shapeNode('rect', 254, 1010, 572, 100, linear([[0, '#b66a3c'], [1, '#7a3b28']], 180), {
       name: '舞台地板',
     }),
     lineNode(254, 1010, 572, '#f1e6d3', 2, { name: '舞台前沿', opacity: 0.5 }),
-    shapeNode('ellipse', 510, 844, 60, 60, solid('#f1e6d3'), {
+    shapeNode('ellipse', 514, 804, 52, 52, solid('#f1e6d3'), {
       name: '人偶头',
+      shadow: { color: '#160d12', blur: 14, offsetX: 4, offsetY: 6 },
     }),
-    pathNode(figure, 470, 820, 140, 240, [140, 240], solid('#f1e6d3'), {
+    pathNode(figure, 468, 796, 144, 224, [144, 224], solid('#f1e6d3'), {
       name: '人偶身体',
+      shadow: { color: '#160d12', blur: 14, offsetX: 4, offsetY: 6 },
     }),
     textNode('I', 92, 1124, 56, 48, {
       name: '幕次一',
@@ -668,9 +711,9 @@ export function createTypeRiotDocument(): FreeformDocument {
     const width = index % 7 === 0 ? 8 : index % 3 === 0 ? 4 : 2
     return `M ${index * 10} 0 L ${index * 10} 90 L ${index * 10 + width} 90 L ${index * 10 + width} 0 Z`
   }).join(' ')
-  const halftone = Array.from({ length: 8 }, (_, row) => Array.from({ length: 8 }, (_, column) => {
+  const halftone = Array.from({ length: 4 }, (_, row) => Array.from({ length: 10 }, (_, column) => {
     const radius = 2 + ((row + column) % 4)
-    return `M ${column * 20 + 10 - radius} ${row * 20 + 10} a ${radius} ${radius} 0 1 0 ${radius * 2} 0 a ${radius} ${radius} 0 1 0 ${-radius * 2} 0 Z`
+    return `M ${column * 22 + 11 - radius} ${row * 22 + 11} a ${radius} ${radius} 0 1 0 ${radius * 2} 0 a ${radius} ${radius} 0 1 0 ${-radius * 2} 0 Z`
   }).join(' ')).join(' ')
 
   const slide = makeSlide('海报', 1080, 1920, solid('#d7ff00'), [
@@ -702,11 +745,13 @@ export function createTypeRiotDocument(): FreeformDocument {
       rotation: -3,
       shadow: { color: '#0a0a0a', blur: 0, offsetX: 10, offsetY: 12 },
     }),
-    textNode('BREAK THE GRID →', 72, 348, 800, 46, {
+    textNode('BREAK THE GRID →', 72, 356, 800, 46, {
       name: '切片文字一',
       fontSize: 31,
       fontFamily: DISPLAY,
       letterSpacing: 2,
+      rotation: -3,
+      verticalAlign: 'middle',
       textFill: solid('#0a0a0a'),
     }),
     textNode('SOME', 0, 438, 1080, 228, {
@@ -723,7 +768,7 @@ export function createTypeRiotDocument(): FreeformDocument {
       letterSpacing: -11,
       textFill: solid('#0a0a0a'),
     }),
-    pathNode(halftone, 54, 980, 220, 220, [160, 160], solid('#0a0a0a'), {
+    pathNode(halftone, 54, 988, 220, 88, [220, 88], solid('#0a0a0a'), {
       name: '网点垃圾',
       opacity: 0.92,
     }),
@@ -854,7 +899,7 @@ export function createHanziRiftDocument(): FreeformDocument {
       textFill: solid('#7c2d20'),
     }),
     lineNode(66, 112, 948, '#7c2d20', 2, { name: '顶线' }),
-    textNode('汉字结构与书写实验展', 68, 1140, 944, 84, {
+    textNode('汉字结构与书写实验展', 68, 1158, 944, 84, {
       name: '副标题',
       fontSize: 56,
       fontFamily: SERIF,
@@ -863,19 +908,19 @@ export function createHanziRiftDocument(): FreeformDocument {
       letterSpacing: 6,
       textFill: solid('#171512'),
     }),
-    textNode('甲骨、碑刻与屏幕像素的 42 件作品。', 72, 1350, 936, 108, {
+    textNode('甲骨、碑刻与屏幕像素的 42 件作品。', 72, 1272, 936, 96, {
       name: '正文',
       fontSize: 30,
       fontFamily: SERIF,
       lineHeight: 1.6,
       textFill: solid('#5d5145'),
     }),
-    lineNode(72, 1500, 936, '#7c2d20', 2, { name: '信息顶线', opacity: 0.65 }),
+    lineNode(72, 1418, 936, '#7c2d20', 2, { name: '信息顶线', opacity: 0.65 }),
     ...labelValueRows([
       ['展期', '12.12 — 01.08', '一'],
       ['场馆', '字里行间 · 二层展厅', '二'],
       ['入场', '凭预约免费', '三'],
-    ], 72, 1534, 936, 76, '#171512', '#a62f22'),
+    ], 72, 1462, 936, 86, '#171512', '#a62f22', 68),
     textNode('HANZI LAB', 72, 1822, 620, 30, {
       name: '品牌',
       fontSize: 20,
@@ -909,9 +954,14 @@ export function createOutOfOrbitDocument(): FreeformDocument {
   const stars = Array.from({ length: 26 }, (_, index) => {
     const x = 1080 + ((index * 173) % 800)
     const y = 90 + ((index * 257) % 900)
+    // Keep crisp open sky behind the coordinate readout, planet caption, and issue number.
+    const inCoords = x >= 1060 && x <= 1460 && y >= 895 && y <= 1030
+    const inCaption = x >= 1100 && x <= 1430 && y >= 515 && y <= 610
+    const inIssue = x >= 1610 && x <= 1880 && y >= 840 && y <= 1050
+    if (inCoords || inCaption || inIssue) return ''
     const radius = index % 5 === 0 ? 4 : 2
     return `M ${x - radius} ${y} L ${x + radius} ${y} M ${x} ${y - radius} L ${x} ${y + radius}`
-  }).join(' ')
+  }).filter(Boolean).join(' ')
 
   const slide = makeSlide('封面', 1920, 1080, solid('#f1eee6'), [
     pathNode('M 1040 0 L 1920 0 L 1920 1080 L 920 1080 Z', 0, 0, 1920, 1080, [1920, 1080], solid('#0b0c10'), {
@@ -940,8 +990,8 @@ export function createOutOfOrbitDocument(): FreeformDocument {
     shapeNode('ellipse', 1830, 760, 54, 54, solid('#f1eee6'), {
       name: '远端卫星',
     }),
-    lineNode(1510, 690, 360, '#f97316', 4, { name: '行星标注线', opacity: 0.9 }),
-    textNode('KEPLER — 186F', 1510, 716, 360, 32, {
+    lineNode(1124, 540, 260, '#f97316', 3.5, { name: '行星标注线', opacity: 0.9 }),
+    textNode('KEPLER — 186F', 1124, 558, 280, 32, {
       name: '行星编号',
       fontSize: 18,
       fontWeight: 'bold',
@@ -963,11 +1013,12 @@ export function createOutOfOrbitDocument(): FreeformDocument {
       letterSpacing: 3,
       textFill: solid('#94a3b8'),
     }),
-    textNode('07', 1640, 884, 220, 130, {
+    textNode('07', 1620, 846, 240, 186, {
       name: '期数大字',
       fontSize: 128,
       fontFamily: PLAYFAIR,
       italic: true,
+      lineHeight: 1.15,
       align: 'right',
       textFill: solid('#f1eee6'),
     }),

@@ -148,8 +148,8 @@ export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, rea
     {
       slideName: 'Poster',
       nodes: {
-        标题: { text: 'ACID BLOOM', fontSize: 40, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 1 },
-        副标题: { text: 'SYNTHETIC BOTANY · NOV 08—DEC 14', fontSize: 18, letterSpacing: 1 },
+        标题: { text: 'SYNTHETIC FLORA', fontSize: 34, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 2 },
+        副标题: { text: 'BOTANICAL ARCHIVE · NOV 08—DEC 14', fontSize: 18, letterSpacing: 1 },
       },
     },
   ],
@@ -205,7 +205,7 @@ export const ENGLISH_TEMPLATE_COPY: Partial<Record<FreeformTemplateSeriesId, rea
     {
       slideName: 'Poster',
       nodes: {
-        巨型汉字: { text: '' },
+        巨型汉字: { text: '\u200B', fontFamily: "'Archivo Black', sans-serif" },
         标题: { text: 'RIFT', fontSize: 250, fontFamily: "'Archivo Black', sans-serif", letterSpacing: -8 },
         英文角标: { text: 'HANZI LAB · 01', fontSize: 19, letterSpacing: 2 },
         副标题: { text: 'HANZI STRUCTURE & WRITING', fontSize: 42, fontFamily: "'Archivo Black', sans-serif", letterSpacing: 1, lineHeight: 1.2 },

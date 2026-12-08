@@ -2,12 +2,6 @@
 
 本文件记录用户可感知的主要变化，不代替提交历史。
 
-## [Unreleased]
-
-### Added
-
-- 新增 6 套先锋视觉纯矢量模板：酸性花 `acid-bloom-freeform`、蓝晒植物志 `cyanotype-flora-freeform`、纸上剧场 `paper-theatre-freeform`、字体暴动 `type-riot-freeform`、汉字裂隙 `hanzi-rift-freeform`、轨道之外 `out-of-orbit-freeform`。每套都有独立的材质或字体母题，支持中英文示例与 MCP 内容槽位，总模板数达 112 套。
-
 ## [0.64.0] - 2026-12-03
 
 ### Added
