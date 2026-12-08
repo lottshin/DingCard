@@ -22,6 +22,7 @@ import { assetDocumentSource } from '../workspaces/assetSource'
 import {
   ChevronLeftIcon,
   CloseIcon,
+  DrawIcon,
   HistoryIcon,
   ImageIcon,
   LayersIcon,
@@ -101,7 +102,7 @@ import { TextEffectSample } from './TextEffectSample'
 import { TEXT_STYLE_PRESETS, presetOnDarkPage, textStylePatch, type TextStylePreset } from './textStyles'
 import { fitPathData, pathStrokeScale } from './pathData'
 import { collageBox, collageById, createCollageGroup, type CollageLayout } from './collageLayouts'
-import { deckColors, deckFonts, type RestyleRequest } from './restyle'
+import { deckColors, deckFonts, paletteColorMap, type Palette, type RestyleRequest } from './restyle'
 import { DeckColorsContext, type DeckColorsValue } from './deckColors'
 import { rangeHasRichTextStyle, restyleRichTextRange, type RichTextStyle } from './richText'
 import { BLEND_MODES, LINE_POINTS_MIN, sceneFilterEquals } from './appearance'
@@ -128,6 +129,23 @@ import {
 import { ImageCropOverlay } from './ImageCropOverlay'
 import { ImageCutoutPanel, type CutoutRunRequest } from './ImageCutoutPanel'
 import type { CutoutProgress } from './imageCutoutAi'
+import { runImageEdgeFade, type EdgeFadeDirection } from './imageCutout'
+import {
+  activeImageMaskPreset,
+  applyImageMaskPreset,
+  extractImageMaskSource,
+  isMaskableImageNode,
+  type ImageMaskPresetId,
+} from './imageMasks'
+import { extractPaletteFromImage, type ExtractedImagePalette } from './imagePalette'
+import {
+  buildFreehandPathNode,
+  pointsToSmoothSvgPath,
+  type DrawPoint,
+  type FreehandBrushStyle,
+} from './freehandDraw'
+import { FreeformDrawPanel } from './FreeformDrawPanel'
+import { ImageToolsPanel } from './ImageToolsPanel'
 import {
   useImageCropSession,
   type ImageCropFinishReason,
@@ -374,7 +392,7 @@ const LINE_ENDPOINT_SIDES: Array<{ id: 'start' | 'end'; label: string }> = [
   { id: 'end', label: '终点' },
 ]
 
-type ToolDrawer = 'templates' | 'styles' | 'text' | 'images' | 'elements'
+type ToolDrawer = 'templates' | 'styles' | 'text' | 'images' | 'elements' | 'draw'
 
 const FREEFORM_TEMPLATES = templatesForWorkspace('freeform')
 /** Two columns in the 288px templates panel. */
@@ -1434,6 +1452,16 @@ export function FreeformWorkspace({
   const [cutoutBusy, setCutoutBusy] = useState(false)
   const [cutoutProgress, setCutoutProgress] = useState<CutoutProgress | null>(null)
   const [cutoutStatus, setCutoutStatus] = useState<string | null>(null)
+  const [extractedPalette, setExtractedPalette] = useState<{ nodeId: string; palette: ExtractedImagePalette } | null>(null)
+  const [brushStyle, setBrushStyle] = useState<FreehandBrushStyle>({
+    mode: 'pen',
+    color: '#1c1b19',
+    strokeWidth: 8,
+    opacity: 1,
+  })
+  const [drawingStroke, setDrawingStroke] = useState<DrawPoint[] | null>(null)
+  const drawingStrokeRef = useRef<DrawPoint[] | null>(null)
+  const drawingPointerIdRef = useRef<number | null>(null)
   const [fileDragActive, setFileDragActive] = useState(false)
   const fileDragDepthRef = useRef(0)
   const [marquee, setMarquee] = useState<MarqueeState | null>(null)
@@ -3909,6 +3937,161 @@ export function FreeformWorkspace({
     }
   }
 
+  /** Swap the selected image (or masked image shape/path) into a shaped mask at the exact same layer index. */
+  function applySelectedImageMask(mask: ImageMaskPresetId) {
+    if (!selectedPath || !isMaskableImageNode(selectedElement) || propertySelectionReadOnly) return
+    if (blockDocumentMutationDuringInteraction()) return
+    const parentPath = selectedPath.slice(0, -1)
+    const siblings = getChildrenAtPath(activeSlide.nodes, parentPath) ?? []
+    const index = siblings.findIndex((node) => node.id === selectedElement.id)
+    if (index < 0) return
+    const nextNode = applyImageMaskPreset(selectedElement, mask, selectedElement.id)
+    applyActionGroup([
+      {
+        type: 'node/delete',
+        slideId: activeSlide.id,
+        parentPath,
+        nodeIds: [selectedElement.id],
+      },
+      {
+        type: 'node/insert-children',
+        slideId: activeSlide.id,
+        parentPath,
+        index,
+        nodes: [nextNode],
+      },
+    ], t('应用图片蒙版'))
+  }
+
+  /** Fade one edge (or soft vignette) of the selected image into transparency (one undo step). */
+  async function runSelectedImageEdgeFade(direction: EdgeFadeDirection) {
+    if (cutoutBusy || !selectedPath || !isImageElement(selectedElement) || propertySelectionReadOnly) return
+    if (blockDocumentMutationDuringInteraction()) return
+    const targetIdentityGeneration = documentIdentityGenerationRef.current
+    const targetUserId = currentOwnerIdRef.current
+    const targetSlideId = activeSlide.id
+    const targetPath = [...selectedPath]
+    const targetNodeId = selectedElement.id
+    const images = ownerStore
+    const resolvedSrc = images.images.resolve(selectedElement.src)
+    if (!resolvedSrc) {
+      setOperationNotice(t('图片尚未就绪，请稍后再试'))
+      return
+    }
+    setCutoutBusy(true)
+    try {
+      const fadedDataUrl = await runImageEdgeFade(resolvedSrc, direction)
+      if (
+        documentIdentityGenerationRef.current !== targetIdentityGeneration
+        || currentOwnerIdRef.current !== targetUserId
+      ) return
+      if (images.remote) await retainImagesNow()
+      const storedSrc = await images.images.put(fadedDataUrl)
+      if (
+        documentIdentityGenerationRef.current !== targetIdentityGeneration
+        || currentOwnerIdRef.current !== targetUserId
+      ) return
+      const currentSlide = currentDocumentRef.current.slides.find((slide) => slide.id === targetSlideId)
+      const currentNode = currentSlide ? findNodeAtPath(currentSlide.nodes, targetPath) : null
+      if (!currentNode || currentNode.id !== targetNodeId || currentNode.type !== 'image') return
+      applyAction({
+        type: 'node/update-content',
+        slideId: targetSlideId,
+        updates: [{ path: targetPath, patch: { src: storedSrc } }],
+      }, t('边缘渐隐'))
+    } catch (error) {
+      showOperationError(error, t('图片边缘渐隐失败，请稍后重试'))
+    } finally {
+      setCutoutBusy(false)
+    }
+  }
+
+  /** Extract a 5-color swatch strip plus WCAG-safe light & dark palettes from the selected photo. */
+  async function extractSelectedImagePalette() {
+    if (cutoutBusy || !isMaskableImageNode(selectedElement)) return
+    const targetNodeId = selectedElement.id
+    const { src } = extractImageMaskSource(selectedElement)
+    const resolvedSrc = ownerStore.images.resolve(src)
+    if (!resolvedSrc) {
+      setOperationNotice(t('图片尚未就绪，请稍后再试'))
+      return
+    }
+    setCutoutBusy(true)
+    try {
+      const palette = await extractPaletteFromImage(resolvedSrc)
+      setExtractedPalette({ nodeId: targetNodeId, palette })
+    } catch (error) {
+      showOperationError(error, t('提取图片配色失败，请稍后重试'))
+    } finally {
+      setCutoutBusy(false)
+    }
+  }
+
+  /** Apply an extracted photo palette across the whole design via document/restyle (one undo step). */
+  function applyExtractedImagePalette(palette: Palette) {
+    const colorMap = paletteColorMap(currentDocumentRef.current, palette)
+    if (colorMap.size === 0) return
+    applyAction({
+      type: 'document/restyle',
+      colors: Object.fromEntries(colorMap),
+    }, t('套用主图配色'))
+  }
+
+  function artboardPointFromEvent(event: React.PointerEvent<SVGSVGElement>): DrawPoint | null {
+    const board = artboardRef.current
+    if (!board || !renderScale) return null
+    const rect = board.getBoundingClientRect()
+    return {
+      x: (event.clientX - rect.left) / renderScale,
+      y: (event.clientY - rect.top) / renderScale,
+    }
+  }
+
+  function onDrawPointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    if (event.button !== 0 || spacePanReady || spacePanning) return
+    event.preventDefault()
+    event.stopPropagation()
+    const pt = artboardPointFromEvent(event)
+    if (!pt) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drawingPointerIdRef.current = event.pointerId
+    drawingStrokeRef.current = [pt]
+    setDrawingStroke([pt])
+  }
+
+  function onDrawPointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (drawingPointerIdRef.current !== event.pointerId || !drawingStrokeRef.current) return
+    event.preventDefault()
+    const pt = artboardPointFromEvent(event)
+    if (!pt) return
+    const prev = drawingStrokeRef.current[drawingStrokeRef.current.length - 1]
+    if (prev && Math.hypot(pt.x - prev.x, pt.y - prev.y) < 2) return
+    const next = [...drawingStrokeRef.current, pt]
+    drawingStrokeRef.current = next
+    setDrawingStroke(next)
+  }
+
+  function finishDrawStroke(event: React.PointerEvent<SVGSVGElement>, commit: boolean) {
+    if (drawingPointerIdRef.current !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    const points = drawingStrokeRef.current
+    drawingPointerIdRef.current = null
+    drawingStrokeRef.current = null
+    setDrawingStroke(null)
+    if (!commit || !points || points.length === 0) return
+    const label = brushStyle.mode === 'highlighter' ? t('荧光笔标记') : t('手绘线条')
+    const node = buildFreehandPathNode(points, brushStyle, `draw-${randomId()}`, label)
+    if (!node) return
+    applyAction({
+      type: 'node/insert-children',
+      slideId: activeSlide.id,
+      parentPath: [...activeGroupPath],
+      nodes: [node],
+    }, label)
+  }
+
   function deleteSelection() {
     if (selection.length === 0) return
     if (blockDocumentMutationDuringInteraction()) return
@@ -4536,6 +4719,14 @@ export function FreeformWorkspace({
         event.preventDefault()
         setContextMenu(null)
         setSlideContextMenu(null)
+        return
+      }
+      if (toolDrawer === 'draw' && event.key === 'Escape') {
+        event.preventDefault()
+        drawingStrokeRef.current = null
+        drawingPointerIdRef.current = null
+        setDrawingStroke(null)
+        setToolDrawer(null)
         return
       }
       const isDocumentShortcut = (
@@ -7079,6 +7270,17 @@ export function FreeformWorkspace({
             <span>{t('元素')}</span>
           </button>
           <button
+            className="freeform-tool"
+            type="button"
+            data-testid="freeform-draw-tool"
+            aria-expanded={toolDrawer === 'draw'}
+            aria-controls="freeform-draw-drawer"
+            onClick={() => toggleToolDrawer('draw')}
+          >
+            <DrawIcon />
+            <span>{t('画笔')}</span>
+          </button>
+          <button
             className="freeform-tool freeform-tool-end freeform-pages-tool"
             type="button"
             data-testid="freeform-pages-tool"
@@ -7258,6 +7460,33 @@ export function FreeformWorkspace({
               </button>
             </div>
             <FreeformElementsPanel onPick={pickElement} />
+          </aside>
+        )}
+
+        {toolDrawer === 'draw' && (
+          <aside
+            className="freeform-drawer"
+            id="freeform-draw-drawer"
+            aria-label={t('画笔')}
+            data-testid="freeform-draw-drawer"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return
+              event.preventDefault()
+              setToolDrawer(null)
+              requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="freeform-draw-tool"]')?.focus())
+            }}
+          >
+            <div className="freeform-drawer-head">
+              <h2>{t('画笔')}</h2>
+              <button className="icon-btn" type="button" aria-label={t('关闭面板')} onClick={() => setToolDrawer(null)}>
+                <CloseIcon />
+              </button>
+            </div>
+            <FreeformDrawPanel
+              brush={brushStyle}
+              onChange={setBrushStyle}
+              onClose={() => setToolDrawer(null)}
+            />
           </aside>
         )}
 
@@ -7707,6 +7936,30 @@ export function FreeformWorkspace({
                         setTextSelection(range ? { path, start: range.start, end: range.end } : null)
                       }}
                     />
+                    {toolDrawer === 'draw' && !spacePanReady && !spacePanning && (
+                      <svg
+                        className="freeform-ui-only freeform-draw-overlay"
+                        data-testid="freeform-draw-overlay"
+                        viewBox={`0 0 ${activeSlide.width} ${activeSlide.height}`}
+                        onPointerDown={onDrawPointerDown}
+                        onPointerMove={onDrawPointerMove}
+                        onPointerUp={(event) => finishDrawStroke(event, true)}
+                        onPointerCancel={(event) => finishDrawStroke(event, false)}
+                      >
+                        {drawingStroke && drawingStroke.length > 0 && (
+                          <path
+                            d={pointsToSmoothSvgPath(drawingStroke)}
+                            fill="none"
+                            stroke={brushStyle.color}
+                            strokeWidth={brushStyle.strokeWidth}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            opacity={brushStyle.opacity ?? (brushStyle.mode === 'highlighter' ? 0.48 : 1)}
+                            style={brushStyle.mode === 'highlighter' ? { mixBlendMode: 'multiply' } : undefined}
+                          />
+                        )}
+                      </svg>
+                    )}
                     {marqueeRect && (
                       <div
                         className="freeform-ui-only freeform-marquee"
@@ -9912,6 +10165,22 @@ export function FreeformWorkspace({
                         progress={cutoutProgress}
                         statusNote={cutoutStatus}
                         onRun={(request) => void runSelectedImageCutout(request)}
+                      />
+                    </InspectorSection>
+                  )}
+
+                  {isMaskableImageNode(selectedElement) && (
+                    <InspectorSection title={t('蒙版与配色')} testId="inspector-image-tools">
+                      <ImageToolsPanel
+                        disabled={propertySelectionReadOnly}
+                        busy={cutoutBusy}
+                        activeMask={activeImageMaskPreset(selectedElement)}
+                        canEdgeFade={isImageElement(selectedElement)}
+                        extractedPalette={extractedPalette?.nodeId === selectedElement.id ? extractedPalette.palette : null}
+                        onApplyMask={applySelectedImageMask}
+                        onEdgeFade={(dir) => void runSelectedImageEdgeFade(dir)}
+                        onExtractPalette={() => void extractSelectedImagePalette()}
+                        onApplyPalette={applyExtractedImagePalette}
                       />
                     </InspectorSection>
                   )}

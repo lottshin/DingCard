@@ -3042,6 +3042,146 @@ html.theme-anim * {
   background: var(--surface-subtle, rgba(127, 127, 127, 0.08));
 }
 
+.draw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.draw-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.draw-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.draw-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.draw-swatch:hover {
+  transform: scale(1.08);
+}
+
+.draw-swatch.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.draw-hint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.draw-done-btn {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.freeform-draw-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.image-tools-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.image-mask-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.image-mask-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.image-mask-tile svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.78;
+}
+
+.image-mask-tile:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+.image-mask-tile.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.image-fade-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.image-fade-btn {
+  flex: 1 1 calc(33% - 4px);
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.image-palette-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle, rgba(127, 127, 127, 0.08));
+}
+
+.image-palette-swatches {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.image-palette-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
 .freeform-inspector .inspector-delete {
   width: 100%;
   height: 32px;

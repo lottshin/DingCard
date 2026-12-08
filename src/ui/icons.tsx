@@ -179,6 +179,16 @@ export function StylesIcon(props: IconProps) {
   )
 }
 
+/** A pen tip, for the 画笔 (freehand drawing) tool. */
+export function DrawIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m11.6 2.6 1.8 1.8a1 1 0 0 1 0 1.4L6.3 12.9l-3.3.8.8-3.3 7.1-7.1a1 1 0 0 1 1.4 0Z" />
+      <path d="m9.6 4.6 1.8 1.8" />
+    </Icon>
+  )
+}
+
 export function AssetsIcon(props: IconProps) {
   return (
     <Icon {...props}>

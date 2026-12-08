@@ -91,8 +91,8 @@ Built with `create_document_from_content` and `check_document(fix: true)`—a 16
 Click any element and edit it directly on the page. Multi-page designs can mix different canvas sizes inside one file.
 
 - **Text & fonts**: inline bold, color, highlight, underline, strikethrough, and per-word font size. Includes 16 text styles (neon, outline, 3D, marker, label backgrounds) and custom font imports (`TTF / OTF / WOFF / WOFF2`) used in both canvas and export.
-- **Images**: drag inside the frame or pull the eight crop handles to reframe, add rounded corners, frames, and filters, or remove backgrounds locally in one click (0 MB instant solid-color removal, lazy Apache-2.0 AI cutout for objects/portraits, plus smooth sticker borders). Self-hosted instances also search commercial-safe stock photos directly in the drawer.
-- **Vector & data**: 97 searchable line icons, 48 hand-drawn lines, stickers and labels, editable tables, timelines, QR codes, and bar/ring/line/radar charts (paste whole columns from a spreadsheet).
+- **Images**: drag inside the frame or pull the eight crop handles to reframe, add rounded corners, frames, filters, one-click shaped masks (circle, arch, capsule, diamond, hexagon, star, heart) and edge fades, extract WCAG-safe light/dark palettes from any photo to restyle the whole deck, or remove backgrounds locally in one click (0 MB instant solid-color removal, lazy Apache-2.0 AI cutout for objects/portraits, plus smooth sticker borders). Self-hosted instances also search commercial-safe stock photos directly in the drawer.
+- **Vector, drawing & data**: freehand pen & multiply highlighter drawing directly on the canvas (saved as editable vector paths), 97 searchable line icons, 48 hand-drawn lines, stickers and labels, editable tables, timelines, QR codes, and bar/ring/line/radar charts (paste whole columns from a spreadsheet).
 - **Global styling**: swap the palette or font pairing across an entire deck in one click, or use "Replace all" on any single color or font.
 - **Layers & export**: rename, group, lock, hide, and export as PNG, JPG, PDF, ZIP, one stitched long image, or a 3×3 WeChat Moments grid.
 

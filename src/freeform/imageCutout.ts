@@ -582,3 +582,63 @@ export function pixelsToPngDataUrl(rgba: Uint8ClampedArray, width: number, heigh
   ctx.putImageData(imageData, 0, 0)
   return canvas.toDataURL('image/png')
 }
+
+export type EdgeFadeDirection = 'bottom' | 'top' | 'left' | 'right' | 'vignette'
+
+/**
+ * Smoothly fade one edge (or all four edges in vignette mode) into transparency
+ * so a photo melts seamlessly into any poster background.
+ */
+export function applyEdgeFade(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  direction: EdgeFadeDirection,
+  strength = 0.42,
+): PixelBuffer {
+  const out = new Uint8ClampedArray(rgba)
+  if (width <= 0 || height <= 0) return { rgba: out, width, height }
+  const ratio = clamp(strength, 0.1, 0.85)
+  const smoothstep = (t: number) => {
+    const c = clamp(t, 0, 1)
+    return c * c * (3 - 2 * c)
+  }
+
+  for (let y = 0; y < height; y += 1) {
+    const ny = height > 1 ? y / (height - 1) : 0.5
+    for (let x = 0; x < width; x += 1) {
+      const nx = width > 1 ? x / (width - 1) : 0.5
+      let factor = 1
+      if (direction === 'bottom') {
+        factor = smoothstep((1 - ny) / ratio)
+      } else if (direction === 'top') {
+        factor = smoothstep(ny / ratio)
+      } else if (direction === 'left') {
+        factor = smoothstep(nx / ratio)
+      } else if (direction === 'right') {
+        factor = smoothstep((1 - nx) / ratio)
+      } else {
+        const dx = (nx - 0.5) * 2
+        const dy = (ny - 0.5) * 2
+        const r = Math.sqrt(dx * dx + dy * dy)
+        const inner = Math.max(0.05, 1 - ratio)
+        factor = smoothstep((1.05 - r) / Math.max(0.05, 1.05 - inner))
+      }
+      if (factor < 1) {
+        const off = (y * width + x) * 4
+        out[off + 3] = clampByte(out[off + 3] * factor)
+      }
+    }
+  }
+  return { rgba: out, width, height }
+}
+
+export async function runImageEdgeFade(
+  src: string,
+  direction: EdgeFadeDirection,
+  strength = 0.42,
+): Promise<string> {
+  const { rgba, width, height } = await loadImageToPixels(src, 1800)
+  const faded = applyEdgeFade(rgba, width, height, direction, strength)
+  return pixelsToPngDataUrl(faded.rgba, faded.width, faded.height)
+}
