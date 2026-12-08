@@ -27,7 +27,9 @@ import { isMarkdownDocument } from '../../../src/drafts'
 import { gridCells, isGridPage } from '../../../src/exportGrid'
 import { BrowserPool } from './browserPool'
 import { createStaticServer } from './staticServer'
+import { cutoutRuntimeEnvConfig, installCutoutAssetRoutes } from './cutoutCache'
 import { browserFetcher, FontCache, fontCacheDir, fontsSource, payloadFontStacks, WebFontRoutes, type FontFallback } from './webFonts'
+import type { CutoutModelId, CutoutMode, CutoutRuntimeConfig } from '../../../src/freeform/imageCutoutAi'
 
 const RENDER_TIMEOUT_MS = 120_000
 const BUILD_TIMEOUT_MS = 5 * 60_000
@@ -270,10 +272,36 @@ interface RenderPageOutput {
   grid: boolean
 }
 
+export interface CutoutRenderPayload {
+  src: string
+  mode?: CutoutMode
+  model?: CutoutModelId
+  tolerance?: number
+  feather?: number
+  trim?: boolean
+  outlineWidth?: number
+  outlineColor?: string
+  maxEdge?: number
+  preferChinaMirror?: boolean
+  config?: CutoutRuntimeConfig
+}
+
+export interface CutoutPageData {
+  dataUrl: string
+  previewDataUrl: string
+  width: number
+  height: number
+  modeUsed: 'solid' | 'ai' | 'passthrough'
+  modelUsed?: CutoutModelId
+  trimmed: boolean
+  hasTransparency: boolean
+}
+
 type RenderPayload =
   | { document: unknown; inspect?: boolean; output?: RenderPageOutput }
   | { markdown: unknown }
   | { html: { source: string; width?: number; height?: number } }
+  | { cutout: CutoutRenderPayload }
 
 interface RenderPageLong {
   dataUrl: string
@@ -289,6 +317,7 @@ type PageResult = {
   long?: RenderPageLong
   inspected?: InspectedSlide[]
   imported?: { document: unknown; notes: HtmlImportNote[] }
+  cutout?: CutoutPageData
   /** Set here, not by the page: the web fonts the page went without. */
   fonts?: FontFallback
 }
@@ -315,6 +344,9 @@ async function runInBrowser(payload: RenderPayload, port: number): Promise<PageR
     page.on('pageerror', (error) => pageErrors.push(String(error)))
     try {
       await fonts.install(page)
+      if ('cutout' in payload) {
+        await installCutoutAssetRoutes(page)
+      }
       // The callback and evaluate bodies below run inside the browser page; use
       // globalThis so this Node module needs no DOM type library.
       await page.addInitScript(
@@ -626,4 +658,141 @@ export async function renderMarkdownDocument(
   // Page count is only known after in-browser pagination: write whatever
   // pages the render page produced, in produced order.
   return runRender({ markdown: value }, null, options)
+}
+
+export interface CutoutOptions {
+  src: string
+  mode?: CutoutMode
+  model?: CutoutModelId
+  tolerance?: number
+  feather?: number
+  trim?: boolean
+  outlineWidth?: number
+  outlineColor?: string
+  maxEdge?: number
+  outputPath?: string
+  distDir?: string
+}
+
+export type CutoutRenderResult =
+  | {
+    ok: true
+    dataUrl: string
+    previewDataUrl: string
+    width: number
+    height: number
+    modeUsed: 'solid' | 'ai' | 'passthrough' | 'external-api'
+    modelUsed?: CutoutModelId
+    trimmed: boolean
+    hasTransparency: boolean
+    path?: string
+    bytes?: number
+  }
+  | { ok: false; error: string }
+
+async function callExternalRemoveBg(src: string, endpoint: string, apiKey?: string): Promise<string> {
+  let bytes: Uint8Array
+  let mime = 'image/png'
+  if (src.startsWith('data:')) {
+    const match = /^data:([^;,]+);base64,(.+)$/i.exec(src)
+    if (!match) throw new Error('外部抠图仅支持 Base64 data URL 或 HTTP 图片地址')
+    mime = match[1]
+    bytes = Buffer.from(match[2], 'base64')
+  } else {
+    const res = await fetch(src)
+    if (!res.ok) throw new Error(`拉取待抠图源图片失败（HTTP ${res.status}）`)
+    mime = res.headers.get('content-type')?.split(';')[0] || 'image/png'
+    bytes = new Uint8Array(await res.arrayBuffer())
+  }
+  const form = new FormData()
+  const ext = mime.includes('jpeg') ? 'jpg' : mime.includes('webp') ? 'webp' : 'png'
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  form.append('image_file', new Blob([copy.buffer], { type: mime }), `input.${ext}`)
+  const headers: Record<string, string> = {}
+  if (apiKey) headers['X-Api-Key'] = apiKey
+  const res = await fetch(endpoint, { method: 'POST', headers, body: form })
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => '')).slice(0, 200)
+    throw new Error(`外部抠图接口返回 HTTP ${res.status}${detail ? `：${detail}` : ''}`)
+  }
+  const outBytes = Buffer.from(await res.arrayBuffer())
+  return `data:image/png;base64,${outBytes.toString('base64')}`
+}
+
+/**
+ * Remove background from an image (solid-color 0 MB instant flood-fill, lazy
+ * Apache-2.0 ONNX u2netp/MODNet cached on disk, or optional external API).
+ */
+export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderResult> {
+  let distDir: string
+  try {
+    distDir = options.distDir ? path.resolve(options.distDir) : await resolveFrontend()
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+
+  let workingSrc = options.src
+  let usedExternalApi = false
+  const externalUrl = process.env.DINGCARD_REMOVE_BG_URL?.trim()
+  if (externalUrl && options.mode !== 'solid') {
+    try {
+      workingSrc = await callExternalRemoveBg(
+        options.src,
+        externalUrl,
+        process.env.DINGCARD_REMOVE_BG_KEY?.trim() || undefined,
+      )
+      usedExternalApi = true
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+  }
+
+  const server = await createStaticServer(distDir)
+  try {
+    const envCfg = cutoutRuntimeEnvConfig()
+    const payload: RenderPayload = {
+      cutout: {
+        src: workingSrc,
+        mode: usedExternalApi ? 'auto' : (options.mode ?? 'auto'),
+        model: options.model ?? 'general',
+        tolerance: options.tolerance,
+        feather: options.feather,
+        trim: options.trim ?? true,
+        outlineWidth: options.outlineWidth ?? 0,
+        outlineColor: options.outlineColor ?? '#ffffff',
+        maxEdge: options.maxEdge ?? 1800,
+        ...(Object.keys(envCfg).length > 0 ? { config: envCfg } : {}),
+      },
+    }
+    const result = await runInBrowser(payload, server.port)
+    if (!result.cutout) return { ok: false, error: '渲染页未返回抠图结果' }
+    const cutout = result.cutout
+    let writtenPath: string | undefined
+    let writtenBytes: number | undefined
+    if (options.outputPath?.trim()) {
+      const target = path.resolve(options.outputPath.trim())
+      await mkdir(path.dirname(target), { recursive: true })
+      const pngBytes = dataUrlToBuffer(cutout.dataUrl)
+      await writeFile(target, pngBytes)
+      writtenPath = target
+      writtenBytes = pngBytes.byteLength
+    }
+    return {
+      ok: true,
+      dataUrl: cutout.dataUrl,
+      previewDataUrl: cutout.previewDataUrl,
+      width: cutout.width,
+      height: cutout.height,
+      modeUsed: usedExternalApi ? 'external-api' : cutout.modeUsed,
+      ...(cutout.modelUsed && !usedExternalApi ? { modelUsed: cutout.modelUsed } : {}),
+      trimmed: cutout.trimmed,
+      hasTransparency: cutout.hasTransparency,
+      ...(writtenPath ? { path: writtenPath, bytes: writtenBytes } : {}),
+    }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  } finally {
+    await server.close().catch(() => undefined)
+  }
 }

@@ -65,6 +65,7 @@ import { sliceIntoGrid } from '../exportGrid'
 import { onWhite } from '../exportOpaque'
 import type { HtmlImportNote } from '../freeform/htmlImport'
 import { runHtmlImport, type HtmlImportPayload } from './htmlImportRun'
+import type { CutoutModelId, CutoutMode, CutoutRuntimeConfig } from '../freeform/imageCutoutAi'
 import '../styles.css'
 
 /** How a freeform document's pages are written out. */
@@ -80,10 +81,36 @@ interface RenderOutput {
   grid: boolean
 }
 
+interface CutoutPayload {
+  src: string
+  mode?: CutoutMode
+  model?: CutoutModelId
+  tolerance?: number
+  feather?: number
+  trim?: boolean
+  outlineWidth?: number
+  outlineColor?: string
+  maxEdge?: number
+  preferChinaMirror?: boolean
+  config?: CutoutRuntimeConfig
+}
+
+interface CutoutPageResult {
+  dataUrl: string
+  previewDataUrl: string
+  width: number
+  height: number
+  modeUsed: 'solid' | 'ai' | 'passthrough'
+  modelUsed?: CutoutModelId
+  trimmed: boolean
+  hasTransparency: boolean
+}
+
 interface RenderPayload {
   document?: unknown
   markdown?: unknown
   html?: HtmlImportPayload
+  cutout?: CutoutPayload
   inspect?: boolean
   output?: Partial<RenderOutput>
 }
@@ -145,6 +172,7 @@ export type RenderResult =
   | { ok: true; slides: RenderedSlide[]; long?: { dataUrl: string; width: number; height: number; scale: number } }
   | { ok: true; inspected: InspectedSlide[] }
   | { ok: true; imported: { document: FreeformDocument; notes: HtmlImportNote[] } }
+  | { ok: true; cutout: CutoutPageResult }
   | { ok: false; error: string }
 
 const EXPORT_IMAGE_WAIT_MS = 3_500
@@ -176,6 +204,27 @@ async function previewOf(dataUrl: string, width: number, height: number): Promis
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.drawImage(image, 0, 0, canvas.width, canvas.height)
   return canvas.toDataURL('image/jpeg', 0.82)
+}
+
+/** Checkerboard-backed JPEG preview so transparent cutouts and white borders stay visible. */
+async function cutoutPreviewOf(dataUrl: string, width: number, height: number): Promise<string> {
+  const image = new Image()
+  image.src = dataUrl
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = PREVIEW_WIDTH
+  canvas.height = Math.max(1, Math.round((height / width) * PREVIEW_WIDTH))
+  const context = canvas.getContext('2d')
+  if (!context) return dataUrl
+  const tile = 16
+  for (let y = 0; y < canvas.height; y += tile) {
+    for (let x = 0; x < canvas.width; x += tile) {
+      context.fillStyle = ((x / tile + y / tile) & 1) === 0 ? '#f3f4f6' : '#dfe3e8'
+      context.fillRect(x, y, tile, tile)
+    }
+  }
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.84)
 }
 
 function relativeRect(rect: DOMRect, origin: DOMRect): Rect {
@@ -766,6 +815,15 @@ const payload = window.__DINGCARD_RENDER__
 
 if (!payload || typeof payload !== 'object') {
   writeResult({ ok: false, error: '缺少渲染数据（window.__DINGCARD_RENDER__）' })
+} else if (payload.cutout !== undefined) {
+  const cutoutPayload = payload.cutout
+  import('../freeform/imageCutoutAi')
+    .then(({ runImageCutout }) => runImageCutout(cutoutPayload.src, cutoutPayload))
+    .then(async (result) => {
+      const previewDataUrl = await cutoutPreviewOf(result.dataUrl, result.width, result.height)
+      writeResult({ ok: true, cutout: { ...result, previewDataUrl } })
+    })
+    .catch((error: unknown) => writeResult({ ok: false, error: error instanceof Error ? error.message : String(error) }))
 } else if (payload.html !== undefined) {
   runHtmlImport(payload.html).then(
     (outcome) => writeResult(outcome.ok ? { ok: true, imported: { document: outcome.document, notes: outcome.notes } } : outcome),

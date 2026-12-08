@@ -78,6 +78,31 @@ function localImageReader(baseDir: string) {
 }
 
 /**
+ * Resolve one image source string: local file paths (~/, ./, ../, file://, or
+ * existing absolute paths) are read and embedded as data URLs; URLs and data
+ * URLs pass through unchanged.
+ */
+export async function embedLocalImageSource(
+  src: string,
+  baseDir: string = process.cwd(),
+): Promise<{ ok: true; src: string } | { ok: false; error: string }> {
+  const trimmed = src.trim()
+  if (!trimmed) return { ok: false, error: '图片路径或地址为空' }
+  const normalized = !/^[a-z][a-z0-9+.-]*:/i.test(trimmed)
+    && !trimmed.startsWith('/')
+    && !trimmed.startsWith('~')
+    && !trimmed.startsWith('.')
+    ? `./${trimmed}`
+    : trimmed
+  const reader = localImageReader(baseDir)
+  const resolved = await reader.dataUrlFor(normalized)
+  if (reader.failures.length > 0) {
+    return { ok: false, error: `本机图片读取失败：${reader.failures.join('；')}` }
+  }
+  return { ok: true, src: resolved }
+}
+
+/**
  * Root-relative picture srcs ("/uploads/…", as a same-origin deployment saves
  * them) made absolute against `base`, so a document read from one origin
  * renders on any other. Absolute and data URLs pass through untouched.

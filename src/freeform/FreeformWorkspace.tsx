@@ -126,6 +126,8 @@ import {
   type SceneNodePointerState,
 } from './FreeformSceneNodeView'
 import { ImageCropOverlay } from './ImageCropOverlay'
+import { ImageCutoutPanel, type CutoutRunRequest } from './ImageCutoutPanel'
+import type { CutoutProgress } from './imageCutoutAi'
 import {
   useImageCropSession,
   type ImageCropFinishReason,
@@ -1429,6 +1431,9 @@ export function FreeformWorkspace({
   const handledRequestRef = useRef(0)
   const openDraftRef = useRef<(draft: Draft) => void>(() => {})
   const [operationNotice, setOperationNotice] = useState<string | null>(null)
+  const [cutoutBusy, setCutoutBusy] = useState(false)
+  const [cutoutProgress, setCutoutProgress] = useState<CutoutProgress | null>(null)
+  const [cutoutStatus, setCutoutStatus] = useState<string | null>(null)
   const [fileDragActive, setFileDragActive] = useState(false)
   const fileDragDepthRef = useRef(0)
   const [marquee, setMarquee] = useState<MarqueeState | null>(null)
@@ -3818,6 +3823,90 @@ export function FreeformWorkspace({
       },
     ], t('设为背景'))
     if (changed) setSelection([])
+  }
+
+  /** Run local AI or solid-color background removal on the selected image (one undo step). */
+  async function runSelectedImageCutout(request: CutoutRunRequest) {
+    if (cutoutBusy || !selectedPath || !isImageElement(selectedElement) || propertySelectionReadOnly) return
+    if (blockDocumentMutationDuringInteraction()) return
+    const targetIdentityGeneration = documentIdentityGenerationRef.current
+    const targetUserId = currentOwnerIdRef.current
+    const targetSlideId = activeSlide.id
+    const targetPath = [...selectedPath]
+    const targetNodeId = selectedElement.id
+    const images = ownerStore
+    const resolvedSrc = images.images.resolve(selectedElement.src)
+    if (!resolvedSrc) {
+      setOperationNotice(t('图片尚未就绪，请稍后再试'))
+      return
+    }
+    setCutoutBusy(true)
+    setCutoutProgress(null)
+    setCutoutStatus(null)
+    try {
+      const { runImageCutout } = await import('./imageCutoutAi')
+      const result = await runImageCutout(resolvedSrc, {
+        mode: request.mode,
+        model: request.model,
+        tolerance: request.tolerance,
+        trim: request.trim,
+        outlineWidth: request.outlineWidth,
+        outlineColor: request.outlineColor,
+        onProgress: (event) => setCutoutProgress(event),
+      })
+      if (
+        documentIdentityGenerationRef.current !== targetIdentityGeneration
+        || currentOwnerIdRef.current !== targetUserId
+      ) {
+        return
+      }
+      if (images.remote) await retainImagesNow()
+      const storedSrc = await images.images.put(result.dataUrl)
+      if (
+        documentIdentityGenerationRef.current !== targetIdentityGeneration
+        || currentOwnerIdRef.current !== targetUserId
+      ) {
+        return
+      }
+      const currentSlide = currentDocumentRef.current.slides.find((slide) => slide.id === targetSlideId)
+      const currentNode = currentSlide ? findNodeAtPath(currentSlide.nodes, targetPath) : null
+      if (!currentNode || currentNode.id !== targetNodeId || currentNode.type !== 'image') return
+
+      const stylePatch: FreeformNodeStylePatch = {
+        fit: 'contain',
+        framing: createDefaultImageFraming(),
+        ...(request.addDropShadow
+          ? { shadow: { color: '#000000', blur: 32, offsetX: 0, offsetY: 16 } }
+          : {}),
+      }
+      const label = request.outlineWidth > 0 && result.modeUsed === 'passthrough'
+        ? t('贴纸描边')
+        : result.modeUsed === 'ai'
+          ? t('AI 智能抠图')
+          : t('纯色去背')
+      applyActionGroup([
+        {
+          type: 'node/update-content',
+          slideId: targetSlideId,
+          updates: [{ path: targetPath, patch: { src: storedSrc } }],
+        },
+        {
+          type: 'node/update-style',
+          slideId: targetSlideId,
+          updates: [{ path: targetPath, patch: stylePatch }],
+        },
+      ], label)
+      setCutoutStatus(
+        result.hasTransparency
+          ? t('已完成抠图（Cmd/Ctrl+Z 可撤回原图）')
+          : t('未检测到明显背景色，可调高容差或改用 AI 智能抠图'),
+      )
+    } catch (error) {
+      showOperationError(error, t('抠图失败，请稍后重试'))
+    } finally {
+      setCutoutBusy(false)
+      setCutoutProgress(null)
+    }
   }
 
   function deleteSelection() {
@@ -9816,6 +9905,18 @@ export function FreeformWorkspace({
                   )}
 
                   {isImageElement(selectedElement) && (
+                    <InspectorSection title={t('抠图')} testId="inspector-image-cutout">
+                      <ImageCutoutPanel
+                        disabled={propertySelectionReadOnly}
+                        busy={cutoutBusy}
+                        progress={cutoutProgress}
+                        statusNote={cutoutStatus}
+                        onRun={(request) => void runSelectedImageCutout(request)}
+                      />
+                    </InspectorSection>
+                  )}
+
+                  {isImageElement(selectedElement) && (
                     <InspectorSection title={t('相框')} testId="inspector-image-frame">
                       <div className="field-grid with-gap">
                         <div className="stroke-color-field" data-testid="image-stroke-color">
@@ -10373,16 +10474,60 @@ export function FreeformWorkspace({
             <MenuShortcut keys="[" />
           </button>
           {menuSelectionIsImage && (
-            <button
-              type="button"
-              role="menuitem"
-              className="freeform-context-menu-item"
-              data-testid="freeform-context-menu-as-background"
-              disabled={menuSelectionAllLocked}
-              onClick={() => { closeContextMenu(); setSelectedImageAsBackground() }}
-            >
-              {t('设为背景')}
-            </button>
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="freeform-context-menu-item"
+                data-testid="freeform-context-menu-cutout-ai"
+                disabled={menuSelectionAllLocked || cutoutBusy}
+                onClick={() => {
+                  closeContextMenu()
+                  void runSelectedImageCutout({
+                    mode: 'ai',
+                    model: 'general',
+                    tolerance: 36,
+                    trim: true,
+                    outlineWidth: 0,
+                    outlineColor: '#ffffff',
+                    addDropShadow: false,
+                  })
+                }}
+              >
+                {t('AI 智能抠图')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="freeform-context-menu-item"
+                data-testid="freeform-context-menu-cutout-solid"
+                disabled={menuSelectionAllLocked || cutoutBusy}
+                onClick={() => {
+                  closeContextMenu()
+                  void runSelectedImageCutout({
+                    mode: 'solid',
+                    model: 'general',
+                    tolerance: 36,
+                    trim: true,
+                    outlineWidth: 0,
+                    outlineColor: '#ffffff',
+                    addDropShadow: false,
+                  })
+                }}
+              >
+                {t('纯色去背')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="freeform-context-menu-item"
+                data-testid="freeform-context-menu-as-background"
+                disabled={menuSelectionAllLocked}
+                onClick={() => { closeContextMenu(); setSelectedImageAsBackground() }}
+              >
+                {t('设为背景')}
+              </button>
+            </>
           )}
           <div className="freeform-context-menu-separator" role="separator" />
           <button

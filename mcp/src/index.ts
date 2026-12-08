@@ -14,7 +14,8 @@ import { z } from 'zod'
 import { version as packageVersion } from '../package.json'
 import { MAX_FREEFORM_SLIDES } from '../../src/freeform/constants'
 import { FREEFORM_DOCUMENT_VERSION } from '../../src/freeform/types'
-import type { FreeformDocument, FreeformSlide } from '../../src/freeform/types'
+import type { FreeformDocument, FreeformSceneNode, FreeformSlide } from '../../src/freeform/types'
+import { createDefaultImageFraming } from '../../src/freeform/imageFraming'
 import {
   ACTIONS_SCHEMA_HINT,
   DOCUMENT_GUIDE_POINTER,
@@ -30,7 +31,7 @@ import { registerDingcardPrompts } from './prompts'
 import { composeDeck } from './core/compose'
 import { applyActions, inspectDocument, validateDocument } from './core/document'
 import { DocumentStore, expandPath, resolveDocumentInput, writeDocumentFile, type DocumentInput, type StoredDocument } from './core/documents'
-import { absolutizeRootRelativeImages, embedLocalHtmlImages, embedLocalImages } from './core/localImages'
+import { absolutizeRootRelativeImages, embedLocalHtmlImages, embedLocalImages, embedLocalImageSource } from './core/localImages'
 import { listDecorations, placeDecorations } from './core/decorations'
 import { iconCatalogue, listIcons } from './core/icons'
 import { createDocumentFromOutline } from './core/outline'
@@ -42,7 +43,7 @@ import { listFilterPresets, listStyles, listTextStyles } from './core/styles'
 import { instantiateTemplate, listTemplates, templateCards, templateDetails, templatePages } from './core/templates'
 import { checkDocument } from './render/check'
 import { handOff, openInBrowser } from './render/handoff'
-import { closeSharedBrowser, importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
+import { closeSharedBrowser, cutoutImage, importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
 
 export { FREEFORM_NODE_TYPES, assertNoMissingNodeType }
 
@@ -876,6 +877,159 @@ export function createDingcardServer(): McpServer {
     },
     async ({ document, outputDir, baseName, previews }) =>
       renderResult(await renderMarkdownDocument(document, { outputDir, baseName }), previews !== false),
+  )
+
+  server.tool(
+    'remove_background',
+    'Remove the background from an image (0 MB instant solid/white backdrop flood-fill, lazy Apache-2.0 local AI u2netp/MODNet cached on disk, or DINGCARD_REMOVE_BG_URL API) and optionally trim margins or add a smooth sticker outline. Pass image to write a transparent PNG file (ready for create_poster_from_content foregroundImage), or pass documentId + nodeId to cut out an image node in place. See get_guide("layered-poster").',
+    {
+      image: z.string().optional().describe('Source image: local file path, http(s) URL, or data URL (omit when cutting out documentId + nodeId)'),
+      ...documentInput,
+      slideId: z.string().optional().describe('Slide id when updating a document image node (defaults to first matching slide)'),
+      nodeId: z.string().optional().describe('Image node id to cut out in place inside the document'),
+      mode: z.enum(['auto', 'solid', 'ai']).optional().describe('auto (default: solid on uniform backdrop, else AI), solid (0 MB instant), or ai'),
+      model: z.enum(['general', 'portrait']).optional().describe('AI model: general (u2netp 4.4MB, default) or portrait (MODNet 6.3MB)'),
+      tolerance: z.number().min(4).max(140).optional().describe('Solid backdrop color tolerance (default 36)'),
+      trim: z.boolean().optional().describe('Trim empty transparent margins around subject (default true)'),
+      outlineWidth: z.number().int().min(0).max(64).optional().describe('Circular sticker border width in px (0 = none)'),
+      outlineColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Sticker border #RRGGBB color (default #ffffff)'),
+      addShadow: z.boolean().optional().describe('When updating a document node, also apply a soft drop shadow'),
+      outputPath: z.string().optional().describe('Output PNG file path (auto-assigned in temp dir when omitted for standalone image)'),
+      preview: z.boolean().optional().describe('Attach checkerboard JPEG preview inline (default true)'),
+    },
+    async ({
+      image, slideId, nodeId, mode, model, tolerance, trim, outlineWidth, outlineColor, addShadow, outputPath, preview,
+      ...docInput
+    }) => {
+      const hasDocTarget = Boolean(nodeId || docInput.documentId || docInput.document !== undefined || docInput.documentPath)
+      if (!image && !hasDocTarget) {
+        return jsonResult({ ok: false, error: 'Provide either image (path/URL) or documentId + nodeId.' })
+      }
+
+      if (hasDocTarget && !image) {
+        const resolved = await documentFor(docInput)
+        if (!resolved.ok) return jsonResult(resolved)
+        const targetSlides = slideId
+          ? resolved.document.slides.filter((slide) => slide.id === slideId)
+          : resolved.document.slides
+        if (targetSlides.length === 0) {
+          return jsonResult({ ok: false, error: `Slide "${slideId}" not found` })
+        }
+
+        const findImage = (
+          nodes: readonly FreeformSceneNode[],
+          prefix: string[] = [],
+        ): { path: string[]; src: string; nodeId: string } | null => {
+          for (const node of nodes) {
+            const currentPath = [...prefix, node.id]
+            if (node.type === 'image' && (!nodeId || node.id === nodeId)) {
+              return { path: currentPath, src: node.src, nodeId: node.id }
+            }
+            if (node.type === 'group') {
+              const nested = findImage(node.children, currentPath)
+              if (nested) return nested
+            }
+          }
+          return null
+        }
+
+        let foundSlide: FreeformSlide | null = null
+        let foundNode: { path: string[]; src: string; nodeId: string } | null = null
+        for (const slide of targetSlides) {
+          const hit = findImage(slide.nodes)
+          if (hit) {
+            foundSlide = slide
+            foundNode = hit
+            break
+          }
+        }
+        if (!foundSlide || !foundNode) {
+          return jsonResult({ ok: false, error: nodeId ? `Image node "${nodeId}" not found` : 'No image node found on slide' })
+        }
+
+        const embedded = await embedLocalImageSource(foundNode.src, resolved.baseDir ?? process.cwd())
+        if (!embedded.ok) return jsonResult(embedded)
+        const cut = await cutoutImage({
+          src: embedded.src,
+          mode,
+          model,
+          tolerance,
+          trim,
+          outlineWidth,
+          outlineColor,
+          outputPath,
+        })
+        if (!cut.ok) return jsonResult(cut)
+
+        const applied = applyActions(resolved.document, [
+          {
+            type: 'node/update-content',
+            slideId: foundSlide.id,
+            updates: [{ path: foundNode.path, patch: { src: cut.dataUrl } }],
+          },
+          {
+            type: 'node/update-style',
+            slideId: foundSlide.id,
+            updates: [{
+              path: foundNode.path,
+              patch: {
+                fit: 'contain',
+                framing: createDefaultImageFraming(),
+                ...(addShadow ? { shadow: { color: '#000000', blur: 32, offsetX: 0, offsetY: 16 } } : {}),
+              },
+            }],
+          },
+        ])
+        if (!applied.ok) return jsonResult(applied)
+        const saved = keep(applied.document, resolved.documentId)
+        const summary: Record<string, unknown> = {
+          ok: true,
+          documentId: saved.documentId,
+          version: saved.version,
+          slideId: foundSlide.id,
+          nodeId: foundNode.nodeId,
+          width: cut.width,
+          height: cut.height,
+          modeUsed: cut.modeUsed,
+          ...(cut.modelUsed ? { modelUsed: cut.modelUsed } : {}),
+          trimmed: cut.trimmed,
+          hasTransparency: cut.hasTransparency,
+          ...(cut.path ? { path: cut.path, bytes: cut.bytes } : {}),
+        }
+        if (preview === false) return jsonResult(summary)
+        return withPreviews(summary, [{ slideId: foundSlide.id, name: foundNode.nodeId, dataUrl: cut.previewDataUrl }])
+      }
+
+      const embedded = await embedLocalImageSource(image!, process.cwd())
+      if (!embedded.ok) return jsonResult(embedded)
+      const targetPath = outputPath?.trim()
+        ? expandPath(outputPath.trim(), process.cwd())
+        : path.join(tmpdir(), 'dingcard-cutouts', `cutout-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.png`)
+      const cut = await cutoutImage({
+        src: embedded.src,
+        mode,
+        model,
+        tolerance,
+        trim,
+        outlineWidth,
+        outlineColor,
+        outputPath: targetPath,
+      })
+      if (!cut.ok) return jsonResult(cut)
+      const summary: Record<string, unknown> = {
+        ok: true,
+        path: cut.path,
+        bytes: cut.bytes,
+        width: cut.width,
+        height: cut.height,
+        modeUsed: cut.modeUsed,
+        ...(cut.modelUsed ? { modelUsed: cut.modelUsed } : {}),
+        trimmed: cut.trimmed,
+        hasTransparency: cut.hasTransparency,
+      }
+      if (preview === false) return jsonResult(summary)
+      return withPreviews(summary, [{ slideId: 'cutout', name: 'cutout', dataUrl: cut.previewDataUrl }])
+    },
   )
 
   // ---- Resources: static read-only references for schemas, catalogues, and examples ----

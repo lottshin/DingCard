@@ -89,5 +89,13 @@ describe('dingcard CLI', () => {
     const badFormat = captureIo()
     expect(await runCli(['poster', '--template', 'quote-card-freeform', '--title', 'Hi', '--format', 'bmp', '--json'], badFormat.io)).toBe(1)
     expect(JSON.parse(badFormat.stdout.join('\n')).error).toContain('--format')
+
+    const missingCutoutOut = captureIo()
+    expect(await runCli(['cutout', 'photo.png', '--json'], missingCutoutOut.io)).toBe(1)
+    expect(JSON.parse(missingCutoutOut.stdout.join('\n')).error).toContain('--out')
+
+    const badCutoutMode = captureIo()
+    expect(await runCli(['cutout', 'photo.png', '--out', 'cut.png', '--mode', 'magic', '--json'], badCutoutMode.io)).toBe(1)
+    expect(JSON.parse(badCutoutMode.stdout.join('\n')).error).toContain('--mode')
   })
 })

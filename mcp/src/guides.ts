@@ -118,6 +118,7 @@ Top-level tool arguments (siblings of \`content\`, NOT inside \`content\`):
 - 5-layer depth stack: (1) full-bleed Clean Plate backdrop (image / backgrounds[format]) -> (2) giant midground display title -> (3) grounding soft+contact shadows & transparent foregroundImage cutout ABOVE the display title -> (4) editable blendMode:"multiply" surfaceLabels printed onto the product/packaging -> (5) crisp editorial copy & CTA.
 - Clean Plate rule (avoid double-subject ghosting): when compositing foregroundImage across multiple aspect ratios, give each format a subject-free Clean Plate via backgrounds ({ xhs: "plate-3x4.png", landscape: "plate-16x9.png", ... }). Never reuse a hero photo that already has the subject baked in behind an offset cutout.
 - Flexible inputs:
+  - remove_background -> foregroundImage: if you start from a regular photo (e.g. a studio product shot or portrait), call remove_background first (0 MB instant solid removal on clean backdrops, or local Apache-2.0 AI u2netp/MODNet cached on disk; optional sticker outline & tight margin trim) and pass the returned transparent PNG path straight into foregroundImage.
   - image + foregroundImage + surfaceLabels: full depth-layered compositing (Clean Plate + cutout + multiply surface labels).
   - foregroundImage only (omit image): stages your cutout cleanly on the built-in sunlit travertine Clean Plate.
   - image only (omit foregroundImage): removes the template's built-in SVG bottle, shadows, and surfaceLabels so your full-shot photo stays unobstructed.

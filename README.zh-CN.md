@@ -22,7 +22,7 @@
 
 ![叮卡自由画布：音乐节海报的标题被选中，上方工具栏是字体、字号、对齐、不透明度、位置和层级](docs/assets/freeform-canvas.webp)
 
-<p align="center"><strong>118</strong> 套模板 · <strong>22</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
+<p align="center"><strong>118</strong> 套模板 · <strong>23</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
 
 ## 30 秒上手
 
@@ -91,7 +91,7 @@
 点选任意元素就地修改，多页作品支持每页独立尺寸。
 
 - **文字与字体**：选中局部加粗、标色、荧光高亮、下划线、删除线和独立字号；16 种花字一键套用；支持导入自有字体（`TTF / OTF / WOFF / WOFF2`）并同步用于导出。
-- **图片**：独立图片进入裁剪后，可以在原画框里移动图片、拖动八个黑柄或按比例调整画框，支持圆角、相框与滤镜；自部署后可在抽屉里直接搜可商用图库。
+- **图片**：独立图片进入裁剪后，可以在原画框里移动图片、拖动八个黑柄或按比例调整画框，支持圆角、相框、滤镜，以及本地一键抠图（0 MB 极速纯色去背、按需懒加载 Apache-2.0 AI 通用/人像抠图与圆滑贴纸白边）；自部署后可在抽屉里直接搜可商用图库。
 - **素材与数据**：97 个可搜索的线性图标、48 个手绘线条、贴纸和标签；柱状/环形/折线/雷达图表（支持从表格整列粘贴）、可编辑表格、时间线和二维码。
 - **整套换风**：一键替换整套卡片的配色或字体组合，修改单个颜色/字体时支持「全部替换」。
 - **图层与导出**：改名、编组、锁定、隐藏；导出 PNG、JPG、PDF、ZIP、拼长图或朋友圈九宫格切图。
@@ -121,7 +121,7 @@
 
 ## MCP 自动化
 
-`dingcard-mcp` 发布在 npm 上，提供 22 个工具、4 个内置 Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、7 个只读 schema/素材资源和 `dingcard` 轻量 CLI；已登记到 MCP 官方注册表 `io.github.lottshin/dingcard`，仓库提供标准 Agent Skill：[skills/dingcard/SKILL.md](skills/dingcard/SKILL.md)。
+`dingcard-mcp` 发布在 npm 上，提供 23 个工具、4 个内置 Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、7 个只读 schema/素材资源和 `dingcard` 轻量 CLI；已登记到 MCP 官方注册表 `io.github.lottshin/dingcard`，仓库提供标准 Agent Skill：[skills/dingcard/SKILL.md](skills/dingcard/SKILL.md)。
 
 | 核心工具 | 做什么 |
 | --- | --- |

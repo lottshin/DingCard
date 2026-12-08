@@ -36,7 +36,7 @@ async function connect(): Promise<Client> {
 }
 
 describe('dingcard-mcp tool layer', () => {
-  test('exposes the twenty-two tools', async () => {
+  test('exposes the twenty-three tools', async () => {
     const client = await connect()
     const listing = await client.listTools()
     const names = listing.tools.map((tool) => tool.name).sort()
@@ -57,6 +57,7 @@ describe('dingcard-mcp tool layer', () => {
       'list_assets',
       'list_templates',
       'open_in_editor',
+      'remove_background',
       'render_document',
       'render_markdown',
       'search_images',
@@ -924,6 +925,31 @@ describe('dingcard-mcp tool layer', () => {
       [4, 'square'],
       [5, 'story'],
     ])
+    await client.close()
+  })
+
+  test('remove_background registers cleanly and validates missing image/document targets', async () => {
+    const client = await connect()
+    const { tools } = await client.listTools()
+    expect(tools.some((tool) => tool.name === 'remove_background')).toBe(true)
+
+    const missing = parseContent((await client.callTool({
+      name: 'remove_background',
+      arguments: {},
+    })) as { content: Array<{ type: string; text?: string }> }) as { ok: boolean; error: string }
+    expect(missing.ok).toBe(false)
+    expect(missing.error).toContain('image')
+
+    const created = parseContent((await client.callTool({
+      name: 'create_document_from_template',
+      arguments: { templateId: 'quote-card-freeform' },
+    })) as { content: Array<{ type: string; text?: string }> }) as { documentId: string }
+    const missingNode = parseContent((await client.callTool({
+      name: 'remove_background',
+      arguments: { documentId: created.documentId, nodeId: 'no-such-node' },
+    })) as { content: Array<{ type: string; text?: string }> }) as { ok: boolean; error: string }
+    expect(missingNode.ok).toBe(false)
+    expect(missingNode.error).toContain('no-such-node')
     await client.close()
   })
 })

@@ -10,12 +10,12 @@ import { parseArgs } from 'node:util'
 import { version as packageVersion } from '../package.json'
 import { validateDocument } from './core/document'
 import { expandPath, writeDocumentFile } from './core/documents'
-import { embedLocalHtmlImages, embedLocalImages } from './core/localImages'
+import { embedLocalHtmlImages, embedLocalImages, embedLocalImageSource } from './core/localImages'
 import { createDocumentFromOutline } from './core/outline'
 import { composePoster, type PosterContent } from './core/poster'
 import { instantiateTemplate, templateCards, templateDetails } from './core/templates'
 import { checkDocument } from './render/check'
-import { closeSharedBrowser, importHtml, renderDocument, renderMarkdownDocument, type RenderOptions } from './render/renderer'
+import { closeSharedBrowser, cutoutImage, importHtml, renderDocument, renderMarkdownDocument, type RenderOptions } from './render/renderer'
 
 export interface CliIo {
   stdout: (line: string) => void
@@ -39,6 +39,7 @@ Usage:
   dingcard markdown <file.md> [--template <id>] [--platform rednote|weibo|twitter] --out <dir> [--name <base>] [--json]
   dingcard check <doc.json> [--fix] [--write] [--json]
   dingcard render <doc.json> --out <dir> [render options]
+  dingcard cutout <image> --out <out.png> [--mode auto|solid|ai] [--model general|portrait] [--tolerance 36] [--outline 0] [--outline-color #ffffff] [--no-trim] [--json]
 
 Poster fields:
   --subtitle <text>  --body <text>  --recipient <text>  --cta <text>
@@ -465,6 +466,75 @@ async function cmdRender(args: string[], io: CliIo): Promise<number> {
   }, io)
 }
 
+async function cmdCutout(args: string[], io: CliIo): Promise<number> {
+  const parsed = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      out: { type: 'string' },
+      mode: { type: 'string', default: 'auto' },
+      model: { type: 'string', default: 'general' },
+      tolerance: { type: 'string' },
+      outline: { type: 'string' },
+      'outline-color': { type: 'string', default: '#ffffff' },
+      'no-trim': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+    },
+  })
+  const asJson = Boolean(parsed.values.json)
+  const input = parsed.positionals[0]
+  if (!input) return printError(io, asJson, 'Missing source image path or URL. Usage: dingcard cutout <image> --out <out.png>')
+  if (!parsed.values.out) return printError(io, asJson, 'Missing --out <out.png>')
+
+  const mode = parsed.values.mode
+  if (mode !== 'auto' && mode !== 'solid' && mode !== 'ai') {
+    return printError(io, asJson, `Invalid --mode "${mode}": expected auto, solid, or ai`)
+  }
+  const model = parsed.values.model
+  if (model !== 'general' && model !== 'portrait') {
+    return printError(io, asJson, `Invalid --model "${model}": expected general or portrait`)
+  }
+  const tolerance = parsed.values.tolerance !== undefined ? Number(parsed.values.tolerance) : undefined
+  if (tolerance !== undefined && (!Number.isFinite(tolerance) || tolerance < 4 || tolerance > 140)) {
+    return printError(io, asJson, `Invalid --tolerance "${parsed.values.tolerance}": expected 4–140`)
+  }
+  const outlineWidth = parsed.values.outline !== undefined ? Number(parsed.values.outline) : 0
+  if (!Number.isFinite(outlineWidth) || outlineWidth < 0 || outlineWidth > 64) {
+    return printError(io, asJson, `Invalid --outline "${parsed.values.outline}": expected 0–64`)
+  }
+
+  const embedded = await embedLocalImageSource(input, io.cwd())
+  if (!embedded.ok) return printError(io, asJson, embedded.error)
+  const outputPath = expandPath(parsed.values.out, io.cwd())
+  const result = await cutoutImage({
+    src: embedded.src,
+    mode,
+    model,
+    tolerance,
+    trim: !parsed.values['no-trim'],
+    outlineWidth: Math.round(outlineWidth),
+    outlineColor: parsed.values['outline-color'],
+    outputPath,
+  })
+  if (!result.ok) return printError(io, asJson, result.error)
+  const summary = {
+    ok: true,
+    path: result.path,
+    bytes: result.bytes,
+    width: result.width,
+    height: result.height,
+    modeUsed: result.modeUsed,
+    ...(result.modelUsed ? { modelUsed: result.modelUsed } : {}),
+    trimmed: result.trimmed,
+    hasTransparency: result.hasTransparency,
+  }
+  printResult(io, asJson, summary, [
+    `Cutout written (${result.modeUsed}${result.modelUsed ? `/${result.modelUsed}` : ''}, ${result.width}x${result.height}, ${result.bytes} bytes):`,
+    `  ${result.path}`,
+  ])
+  return 0
+}
+
 export async function runCli(argv: string[], io: CliIo = DEFAULT_IO): Promise<number> {
   const [command, ...rest] = argv
   if (!command || command === '-h' || command === '--help' || command === 'help') {
@@ -491,6 +561,8 @@ export async function runCli(argv: string[], io: CliIo = DEFAULT_IO): Promise<nu
         return await cmdCheck(rest, io)
       case 'render':
         return await cmdRender(rest, io)
+      case 'cutout':
+        return await cmdCutout(rest, io)
       default:
         return printError(io, rest.includes('--json'), `Unknown command "${command}". Run "dingcard --help" for usage.`)
     }

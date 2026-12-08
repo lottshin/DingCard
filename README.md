@@ -22,7 +22,7 @@
 
 ![The DingCard freeform canvas in English: a 3-slide Q3 Product Review keynote with its headline selected next to a live bar chart and the top toolbar showing font, size, alignment, opacity, position and layer stacking](docs/assets/freeform-canvas-en.webp)
 
-<p align="center"><strong>118</strong> templates · <strong>22</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
+<p align="center"><strong>118</strong> templates · <strong>23</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
 ## Quick start
 
@@ -91,7 +91,7 @@ Built with `create_document_from_content` and `check_document(fix: true)`—a 16
 Click any element and edit it directly on the page. Multi-page designs can mix different canvas sizes inside one file.
 
 - **Text & fonts**: inline bold, color, highlight, underline, strikethrough, and per-word font size. Includes 16 text styles (neon, outline, 3D, marker, label backgrounds) and custom font imports (`TTF / OTF / WOFF / WOFF2`) used in both canvas and export.
-- **Images**: drag inside the frame or pull the eight crop handles to reframe, add rounded corners, frames, and filters. Self-hosted instances also search commercial-safe stock photos directly in the drawer.
+- **Images**: drag inside the frame or pull the eight crop handles to reframe, add rounded corners, frames, and filters, or remove backgrounds locally in one click (0 MB instant solid-color removal, lazy Apache-2.0 AI cutout for objects/portraits, plus smooth sticker borders). Self-hosted instances also search commercial-safe stock photos directly in the drawer.
 - **Vector & data**: 97 searchable line icons, 48 hand-drawn lines, stickers and labels, editable tables, timelines, QR codes, and bar/ring/line/radar charts (paste whole columns from a spreadsheet).
 - **Global styling**: swap the palette or font pairing across an entire deck in one click, or use "Replace all" on any single color or font.
 - **Layers & export**: rename, group, lock, hide, and export as PNG, JPG, PDF, ZIP, one stitched long image, or a 3×3 WeChat Moments grid.
@@ -121,7 +121,7 @@ Templates automatically prioritize your active UI language (English or Chinese) 
 
 ## MCP automation
 
-`dingcard-mcp` is published on npm with 22 tools, 4 built-in prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`), 7 read-only schema/asset resources, and the `dingcard` CLI. It is listed in the official MCP Registry as `io.github.lottshin/dingcard`, and this repo ships an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
+`dingcard-mcp` is published on npm with 23 tools, 4 built-in prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`), 7 read-only schema/asset resources, and the `dingcard` CLI. It is listed in the official MCP Registry as `io.github.lottshin/dingcard`, and this repo ships an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
 
 | Core tool | What it does |
 | --- | --- |
