@@ -28,7 +28,6 @@ const KEPT_DECORATION: Partial<Record<FreeformTemplateSeriesId, readonly string[
   'new-year-calendar': ['一月'],
   'food-review': ['评分'],
   resume: ['关于我', '工作与教育'],
-  'cyanotype-flora': ['野生'],
 }
 
 function freeformTemplates() {

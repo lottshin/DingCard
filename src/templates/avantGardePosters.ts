@@ -1,6 +1,5 @@
-// Six deliberately opinionated, gallery-facing posters. This batch avoids the
-// rounded-card / pill / gradient-icon formula: each page is built around one
-// strong visual idea and drawn entirely with editable vector layers.
+// Six vector posters with distinct material and typography directions.
+// Every layer stays editable in the freeform canvas.
 
 import { normalizeFreeformDocumentV44 } from '../freeform/sceneDocument'
 import type {
@@ -367,7 +366,7 @@ export function createAcidBloomDocument(): FreeformDocument {
       fontSize: 154,
       fontFamily: DISPLAY,
       letterSpacing: -7,
-      textFill: linear([[0, '#d8ff5f'], [0.5, '#f0abfc'], [1, '#67e8f9']], 18),
+      textFill: solid('#f4f0ff'),
     }),
     textNode('酸性绽放', 64, 978, 500, 54, {
       name: '标题',
@@ -377,10 +376,11 @@ export function createAcidBloomDocument(): FreeformDocument {
       letterSpacing: 8,
       textFill: solid('#f8fafc'),
     }),
-    textNode('合成植物实验室 · 沉浸展', 590, 990, 426, 40, {
+    textNode('合成植物展 · 11.08—12.14', 590, 978, 426, 54, {
       name: '副标题',
-      fontSize: 24,
+      fontSize: 23,
       align: 'right',
+      verticalAlign: 'middle',
       textFill: solid('#d8ff5f'),
     }),
   ])
@@ -510,28 +510,22 @@ export function createCyanotypeFloraDocument(): FreeformDocument {
       letterSpacing: 8,
       textFill: solid('#e9ffff'),
     }),
-    shapeNode('rect', 838, 1160, 128, 128, solid('#e2523d'), {
-      name: '朱红印底',
-      cornerRadius: 4,
-      shadow: { color: '#041d2c', blur: 18, offsetX: 8, offsetY: 10 },
-    }),
-    textNode('野生', 838, 1160, 128, 128, {
-      name: '印文',
-      fontSize: 36,
-      fontFamily: SERIF,
+    textNode('WILD\n118', 838, 1160, 128, 100, {
+      name: '标本注记',
+      fontSize: 20,
       fontWeight: 'bold',
-      align: 'center',
-      verticalAlign: 'middle',
-      letterSpacing: 4,
-      textFill: solid('#e9ffff'),
+      lineHeight: 1.4,
+      letterSpacing: 3,
+      align: 'right',
+      textFill: solid('#8ed7df'),
     }),
-    textNode('把光留在纸上，也把时间留在叶脉里', 72, 1432, 936, 52, {
+    textNode('47 种城市野生植物的蓝晒记录', 72, 1432, 936, 52, {
       name: '副标题',
       fontSize: 31,
       fontFamily: SERIF,
       textFill: solid('#bfe8ef'),
     }),
-    textNode('一次关于植物、阳光与显影的实验，\n收录四十七种城市野生植物。', 72, 1504, 936, 104, {
+    textNode('植物标本、晒印过程与现场工作坊。', 72, 1504, 936, 104, {
       name: '正文',
       fontSize: 29,
       lineHeight: 1.55,
@@ -627,22 +621,22 @@ export function createPaperTheatreDocument(): FreeformDocument {
       align: 'right',
       textFill: solid('#d95d43'),
     }),
-    textNode('纸上\n剧场', 64, 1188, 952, 278, {
+    textNode('纸上\n剧场', 64, 1196, 952, 264, {
       name: '标题',
-      fontSize: 126,
+      fontSize: 118,
       fontFamily: SERIF,
       fontWeight: 'bold',
       lineHeight: 1.08,
-      letterSpacing: 10,
+      letterSpacing: 8,
       textFill: solid('#24161b'),
     }),
-    textNode('五幕纸雕戏剧 · 限时沉浸演出', 68, 1492, 944, 48, {
+    textNode('五幕纸雕戏剧 · 每场 60 分钟', 68, 1488, 944, 48, {
       name: '副标题',
       fontSize: 31,
       fontFamily: SERIF,
       textFill: solid('#7d2130'),
     }),
-    textNode('拉开帷幕，看一张纸如何成为森林、房间和整个夜晚。', 68, 1560, 944, 76, {
+    textNode('旧棉纺厂三号仓库，周五至周日演出。', 68, 1556, 944, 76, {
       name: '正文',
       fontSize: 28,
       lineHeight: 1.55,
@@ -722,26 +716,11 @@ export function createTypeRiotDocument(): FreeformDocument {
       letterSpacing: -12,
       textFill: solid('#0a0a0a'),
     }),
-    textNode('NOISE', 0, 748, 800, 220, {
+    textNode('NOISE', 0, 748, 1080, 220, {
       name: '英文大字三',
-      fontSize: 190,
+      fontSize: 210,
       fontFamily: DISPLAY,
-      letterSpacing: -10,
-      textFill: solid('#0a0a0a'),
-    }),
-    shapeNode('ellipse', 820, 744, 200, 200, solid('#ff3b1f'), {
-      name: '叛逆圆',
-      rotation: 12,
-      shadow: { color: '#0a0a0a', blur: 0, offsetX: 10, offsetY: 12 },
-    }),
-    textNode('NO\nRULES', 820, 744, 200, 200, {
-      name: '圆内文字',
-      fontSize: 44,
-      fontFamily: DISPLAY,
-      lineHeight: 0.95,
-      align: 'center',
-      verticalAlign: 'middle',
-      rotation: 12,
+      letterSpacing: -11,
       textFill: solid('#0a0a0a'),
     }),
     pathNode(halftone, 54, 980, 220, 220, [160, 160], solid('#0a0a0a'), {
@@ -771,7 +750,7 @@ export function createTypeRiotDocument(): FreeformDocument {
       fontWeight: 'bold',
       textFill: solid('#0a0a0a'),
     }),
-    textNode('当字拒绝乖乖待在格子里，秩序才开始变得有趣。', 58, 1350, 964, 72, {
+    textNode('42 位设计师，86 件作品，现场丝网印刷。', 58, 1350, 964, 72, {
       name: '正文',
       fontSize: 28,
       lineHeight: 1.5,
@@ -875,16 +854,16 @@ export function createHanziRiftDocument(): FreeformDocument {
       textFill: solid('#7c2d20'),
     }),
     lineNode(66, 112, 948, '#7c2d20', 2, { name: '顶线' }),
-    textNode('一笔断开，\n万种可能。', 68, 1136, 944, 180, {
+    textNode('汉字结构与书写实验展', 68, 1140, 944, 84, {
       name: '副标题',
-      fontSize: 72,
+      fontSize: 56,
       fontFamily: SERIF,
       fontWeight: 'bold',
-      lineHeight: 1.22,
-      letterSpacing: 8,
+      lineHeight: 1.2,
+      letterSpacing: 6,
       textFill: solid('#171512'),
     }),
-    textNode('从甲骨、碑刻到屏幕像素，\n重新观看一个字的内部。', 72, 1350, 936, 108, {
+    textNode('甲骨、碑刻与屏幕像素的 42 件作品。', 72, 1350, 936, 108, {
       name: '正文',
       fontSize: 30,
       fontFamily: SERIF,
@@ -897,9 +876,6 @@ export function createHanziRiftDocument(): FreeformDocument {
       ['场馆', '字里行间 · 二层展厅', '二'],
       ['入场', '凭预约免费', '三'],
     ], 72, 1534, 936, 76, '#171512', '#a62f22'),
-    shapeNode('rect', 812, 1810, 196, 58, solid('#a62f22'), {
-      name: '落款色块',
-    }),
     textNode('HANZI LAB', 72, 1822, 620, 30, {
       name: '品牌',
       fontSize: 20,
@@ -907,14 +883,13 @@ export function createHanziRiftDocument(): FreeformDocument {
       letterSpacing: 4,
       textFill: solid('#7c2d20'),
     }),
-    textNode('FRACTURE / 01', 812, 1810, 196, 58, {
+    textNode('FRACTURE / 01', 812, 1822, 196, 30, {
       name: '落款编号',
       fontSize: 18,
       fontWeight: 'bold',
       letterSpacing: 2,
-      align: 'center',
-      verticalAlign: 'middle',
-      textFill: solid('#f3ecdf'),
+      align: 'right',
+      textFill: solid('#a62f22'),
     }),
   ])
   return buildDoc(slide)
@@ -1020,13 +995,13 @@ export function createOutOfOrbitDocument(): FreeformDocument {
       letterSpacing: 8,
       textFill: solid('#111114'),
     }),
-    textNode('关于未来、孤独与远方的第七期', 76, 710, 840, 52, {
+    textNode('第 07 期 · 12 位创作者，36 件作品', 76, 710, 840, 52, {
       name: '副标题',
-      fontSize: 31,
+      fontSize: 30,
       fontFamily: SERIF,
       textFill: solid('#9a3412'),
     }),
-    textNode('我们邀请十二位创作者，\n把视线投向地球之外。', 76, 790, 840, 100, {
+    textNode('天文馆天象厅，12 月 20 日 20:00。', 76, 790, 840, 100, {
       name: '正文',
       fontSize: 29,
       lineHeight: 1.55,
