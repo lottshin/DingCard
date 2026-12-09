@@ -30,6 +30,8 @@ import { createStaticServer } from './staticServer'
 import { createCutoutAssetHandler, cutoutRuntimeEnvConfig } from './cutoutCache'
 import { browserFetcher, FontCache, fontCacheDir, fontsSource, payloadFontStacks, WebFontRoutes, type FontFallback } from './webFonts'
 import type { CutoutModelId, CutoutMode, CutoutRuntimeConfig } from '../../../src/freeform/imageCutoutAi'
+import type { EdgeFadeDirection } from '../../../src/freeform/imageCutout'
+import type { ImageAnalysisResult } from '../../../src/freeform/imageAnalyze'
 
 const RENDER_TIMEOUT_MS = 120_000
 const BUILD_TIMEOUT_MS = 5 * 60_000
@@ -281,7 +283,17 @@ export interface CutoutRenderPayload {
   trim?: boolean
   outlineWidth?: number
   outlineColor?: string
+  edgeFade?: EdgeFadeDirection
+  edgeFadeStrength?: number
   maxEdge?: number
+  preferChinaMirror?: boolean
+  config?: CutoutRuntimeConfig
+}
+
+export interface AnalyzeRenderPayload {
+  src: string
+  detectSubject?: boolean
+  model?: CutoutModelId
   preferChinaMirror?: boolean
   config?: CutoutRuntimeConfig
 }
@@ -302,6 +314,7 @@ type RenderPayload =
   | { markdown: unknown }
   | { html: { source: string; width?: number; height?: number } }
   | { cutout: CutoutRenderPayload }
+  | { analyze: AnalyzeRenderPayload }
 
 interface RenderPageLong {
   dataUrl: string
@@ -318,6 +331,7 @@ type PageResult = {
   inspected?: InspectedSlide[]
   imported?: { document: unknown; notes: HtmlImportNote[] }
   cutout?: CutoutPageData
+  analysis?: ImageAnalysisResult
   /** Set here, not by the page: the web fonts the page went without. */
   fonts?: FontFallback
 }
@@ -666,10 +680,23 @@ export interface CutoutOptions {
   trim?: boolean
   outlineWidth?: number
   outlineColor?: string
+  edgeFade?: EdgeFadeDirection
+  edgeFadeStrength?: number
   maxEdge?: number
   outputPath?: string
   distDir?: string
 }
+
+export interface AnalyzeImageOptions {
+  src: string
+  detectSubject?: boolean
+  model?: CutoutModelId
+  distDir?: string
+}
+
+export type AnalyzeImageRenderResult =
+  | ({ ok: true } & ImageAnalysisResult)
+  | { ok: false; error: string }
 
 export type CutoutRenderResult =
   | {
@@ -732,7 +759,7 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
   let workingSrc = options.src
   let usedExternalApi = false
   const externalUrl = process.env.DINGCARD_REMOVE_BG_URL?.trim()
-  if (externalUrl && options.mode !== 'solid') {
+  if (externalUrl && options.mode !== 'solid' && options.mode !== 'none') {
     try {
       workingSrc = await callExternalRemoveBg(
         options.src,
@@ -764,9 +791,11 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
         model: options.model ?? 'hd',
         tolerance: options.tolerance,
         feather: options.feather,
-        trim: options.trim ?? true,
+        trim: options.trim ?? (options.mode !== 'none'),
         outlineWidth: options.outlineWidth ?? 0,
         outlineColor: options.outlineColor ?? '#ffffff',
+        edgeFade: options.edgeFade,
+        edgeFadeStrength: options.edgeFadeStrength,
         maxEdge: options.maxEdge ?? 1800,
         config,
       },
@@ -796,6 +825,48 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
       hasTransparency: cutout.hasTransparency,
       ...(writtenPath ? { path: writtenPath, bytes: writtenBytes } : {}),
     }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  } finally {
+    await server.close().catch(() => undefined)
+  }
+}
+
+/**
+ * Inspect an image's visual properties: dominant palette + WCAG light/dark themes,
+ * subject bounding box + focal point, and ranked negative-space safe text zones.
+ */
+export async function analyzeImage(options: AnalyzeImageOptions): Promise<AnalyzeImageRenderResult> {
+  let distDir: string
+  try {
+    distDir = options.distDir ? path.resolve(options.distDir) : await resolveFrontend()
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+
+  const server = await createStaticServer(distDir, { handle: createCutoutAssetHandler() })
+  try {
+    const envCfg = cutoutRuntimeEnvConfig()
+    const localOrigin = `http://127.0.0.1:${server.port}`
+    const config: CutoutRuntimeConfig = {
+      ortBaseUrl: `${localOrigin}/__cutout_ort__/`,
+      modelUrls: {
+        hd: [`${localOrigin}/__cutout_model__/hd`, ...(envCfg.modelUrls?.hd ?? [])],
+        general: [`${localOrigin}/__cutout_model__/general`, ...(envCfg.modelUrls?.general ?? [])],
+        portrait: [`${localOrigin}/__cutout_model__/portrait`, ...(envCfg.modelUrls?.portrait ?? [])],
+      },
+    }
+    const payload: RenderPayload = {
+      analyze: {
+        src: options.src,
+        detectSubject: options.detectSubject ?? true,
+        model: options.model ?? 'general',
+        config,
+      },
+    }
+    const result = await runInBrowser(payload, server.port)
+    if (!result.analysis) return { ok: false, error: '渲染页未返回视觉分析结果' }
+    return { ok: true, ...result.analysis }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
   } finally {

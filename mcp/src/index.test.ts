@@ -36,13 +36,14 @@ async function connect(): Promise<Client> {
 }
 
 describe('dingcard-mcp tool layer', () => {
-  test('exposes the twenty-three tools', async () => {
+  test('exposes the twenty-four tools', async () => {
     const client = await connect()
     const listing = await client.listTools()
     const names = listing.tools.map((tool) => tool.name).sort()
     expect(names).toEqual([
       'add_decorations',
       'add_template_pages',
+      'analyze_image',
       'apply_actions',
       'check_document',
       'create_document_from_content',
@@ -816,6 +817,46 @@ describe('dingcard-mcp tool layer', () => {
       }],
     })
     expect(filled.ok).toBe(true)
+    await client.close()
+  })
+
+  test('list_assets mockups & image_masks plus semantic layout actions and analyze_image validation work end-to-end', async () => {
+    const client = await connect()
+    const mockups = await call<{
+      mockups: Array<{ id: string; screenPath: [string, string]; example: { id: string; type: string } }>
+      usage: string
+    }>(client, 'list_assets', { kind: 'mockups', pageWidth: 1080, pageHeight: 1440 })
+    expect(mockups.mockups.length).toBeGreaterThanOrEqual(6)
+    const phone = mockups.mockups.find((m) => m.id === 'phone-dark')!
+    expect(phone.example.type).toBe('group')
+
+    const masks = await call<{ masks: Array<{ id: string; name: string }>; usage: string }>(client, 'list_assets', { kind: 'image_masks' })
+    expect(masks.masks.map((m) => m.id)).toContain('arch')
+
+    const created = await call<{ documentId: string; slides: Array<{ id: string }> }>(client, 'create_document_from_template', { templateId: 'editorial-freeform' })
+    const slideId = created.slides[0].id
+    const inserted = await call<{ ok: boolean; changes: boolean[] }>(client, 'apply_actions', {
+      documentId: created.documentId,
+      actions: [
+        { type: 'node/insert-children', slideId, parentPath: [], nodes: [phone.example] },
+        {
+          type: 'node/update-style',
+          slideId,
+          updates: [{
+            path: phone.screenPath,
+            patch: { fill: { type: 'image', src: 'https://cdn.example/app.png', fit: 'cover', framing: { focusX: 0.5, focusY: 0.5, zoom: 1 } } },
+          }],
+        },
+        { type: 'node/align', slideId, parentPath: [], nodeIds: [phone.example.id], alignment: 'center', relativeTo: 'slide' },
+      ],
+    })
+    expect(inserted.ok).toBe(true)
+    expect(inserted.changes[0]).toBe(true)
+    expect(inserted.changes[1]).toBe(true)
+
+    const missingTarget = await call<{ ok: boolean; error: string }>(client, 'analyze_image', {})
+    expect(missingTarget.ok).toBe(false)
+    expect(missingTarget.error).toContain('image')
     await client.close()
   })
 

@@ -22,7 +22,7 @@
 
 ![叮卡自由画布：音乐节海报的标题被选中，上方工具栏是字体、字号、对齐、不透明度、位置和层级](docs/assets/freeform-canvas.webp)
 
-<p align="center"><strong>118</strong> 套模板 · <strong>23</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
+<p align="center"><strong>118</strong> 套模板 · <strong>24</strong> 个 MCP 工具 · <strong>10</strong> 种预设尺寸 · <strong>MIT</strong> 开源</p>
 
 ## 30 秒上手
 
@@ -121,7 +121,7 @@
 
 ## MCP 自动化
 
-`dingcard-mcp` 发布在 npm 上，提供 23 个工具、4 个内置 Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、7 个只读 schema/素材资源和 `dingcard` 轻量 CLI；已登记到 MCP 官方注册表 `io.github.lottshin/dingcard`，仓库提供标准 Agent Skill：[skills/dingcard/SKILL.md](skills/dingcard/SKILL.md)。
+`dingcard-mcp` 发布在 npm 上，提供 24 个工具、4 个内置 Prompts（`make_card_deck`、`make_poster`、`markdown_to_cards`、`html_to_editable_design`）、7 个只读 schema/素材资源和 `dingcard` 轻量 CLI；已登记到 MCP 官方注册表 `io.github.lottshin/dingcard`，仓库提供标准 Agent Skill：[skills/dingcard/SKILL.md](skills/dingcard/SKILL.md)。
 
 | 核心工具 | 做什么 |
 | --- | --- |

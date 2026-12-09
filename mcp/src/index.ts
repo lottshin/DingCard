@@ -44,7 +44,7 @@ import { listFilterPresets, listImageMasks, listShadowPresets, listStyles, listT
 import { instantiateTemplate, listTemplates, templateCards, templateDetails, templatePages } from './core/templates'
 import { checkDocument } from './render/check'
 import { handOff, openInBrowser } from './render/handoff'
-import { closeSharedBrowser, cutoutImage, importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
+import { analyzeImage, closeSharedBrowser, cutoutImage, importHtml, renderDocument, renderMarkdownDocument, renderPreviews, type RenderPreview, type RenderResult } from './render/renderer'
 
 export { FREEFORM_NODE_TYPES, assertNoMissingNodeType }
 
@@ -161,7 +161,7 @@ const SERVER_INSTRUCTIONS = [
   'DingCard builds editable visual designs (social card decks, single-page posters, Markdown cards, and custom layered graphics) that export to PNG/JPEG/PDF and open in the browser editor.',
   'Workflow:',
   '1. For multi-page decks or posters, start with list_templates (supports Chinese and English style/use keywords), inspect shortlisted ids, then call create_document_from_content, create_poster_from_content, or create_document_from_outline.',
-  '2. For depth-layered commercial posters & multi-size campaigns (cutout subject over display type + multiply surface labels), read get_guide("layered-poster"); for bespoke layouts, read get_guide("html-import") or get_guide("document-model") before create_document_from_html or validate_document.',
+  '2. For photo-backed designs, call analyze_image first to get WCAG light/dark palettes, subject focalPoint, and cleanest safeZones (recommendedInk + needsScrim); for depth-layered commercial posters & multi-size campaigns, read get_guide("layered-poster"); for bespoke layouts, read get_guide("html-import") or get_guide("document-model") before create_document_from_html or validate_document.',
   '3. For freeform documents, always run check_document(fix: true) and render_document (inspecting thumbnails) before delivering; for Markdown cards, use render_markdown.',
 ].join('\n')
 
@@ -179,11 +179,11 @@ export function createDingcardServer(): McpServer {
   const documents = new DocumentStore()
 
   const documentInput = {
-    documentId: z.string().optional().describe('Server handle from a prior tool call (recommended)'),
-    document: z.unknown().optional().describe(`Full freeform v${FREEFORM_DOCUMENT_VERSION} (or v1–v${FREEFORM_DOCUMENT_VERSION - 1}) JSON`),
-    documentPath: z.string().optional().describe('Path to a document JSON file'),
+    documentId: z.string().optional().describe('Document handle (recommended)'),
+    document: z.unknown().optional().describe(`Freeform v${FREEFORM_DOCUMENT_VERSION} JSON`),
+    documentPath: z.string().optional().describe('Document JSON file path'),
   }
-  const includeDocument = z.boolean().optional().describe('Also return full document JSON (default: handle only)')
+  const includeDocument = z.boolean().optional().describe('Return full document JSON (default false)')
 
   /** A tool's document, validated, with its pictures on disk embedded; or why not. */
   const documentFor = async (input: DocumentInput) => {
@@ -487,21 +487,21 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'add_decorations',
-    'Place one or more built-in decorations (ids from list_assets(kind="decorations")) onto a slide in order. Supports position (x, y), width/height, accent color (#RRGGBB), label text, rotation, and z-placement below an existing top-level node (e.g. highlighters or tape behind text). Updates documentId in place and returns nodeId, path, and box for each placed item.',
+    'Place built-in decorations (ids from list_assets("decorations")) onto a slide with x/y, size, color, label text, rotation, or below an existing top-level node. Updates documentId in place.',
     {
       ...documentInput,
-      slideId: z.string().optional().describe('Target slide id (default: activeSlideId)'),
+      slideId: z.string().optional().describe('Target slide id (default activeSlideId)'),
       items: z.array(z.object({
-        decoration: z.string().describe('Decoration id from list_assets(kind="decorations")'),
-        x: z.number().describe('Left coordinate on slide (px)'),
-        y: z.number().describe('Top coordinate on slide (px)'),
-        width: z.number().positive().optional().describe('Width in px (default proportional to slide)'),
-        height: z.number().positive().optional().describe('Height in px (stretchable strokes only)'),
-        color: z.string().optional().describe('Accent/fill color #RRGGBB'),
-        text: z.string().optional().describe('Text for label decorations'),
-        rotation: z.number().optional().describe('Clockwise rotation in degrees'),
-        below: z.string().optional().describe('Place just beneath this top-level node id or layer name'),
-      })).min(1).describe('Decorations to place in stacking order'),
+        decoration: z.string().describe('Decoration id'),
+        x: z.number().describe('Left px'),
+        y: z.number().describe('Top px'),
+        width: z.number().positive().optional().describe('Width px'),
+        height: z.number().positive().optional().describe('Height px (stretchable only)'),
+        color: z.string().optional().describe('Color #RRGGBB'),
+        text: z.string().optional().describe('Label text'),
+        rotation: z.number().optional().describe('Rotation deg'),
+        below: z.string().optional().describe('Place below this top-level node id/name'),
+      })).min(1).describe('Decorations in stacking order'),
       includeDocument,
     },
     async ({ slideId, items, includeDocument: withDocument, ...input }) => {
@@ -891,24 +891,26 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'remove_background',
-    'Remove the background from an image (0 MB instant solid/white backdrop flood-fill, lazy Apache-2.0 local AI u2netp/MODNet cached on disk, or DINGCARD_REMOVE_BG_URL API) and optionally trim margins or add a smooth sticker outline. Pass image to write a transparent PNG file (ready for create_poster_from_content foregroundImage), or pass documentId + nodeId to cut out an image node in place. See get_guide("layered-poster").',
+    'Cut out an image background (instant solid flood-fill, local AI BiRefNet-lite/u2netp/MODNet, or DINGCARD_REMOVE_BG_URL) and optionally apply directional edge fade (bottom/top/left/right/vignette), trim margins, or sticker outline. Use mode:"none" for edge-fade-only. Pass image for a PNG file or documentId+nodeId to update in place. See get_guide("layered-poster").',
     {
-      image: z.string().optional().describe('Source image: local file path, http(s) URL, or data URL (omit when cutting out documentId + nodeId)'),
+      image: z.string().optional().describe('Source path/URL/data URL (omit for documentId+nodeId)'),
       ...documentInput,
-      slideId: z.string().optional().describe('Slide id when updating a document image node (defaults to first matching slide)'),
-      nodeId: z.string().optional().describe('Image node id to cut out in place inside the document'),
-      mode: z.enum(['auto', 'solid', 'ai']).optional().describe('auto (default: solid on uniform backdrop, else AI), solid (0 MB instant), or ai'),
-      model: z.enum(['hd', 'general', 'portrait']).optional().describe('AI model: hd (BiRefNet-lite 94MB MIT, default), general (u2netp 4.4MB fast), or portrait (MODNet 6.3MB)'),
-      tolerance: z.number().min(4).max(140).optional().describe('Solid backdrop color tolerance (default 36)'),
-      trim: z.boolean().optional().describe('Trim empty transparent margins around subject (default true)'),
-      outlineWidth: z.number().int().min(0).max(64).optional().describe('Circular sticker border width in px (0 = none)'),
-      outlineColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Sticker border #RRGGBB color (default #ffffff)'),
-      addShadow: z.boolean().optional().describe('When updating a document node, also apply a soft drop shadow'),
-      outputPath: z.string().optional().describe('Output PNG file path (auto-assigned in temp dir when omitted for standalone image)'),
-      preview: z.boolean().optional().describe('Attach checkerboard JPEG preview inline (default true)'),
+      slideId: z.string().optional().describe('Target slide id'),
+      nodeId: z.string().optional().describe('Image node id to update in place'),
+      mode: z.enum(['auto', 'solid', 'ai', 'none']).optional().describe('auto (default), solid, ai, or none (edge fade / outline only)'),
+      model: z.enum(['hd', 'general', 'portrait']).optional().describe('hd (BiRefNet-lite, default), general (u2netp), portrait (MODNet)'),
+      tolerance: z.number().min(4).max(140).optional().describe('Solid backdrop tolerance (default 36)'),
+      trim: z.boolean().optional().describe('Trim transparent margins (default true unless mode:"none")'),
+      edgeFade: z.enum(['bottom', 'top', 'left', 'right', 'vignette']).optional().describe('Feathered alpha edge fade'),
+      edgeFadeStrength: z.number().min(0.1).max(0.85).optional().describe('Edge fade band ratio (default 0.38)'),
+      outlineWidth: z.number().int().min(0).max(64).optional().describe('Sticker border px (0 = none)'),
+      outlineColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Sticker border #RRGGBB'),
+      addShadow: z.boolean().optional().describe('Also add soft drop shadow on doc node'),
+      outputPath: z.string().optional().describe('Output PNG path'),
+      preview: z.boolean().optional().describe('Attach preview JPEG (default true)'),
     },
     async ({
-      image, slideId, nodeId, mode, model, tolerance, trim, outlineWidth, outlineColor, addShadow, outputPath, preview,
+      image, slideId, nodeId, mode, model, tolerance, trim, edgeFade, edgeFadeStrength, outlineWidth, outlineColor, addShadow, outputPath, preview,
       ...docInput
     }) => {
       const hasDocTarget = Boolean(nodeId || docInput.documentId || docInput.document !== undefined || docInput.documentPath)
@@ -965,6 +967,8 @@ export function createDingcardServer(): McpServer {
           model,
           tolerance,
           trim,
+          edgeFade,
+          edgeFadeStrength,
           outlineWidth,
           outlineColor,
           outputPath,
@@ -983,13 +987,12 @@ export function createDingcardServer(): McpServer {
             updates: [{
               path: foundNode.path,
               patch: {
-                fit: 'contain',
-                framing: createDefaultImageFraming(),
+                ...(mode !== 'none' ? { fit: 'contain' as const, framing: createDefaultImageFraming() } : {}),
                 ...(addShadow ? { shadow: { color: '#0f172a', blur: 32, offsetX: 0, offsetY: 16, opacity: 0.28 } } : {}),
               },
             }],
           },
-        ])
+        ].filter((act) => act.type !== 'node/update-style' || Object.keys(act.updates[0].patch).length > 0))
         if (!applied.ok) return jsonResult(applied)
         const saved = keep(applied.document, resolved.documentId)
         const summary: Record<string, unknown> = {
@@ -1021,6 +1024,8 @@ export function createDingcardServer(): McpServer {
         model,
         tolerance,
         trim,
+        edgeFade,
+        edgeFadeStrength,
         outlineWidth,
         outlineColor,
         outputPath: targetPath,
@@ -1039,6 +1044,70 @@ export function createDingcardServer(): McpServer {
       }
       if (preview === false) return jsonResult(summary)
       return withPreviews(summary, [{ slideId: 'cutout', name: 'cutout', dataUrl: cut.previewDataUrl }])
+    },
+  )
+
+  server.tool(
+    'analyze_image',
+    'Analyze a photo before designing: returns dominant color swatches + WCAG light/dark palettes (for document/restyle), subject bounding box & focalPoint (for framing), and ranked negative-space safeZones (with recommendedInk and needsScrim) so headlines never cover faces or main subjects. Pass image path/URL or documentId (+ optional slideId/nodeId).',
+    {
+      image: z.string().optional().describe('Image path/URL/data URL'),
+      ...documentInput,
+      slideId: z.string().optional().describe('Target slide id'),
+      nodeId: z.string().optional().describe('Image/shape node id (omit for first image or photo background)'),
+      detectSubject: z.boolean().optional().describe('Run saliency subject detection (default true)'),
+      model: z.enum(['general', 'hd', 'portrait']).optional().describe('Saliency model: general (fast u2netp, default), hd, or portrait'),
+    },
+    async ({ image, slideId, nodeId, detectSubject, model, ...docInput }) => {
+      const hasDocTarget = Boolean(nodeId || docInput.documentId || docInput.document !== undefined || docInput.documentPath)
+      if (!image && !hasDocTarget) {
+        return jsonResult({ ok: false, error: 'Provide either image (path/URL) or documentId (+ optional nodeId).' })
+      }
+      let targetSrc = image
+      let baseDir = process.cwd()
+      if (!targetSrc && hasDocTarget) {
+        const resolved = await documentFor(docInput)
+        if (!resolved.ok) return jsonResult(resolved)
+        baseDir = resolved.baseDir ?? process.cwd()
+        const slides = slideId
+          ? resolved.document.slides.filter((slide) => slide.id === slideId)
+          : resolved.document.slides
+        if (slides.length === 0) return jsonResult({ ok: false, error: `Slide "${slideId}" not found` })
+        const findImgSrc = (nodes: readonly FreeformSceneNode[]): string | null => {
+          for (const node of nodes) {
+            if (node.type === 'image' && (!nodeId || node.id === nodeId)) return node.src
+            if ((node.type === 'shape' || node.type === 'path') && node.fill.type === 'image' && (!nodeId || node.id === nodeId)) {
+              return node.fill.src
+            }
+            if (node.type === 'group') {
+              const nested = findImgSrc(node.children)
+              if (nested) return nested
+            }
+          }
+          return null
+        }
+        for (const slide of slides) {
+          const hit = findImgSrc(slide.nodes)
+          if (hit) {
+            targetSrc = hit
+            break
+          }
+          if (!nodeId && slide.background.type === 'image') {
+            targetSrc = slide.background.src
+            break
+          }
+        }
+        if (!targetSrc) {
+          return jsonResult({ ok: false, error: nodeId ? `Image node "${nodeId}" not found` : 'No image found on slide' })
+        }
+      }
+      const embedded = await embedLocalImageSource(targetSrc!, baseDir)
+      if (!embedded.ok) return jsonResult(embedded)
+      return jsonResult(await analyzeImage({
+        src: embedded.src,
+        detectSubject,
+        model,
+      }))
     },
   )
 

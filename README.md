@@ -22,7 +22,7 @@
 
 ![The DingCard freeform canvas in English: a 3-slide Q3 Product Review keynote with its headline selected next to a live bar chart and the top toolbar showing font, size, alignment, opacity, position and layer stacking](docs/assets/freeform-canvas-en.webp)
 
-<p align="center"><strong>118</strong> templates · <strong>23</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
+<p align="center"><strong>118</strong> templates · <strong>24</strong> MCP tools · <strong>10</strong> preset sizes · <strong>MIT</strong> licensed</p>
 
 ## Quick start
 
@@ -121,7 +121,7 @@ Templates automatically prioritize your active UI language (English or Chinese) 
 
 ## MCP automation
 
-`dingcard-mcp` is published on npm with 23 tools, 4 built-in prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`), 7 read-only schema/asset resources, and the `dingcard` CLI. It is listed in the official MCP Registry as `io.github.lottshin/dingcard`, and this repo ships an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
+`dingcard-mcp` is published on npm with 24 tools, 4 built-in prompts (`make_card_deck`, `make_poster`, `markdown_to_cards`, `html_to_editable_design`), 7 read-only schema/asset resources, and the `dingcard` CLI. It is listed in the official MCP Registry as `io.github.lottshin/dingcard`, and this repo ships an Agent Skill at [skills/dingcard/SKILL.md](skills/dingcard/SKILL.md).
 
 | Core tool | What it does |
 | --- | --- |

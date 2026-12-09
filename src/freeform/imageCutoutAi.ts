@@ -7,16 +7,18 @@
 import {
   addStickerOutline,
   applyAlphaMask,
+  applyEdgeFade,
   detectUniformBackdrop,
   hasPaintedTransparency,
   loadImageToPixels,
   pixelsToPngDataUrl,
   removeSolidBackground,
   trimTransparentBounds,
+  type EdgeFadeDirection,
   type PixelBuffer,
 } from './imageCutout'
 
-export type CutoutMode = 'auto' | 'solid' | 'ai'
+export type CutoutMode = 'auto' | 'solid' | 'ai' | 'none'
 export type CutoutModelId = 'hd' | 'general' | 'portrait'
 
 export interface CutoutRuntimeConfig {
@@ -42,6 +44,10 @@ export interface RunCutoutOptions {
   trim?: boolean
   outlineWidth?: number
   outlineColor?: string
+  /** Optional directional feathered alpha fade (bottom/top/left/right/vignette). */
+  edgeFade?: EdgeFadeDirection
+  /** Edge fade band ratio (0.1–0.85, default 0.38). */
+  edgeFadeStrength?: number
   maxEdge?: number
   /** Prefer China-reachable mirror first (defaults from document/navigator language). */
   preferChinaMirror?: boolean
@@ -452,13 +458,44 @@ function defaultPreferChinaMirror(): boolean {
   return lang.startsWith('zh')
 }
 
+/** Run the cached local ONNX cutout model and return a width×height 0..255 foreground alpha mask. */
+export async function inferSaliencyAlpha(
+  pixels: PixelBuffer,
+  modelId: CutoutModelId = 'general',
+  options: { preferChinaMirror?: boolean; config?: CutoutRuntimeConfig; onProgress?: (event: CutoutProgress) => void } = {},
+): Promise<Uint8Array> {
+  const spec = CUTOUT_MODELS[modelId]
+  const cfg = runtimeConfig(options.config)
+  const preferChina = options.preferChinaMirror ?? defaultPreferChinaMirror()
+  const { ort, session } = await loadModelSession(modelId, cfg, preferChina, options.onProgress)
+  options.onProgress?.({ stage: 'inferring' })
+  const resized = resizeRgbaWithCanvas(pixels.rgba, pixels.width, pixels.height, spec.inputSize)
+  const nchw = preprocessRgbaToNchw(resized, spec.inputSize, spec.inputSize, spec.norm)
+  const inputName = session.inputNames[0]
+  const outputName = session.outputNames[0]
+  const inputTensor = new ort.Tensor('float32', nchw, [1, 3, spec.inputSize, spec.inputSize])
+  const outputs = await session.run({ [inputName]: inputTensor })
+  const outTensor = outputs[outputName]
+  const rawMask = outTensor.data as Float32Array
+  const mask = normalizeMatteOutput(rawMask, spec.inputSize * spec.inputSize, spec.normalizeOutput)
+  inputTensor.dispose?.()
+  for (const tensor of Object.values(outputs)) tensor.dispose?.()
+
+  const alphaBuffer = applyAlphaMask(pixels.rgba, pixels.width, pixels.height, mask, spec.inputSize, spec.inputSize)
+  const alpha = new Uint8Array(pixels.width * pixels.height)
+  for (let i = 0; i < alpha.length; i += 1) {
+    alpha[i] = alphaBuffer.rgba[i * 4 + 3]
+  }
+  return alpha
+}
+
 export async function runImageCutout(
   src: string,
   options: RunCutoutOptions = {},
 ): Promise<CutoutResult> {
   const mode = options.mode ?? 'auto'
   const modelId = options.model ?? 'hd'
-  const trim = options.trim ?? true
+  const trim = options.trim ?? (mode !== 'none')
   const outlineWidth = Math.max(0, Math.min(64, Math.round(options.outlineWidth ?? 0)))
   const outlineColor = options.outlineColor ?? '#ffffff'
 
@@ -469,7 +506,10 @@ export async function runImageCutout(
   let modeUsed: CutoutResult['modeUsed']
   let modelUsed: CutoutModelId | undefined
 
-  if (mode === 'solid') {
+  if (mode === 'none') {
+    worked = { rgba: new Uint8ClampedArray(pixels.rgba), width: pixels.width, height: pixels.height }
+    modeUsed = 'passthrough'
+  } else if (mode === 'solid') {
     options.onProgress?.({ stage: 'postprocessing' })
     worked = removeSolidBackground(pixels.rgba, pixels.width, pixels.height, {
       tolerance: options.tolerance,
@@ -523,6 +563,10 @@ export async function runImageCutout(
     worked = { rgba: trimResult.rgba, width: trimResult.width, height: trimResult.height }
     trimmed = trimResult.trimmed
     trimOffset = { x: trimResult.bounds.x, y: trimResult.bounds.y, sourceWidth, sourceHeight }
+  }
+
+  if (options.edgeFade) {
+    worked = applyEdgeFade(worked.rgba, worked.width, worked.height, options.edgeFade, options.edgeFadeStrength ?? 0.38)
   }
 
   if (outlineWidth > 0) {

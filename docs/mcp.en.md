@@ -74,7 +74,7 @@ npx -y --package=dingcard-mcp dingcard render ./deck.json --out ./out --format p
 
 ---
 
-## Tools Overview (23 Tools)
+## Tools Overview (24 Tools)
 
 Tool descriptions stay intentionally compact to keep context usage low; full schemas and examples live in `get_guide` and MCP resources.
 
@@ -82,7 +82,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 | --- | --- | --- |
 | **Guides & discovery** | `get_guide` | Read full reference guides on demand (`document-model`, `actions`, `deck-content`, `outline`, `poster-content`, `layered-poster`, `html-import`, `templates`, `check`, `render-export`). |
 | | `list_templates` | Browse 118 built-in templates (`kind`, `format`, `q` filters); pass `ids` (up to 12) for full capacity, colors, and slide counts. |
-| | `list_assets` | Search built-in `icons` (97), `decorations` (48), `styles` (palettes + font pairings), `text_styles` (16), `collages` (6), `filter_presets` (8), and `shadow_presets` (5). |
+| | `list_assets` | Search built-in `icons` (97), `decorations` (48), `styles` (palettes + font pairings), `text_styles` (16), `collages` (6), `mockups` (6 editable phone/browser/laptop/tablet frames), `image_masks` (8 shape masks), `filter_presets` (8), and `shadow_presets` (5). |
 | **Create** | `create_document_from_template` | Instantiate a template as a fresh document (`documentId` for freeform; Markdown envelope for long reads). |
 | | `create_document_from_content` | Build a full deck from structured JSON (`title`, `subtitle`, `pages[]`, `ending`), replacing all sample copy and picking page layouts automatically (`section`, `statement`, `list`, `data`, `closing`). |
 | | `create_document_from_outline` | Same as above, authored as a Markdown outline (`#` cover, `##` pages, `-` points, `>` quote, `## 结尾：…` / closing). |
@@ -91,12 +91,13 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 | | `add_template_pages` | Insert specific pages from any freeform template into an existing document (mix templates across pages). |
 | **Inspect & edit** | `inspect_document` | Return page summaries, recursive node tree, and active colors/fonts/body size. |
 | | `validate_document` | Strictly validate v44 JSON (auto-migrating v1–v43) and store it as a `documentId`. |
-| | `apply_actions` | Apply `FreeformAction` operations using the exact reducer the browser UI runs (`node/update-content`, `node/update-style`, `document/restyle`, `slide/insert`, etc.). |
+| | `apply_actions` | Apply `FreeformAction` operations using the exact reducer the browser UI runs (`node/update-content`, `node/update-style`, `node/align`, `node/distribute`, `node/apply-mask`, `document/restyle`, `slide/insert`, etc.). |
 | | `add_decorations` | Place hand-drawn circles, underlines, arrows, stickers, and badges by ID, optionally `below` a target layer. |
 | | `get_document` | Retrieve full document JSON or write it to a `.json` file on disk. |
 | **Stock photos** | `search_images` | Search commercial-safe stock photos (via deployed server or Openverse CC0). |
 | | `import_stock_image` | Import a stock photo result into a deployed server asset store. |
-| **Image cutout** | `remove_background` | Remove image backgrounds locally (`auto` / 0 MB instant `solid` / lazy open-source `ai` `hd` BiRefNet-lite, `general` u2netp, or `portrait` MODNet cached on disk, or `DINGCARD_REMOVE_BG_URL`), with tight margin trim and circular sticker outlines; outputs a transparent PNG for `foregroundImage` or updates a document image node in place. |
+| **Image intelligence** | `analyze_image` | Inspect a photo (file/URL or document node) for dominant swatches, WCAG light/dark palettes, subject bounding box & focal point, and ranked negative-space safe text zones (`recommendedInk` + `needsScrim`). |
+| | `remove_background` | Remove image backgrounds locally (`auto` / 0 MB instant `solid` / lazy open-source `ai` `hd` BiRefNet-lite, `general` u2netp, or `portrait` MODNet, or `mode: "none"` for fade/outline only, or `DINGCARD_REMOVE_BG_URL`), with tight margin trim, directional `edgeFade` (`bottom`/`top`/`left`/`right`/`vignette`), and circular sticker outlines; outputs a transparent PNG or updates a document image node in place. |
 | **Check & export** | `check_document` | Measure every page in headless Chrome with export fonts and report visual issues (see below). `fix: true` auto-shrinks overflowing text and snaps near-misaligned edges. |
 | | `render_document` | Export freeform pages as per-page PNG/JPG, a multi-page PDF, one tall stitched image (`long: true`), or a 3×3 WeChat Moments grid (`grid: true`), plus JPEG previews for visual inspection. |
 | | `render_markdown` | Paginate and export a Markdown card envelope (`rednote`, `weibo`, `twitter` sizes; 9 built-in looks; `pixelRatio: 3`). |

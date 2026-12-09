@@ -32,10 +32,11 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 | `check_document` | 在与导出相同的页面里排版后，逐页列出读者会注意到的问题（见下文「检查」），每条带图层名、节点路径和改法；`fix: true` 时把放不下的文字改成能放下的字号并返回改好的文档。 |
 | `validate_document` | 严格校验 v44 文档（v1–v43 输入自动迁移；精确键匹配、几何范围、id 唯一性），合法时保存在服务端并返回 `documentId`（`includeDocument: true` 时附上规范化后的文档）。 |
 | `inspect_document` | 输出页面摘要与递归节点树（id、name、type、几何、文本摘要；内置图标标出 `icon` id，装饰素材标出 `decoration` id（几部分组成的装饰标在组上），其他图形给出 `d` 开头），以及整套卡片的 `style`：用到的颜色（按面积排序，附占比 `share` 和用在哪：`background`/`fill`/`text`/`line`/`shadow`）、字体（几段文字用、最大字号）和正文字号 `bodySize`，为编辑提供目标。 |
-| `list_assets` | 查内置素材与样式清单，`kind` 选一类：`icons`（97 个线性图标：`query` 搜、`ids` 取，带路径数据 `d`、统一画法 `style` 和可直接插入的完整节点 `example`，见下文「图形与图标」）、`decorations`（48 个装饰素材：手绘线条、贴纸、标签，`query`/`category`/`ids`，见下文「装饰素材」）、`styles`（配色与字体组合，配合 `document/restyle`，见下文「整套换风格」）、`text_styles`（16 套现成花字：`patch` 直接作为 `node/update-style` 的补丁，见下文「花字与文字效果」）、`collages`（6 套拼图版式：`example` 是完整拼图组节点，格子 `fill` 换图片填充；可选 `pageWidth`/`pageHeight`）、`filter_presets`（8 个滤镜预设：`patch` 给 `node/update-style`，传 `null` 清除）、`shadow_presets`（5 个阴影预设：柔和/悬浮/硬边/光晕/内阴影，`patch` 给 `node/update-style`，传 `null` 清除）。不给 `kind` 返回各类简介。 |
+| `list_assets` | 查内置素材与样式清单，`kind` 选一类：`icons`（97 个线性图标：`query` 搜、`ids` 取，带路径数据 `d`、统一画法 `style` 和可直接插入的完整节点 `example`，见下文「图形与图标」）、`decorations`（48 个装饰素材：手绘线条、贴纸、标签，`query`/`category`/`ids`，见下文「装饰素材」）、`styles`（配色与字体组合，配合 `document/restyle`，见下文「整套换风格」）、`text_styles`（16 套现成花字：`patch` 直接作为 `node/update-style` 的补丁，见下文「花字与文字效果」）、`collages`（6 套拼图版式：`example` 是完整拼图组节点，格子 `fill` 换图片填充；可选 `pageWidth`/`pageHeight`）、`mockups`（6 套可编辑设备样机框：深/浅色手机、深/浅色浏览器、笔记本电脑、横屏平板，`example` 直接插入、`screenPath` 换截图填充）、`image_masks`（8 种形状蒙版：矩形/圆形/拱门/胶囊/菱形/六边形/星形/心形，配合 `node/apply-mask`）、`filter_presets`（8 个滤镜预设：`patch` 给 `node/update-style`，传 `null` 清除）、`shadow_presets`（5 个阴影预设：柔和/悬浮/硬边/光晕/内阴影，`patch` 给 `node/update-style`，传 `null` 清除）。不给 `kind` 返回各类简介。 |
 | `add_decorations` | 把装饰素材放到一页上，一次可以放多个：每项给 `decoration`、`x`、`y`、`width`，可选 `color`、`text`、`rotation`、`below`（垫在某个顶层节点下面）；返回每个的 `nodeId`、`path` 和盒子。 |
-| `remove_background` | 本地一键抠图（`mode`: `auto`/`solid`/`ai`；`solid` 为 0 MB 毫秒级纯色/白底去背，`ai` 按需懒加载并磁盘缓存开源 `hd` 高清 `BiRefNet-lite`、`general` 轻量 `u2netp` 或 `portrait` 人像 `MODNet`，也可配置 `DINGCARD_REMOVE_BG_URL` 走外部/自建抠图接口），支持自动紧裁透明边与圆滑贴纸白边（`outlineWidth`/`outlineColor`）。传 `image` 输出透明 PNG 文件（可直接喂给 `create_poster_from_content` 的 `foregroundImage`），或传 `documentId` + `nodeId` 就地抠出画布中的图片节点。 |
-| `apply_actions` | 用与编辑器 UI 完全相同的 `FreeformAction` 归约器应用一串编辑，逐步报告是否生效；按 `documentId` 就地更新（`version` 加一）。 |
+| `analyze_image` | 视觉分析主图（传本机路径/URL 或 `documentId` + 可选 `nodeId`）：一次返回图片尺寸/宽高比、5 个主色与符合 WCAG 对比度的浅/深两套推荐配色（可直接用于 `document/restyle`）、主体边界框与最佳取景焦点 `focalPoint`，以及按洁净度排序的四向文字安全留白区 `safeZones`（含 `recommendedInk` 推荐字色与 `needsScrim` 是否需要渐变压暗层），让 AI 叠字不压人脸、配色不靠猜。 |
+| `remove_background` | 本地一键抠图与边缘羽化（`mode`: `auto`/`solid`/`ai`/`none`；`solid` 为 0 MB 毫秒级纯色/白底去背，`ai` 按需懒加载并磁盘缓存开源 `hd` 高清 `BiRefNet-lite`、`general` 轻量 `u2netp` 或 `portrait` 人像 `MODNet`，`none` 仅做边缘渐隐/贴纸描边，也可配置 `DINGCARD_REMOVE_BG_URL` 走外部接口），支持自动紧裁透明边、四向/四周边缘渐隐（`edgeFade`/`edgeFadeStrength`）与圆滑贴纸白边（`outlineWidth`/`outlineColor`）。传 `image` 输出透明 PNG 文件，或传 `documentId` + `nodeId` 就地处理画布中的图片节点。 |
+| `apply_actions` | 用与编辑器 UI 完全相同的 `FreeformAction` 归约器应用一串编辑（含语义对齐 `node/align`、等距分布/固定间距 `node/distribute`、一键形状蒙版 `node/apply-mask`、毛玻璃 `backdropBlur`、弧形文字 `curve`、页面质感 `texture` 等），逐步报告是否生效；按 `documentId` 就地更新（`version` 加一）。 |
 | `get_document` | 取回完整文档 JSON，或用 `path` 写成 `.json` 文件（之后可拖进「我的项目」，或用 `documentPath` 传回来）。 |
 | `open_in_editor` | 在浏览器里的叮卡编辑器打开这份文档，存成一个新项目，人接着手改（见下文「在叮卡里打开」）。 |
 | `render_document` | 无头渲染自由画布 v44 文档，默认输出 `<baseName>-01.png`、`-02.png`… 到指定目录；`format: 'jpeg'` 输出白底 `.jpg`，`format: 'pdf'` 输出一个 `<baseName>.pdf`（每页一张，页面和卡片一样大），`long: true`（png / jpeg）把所有页从上到下拼成一张 `<baseName>-long.png`（太长时自动降低倍率，`files[0].scale` 是实际倍率），`grid: true`（png / jpeg，只用于正方形页面）把每页切成九宫格 `<baseName>-01-1.png` … `-01-9.png`（`files[i].tile` 是 1–9，从左到右、从上到下，按这个顺序发朋友圈拼回一整张），`scale: 2` 输出两倍像素，`quality` 是 JPEG 质量；`slideIds` 只渲染这些页，PDF 和长图也只放这些页。默认附上每页的 JPEG 缩略图（432 px 宽，最多 12 张）作为图片内容返回，模型可以直接看效果；`previews: false` 关掉。 |
@@ -96,7 +97,7 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 - **图片**：`<img>` 和 CSS `background-image` 都行，`object-fit`、`object-position`、`background-size`、`background-position` 换成取景；带圆角或圆形裁切（自己的 `border-radius`，或 `overflow: hidden` 的圆角容器）时成为带图片填充的形状。`src` 写本机路径、http(s) URL 或 data URL；本机图片和本机样式表（`<link rel="stylesheet">`）会嵌进来，读不到的图片列在 `notes` 里。
 - **SVG**：内联 `<svg>` 的 `path`、`rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon` 每个变成一个图形节点，一个 `<svg>` 里有几个就成一个组合；`transform`、`viewBox`、描边宽度、线帽和拐角都换算好。长短不一的虚线（比如环形进度条的 `stroke-dasharray`）按画出来的样子描成线段，SVG 里的 `<text>` 变成单行文字框；`<use>` 引用和 `<foreignObject>` 不转。
 - **旋转和组合**：`rotate` 和 `scale`（`transform` 里的，或单独的 `rotate`、`scale` 属性）换成节点或组合的旋转缩放，只有一个节点的就转节点本身；`data-group` 让一个元素连同里面的东西成为一个组合，`data-name` 给图层起名。
-- **近似处理**（写进 `notes`）：透明度不一的渐变（照片上的渐隐遮罩）、平铺背景和锥形渐变画成一张图；只有一边的边框画成细长色块；第一层盒阴影完整保留不透明度、扩散（spread）与内阴影（inset），第二层以后的阴影、`backdrop-filter`、`clip-path`、`mask` 去掉，斜切按等比缩放。脚本和动画不运行。
+- **近似处理**（写进 `notes`）：平铺背景、偏心径向渐变和锥形渐变画成一张图；只有一边的边框画成细长色块；第一层盒阴影完整保留不透明度、扩散（spread）与内阴影（inset），透明色标渐变与 `backdrop-filter: blur(...)` 毛玻璃也均原生保留；第二层以后的阴影、非模糊类 `backdrop-filter`、`clip-path`、`mask` 去掉，斜切按等比缩放。脚本和动画不运行。
 - 转出来的文档和别的一样：`check_document` 检查，`apply_actions` 修改，`render_document` 出图，`open_in_editor` 在编辑器里接着改。
 
 ## 生成海报
@@ -182,7 +183,7 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 
 ## MCP 提示词、Agent Skill 与轻量 CLI
 
-除了 22 个工具与 7 个静态资源外，同一个 `dingcard-mcp` 包与仓库还提供三种开箱即用的接入方式（工具描述与 `get_guide` 均采用英文编写，兼容任意语言的卡片内容）：
+除了 24 个工具与 7 个静态资源外，同一个 `dingcard-mcp` 包与仓库还提供三种开箱即用的接入方式（工具描述与 `get_guide` 均采用英文编写，兼容任意语言的卡片内容）：
 
 - **内置 MCP Prompts**：服务器注册了 4 个工作流提示词——`make_card_deck`（主题/笔记生成整套卡片）、`make_poster`（生成单页海报/封面/菜单/证书）、`markdown_to_cards`（长文分页渲染）和 `html_to_editable_design`（自定义 HTML/CSS 转可编辑画布），在支持 MCP Prompts 的客户端里可直接调出。
 - **官方 Agent Skill**：仓库内提供标准格式的 [skills/dingcard/SKILL.md](../skills/dingcard/SKILL.md)，可供支持 Agent Skills 的客户端按需加载。

@@ -67,6 +67,8 @@ import { onWhite } from '../exportOpaque'
 import type { HtmlImportNote } from '../freeform/htmlImport'
 import { runHtmlImport, type HtmlImportPayload } from './htmlImportRun'
 import type { CutoutModelId, CutoutMode, CutoutRuntimeConfig } from '../freeform/imageCutoutAi'
+import type { EdgeFadeDirection } from '../freeform/imageCutout'
+import type { ImageAnalysisResult } from '../freeform/imageAnalyze'
 import '../styles.css'
 
 /** How a freeform document's pages are written out. */
@@ -91,7 +93,17 @@ interface CutoutPayload {
   trim?: boolean
   outlineWidth?: number
   outlineColor?: string
+  edgeFade?: EdgeFadeDirection
+  edgeFadeStrength?: number
   maxEdge?: number
+  preferChinaMirror?: boolean
+  config?: CutoutRuntimeConfig
+}
+
+interface AnalyzePayload {
+  src: string
+  detectSubject?: boolean
+  model?: CutoutModelId
   preferChinaMirror?: boolean
   config?: CutoutRuntimeConfig
 }
@@ -112,6 +124,7 @@ interface RenderPayload {
   markdown?: unknown
   html?: HtmlImportPayload
   cutout?: CutoutPayload
+  analyze?: AnalyzePayload
   inspect?: boolean
   output?: Partial<RenderOutput>
 }
@@ -146,6 +159,7 @@ export type RenderResult =
   | { ok: true; inspected: InspectedSlide[] }
   | { ok: true; imported: { document: FreeformDocument; notes: HtmlImportNote[] } }
   | { ok: true; cutout: CutoutPageResult }
+  | { ok: true; analysis: ImageAnalysisResult }
   | { ok: false; error: string }
 
 const EXPORT_IMAGE_WAIT_MS = 3_500
@@ -504,6 +518,12 @@ if (!payload || typeof payload !== 'object') {
       const previewDataUrl = await cutoutPreviewOf(result.dataUrl, result.width, result.height)
       writeResult({ ok: true, cutout: { ...result, previewDataUrl } })
     })
+    .catch((error: unknown) => writeResult({ ok: false, error: error instanceof Error ? error.message : String(error) }))
+} else if (payload.analyze !== undefined) {
+  const analyzePayload = payload.analyze
+  import('../freeform/imageAnalyze')
+    .then(({ runImageAnalysis }) => runImageAnalysis(analyzePayload.src, analyzePayload))
+    .then((analysis) => writeResult({ ok: true, analysis }))
     .catch((error: unknown) => writeResult({ ok: false, error: error instanceof Error ? error.message : String(error) }))
 } else if (payload.html !== undefined) {
   runHtmlImport(payload.html).then(
