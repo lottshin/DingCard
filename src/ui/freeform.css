@@ -916,6 +916,12 @@
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
+.mockup-preview-glyph {
+  display: block;
+  width: 38px;
+  height: 30px;
+}
+
 .freeform-drawer .freeform-element-tile:hover {
   background: var(--field-fill-hover, var(--hover));
   color: var(--text);

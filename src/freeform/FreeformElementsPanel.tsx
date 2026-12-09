@@ -2,6 +2,7 @@ import { memo, useMemo, useState, type DragEvent } from 'react'
 import { useLang, t } from '../i18n'
 import { SearchIcon, ShapePreviewIcon } from '../ui/icons'
 import { COLLAGE_LAYOUTS, collageById } from './collageLayouts'
+import { MOCKUP_PRESETS, mockupById, type MockupPreset } from './mockups'
 import {
   DECORATION_CATEGORIES,
   DECORATIONS,
@@ -24,6 +25,7 @@ export type ElementPick =
   | { kind: 'timeline' }
   | { kind: 'progress' }
   | { kind: 'collage'; id: string }
+  | { kind: 'mockup'; id: string }
   | { kind: 'decoration'; id: string }
   | { kind: 'icon'; id: string }
 
@@ -70,6 +72,7 @@ export function droppedElement(dataTransfer: DataTransfer): ElementPick | null {
       return { kind: 'line', id: id as FreeformLineElement['lineKind'], ...(value.bothEnds === true ? { bothEnds: true } : {}) }
     }
     if (value.kind === 'collage' && collageById(id)) return { kind: 'collage', id }
+    if (value.kind === 'mockup' && mockupById(id)) return { kind: 'mockup', id }
     if (value.kind === 'decoration' && DECORATIONS.some((decoration) => decoration.id === id)) {
       return { kind: 'decoration', id }
     }
@@ -108,6 +111,47 @@ function previewSlide(decoration: DecorationDefinition, language: 'zh' | 'en'): 
   }
 }
 
+function MockupPreviewGlyph({ preset }: { preset: MockupPreset }) {
+  const frameFill = preset.dark ? '#27272a' : '#f4f4f5'
+  const frameStroke = preset.dark ? '#52525b' : '#cbd5e1'
+  const screenFill = preset.dark ? '#0f172a' : '#ffffff'
+  if (preset.kind === 'phone') {
+    return (
+      <svg className="mockup-preview-glyph" viewBox="0 0 28 36" aria-hidden="true">
+        <rect x="6" y="2" width="16" height="32" rx="4" fill={frameFill} stroke={frameStroke} strokeWidth="1.4" />
+        <rect x="8" y="4.5" width="12" height="27" rx="2.2" fill={screenFill} />
+        <rect x="11.5" y="6" width="5" height="1.5" rx="0.75" fill="#09090b" />
+      </svg>
+    )
+  }
+  if (preset.kind === 'browser') {
+    return (
+      <svg className="mockup-preview-glyph" viewBox="0 0 38 28" aria-hidden="true">
+        <rect x="2" y="3" width="34" height="22" rx="3" fill={frameFill} stroke={frameStroke} strokeWidth="1.3" />
+        <circle cx="6" cy="7" r="1.2" fill="#ff5f57" />
+        <circle cx="9.5" cy="7" r="1.2" fill="#febc2e" />
+        <circle cx="13" cy="7" r="1.2" fill="#28c840" />
+        <rect x="3.5" y="10" width="31" height="13.5" rx="1.5" fill={screenFill} />
+      </svg>
+    )
+  }
+  if (preset.kind === 'laptop') {
+    return (
+      <svg className="mockup-preview-glyph" viewBox="0 0 40 28" aria-hidden="true">
+        <rect x="6" y="4" width="28" height="17" rx="2.4" fill={frameFill} stroke={frameStroke} strokeWidth="1.3" />
+        <rect x="8" y="6" width="24" height="13" rx="1.2" fill={screenFill} />
+        <rect x="2" y="21" width="36" height="3" rx="1.5" fill="#a1a1aa" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="mockup-preview-glyph" viewBox="0 0 38 28" aria-hidden="true">
+      <rect x="3" y="3" width="32" height="22" rx="3.4" fill={frameFill} stroke={frameStroke} strokeWidth="1.4" />
+      <rect x="6" y="5.5" width="26" height="17" rx="1.8" fill={screenFill} />
+    </svg>
+  )
+}
+
 function matchesLabel(label: string, query: string): boolean {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const haystack = `${label} ${t(label)}`.toLowerCase()
@@ -131,6 +175,7 @@ export const FreeformElementsPanel = memo(function FreeformElementsPanel({
   const shapes = useMemo(() => SHAPES.filter((shape) => !searching || matchesLabel(shape.label, query)), [query, searching, lang])
   const lines = useMemo(() => LINES.filter((line) => !searching || matchesLabel(line.label, query)), [query, searching, lang])
   const collages = useMemo(() => COLLAGE_LAYOUTS.filter((layout) => !searching || matchesLabel(layout.label, query)), [query, searching, lang])
+  const mockups = useMemo(() => MOCKUP_PRESETS.filter((preset) => !searching || matchesLabel(preset.label, query) || preset.en.toLowerCase().includes(query.trim().toLowerCase())), [query, searching, lang])
   const decorations = useMemo(() => searchDecorations(query), [query])
   const icons = useMemo(() => searchIcons(query), [query])
   const utilities = useMemo(() => [
@@ -141,7 +186,7 @@ export const FreeformElementsPanel = memo(function FreeformElementsPanel({
     { id: 'progress', label: '进度' },
   ].filter((utility) => !searching || matchesLabel(utility.label, query)), [query, searching, lang])
   const previews = useMemo(() => new Map(DECORATIONS.map((decoration) => [decoration.id, previewSlide(decoration, language)])), [language])
-  const nothing = shapes.length + lines.length + collages.length + decorations.length + icons.length + utilities.length === 0
+  const nothing = shapes.length + lines.length + collages.length + mockups.length + decorations.length + icons.length + utilities.length === 0
 
   return (
     <>
@@ -251,6 +296,26 @@ export const FreeformElementsPanel = memo(function FreeformElementsPanel({
                   ))}
                 </span>
                 <span>{t(layout.label)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {mockups.length > 0 && (
+        <>
+          <div className="freeform-drawer-section">{t('设备样机')}</div>
+          <div className="freeform-element-tiles" role="group" aria-label={t('设备样机')}>
+            {mockups.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className="freeform-element-tile"
+                data-testid={`insert-mockup-${preset.id}`}
+                {...dragProps({ kind: 'mockup', id: preset.id })}
+                onClick={() => onPick({ kind: 'mockup', id: preset.id })}
+              >
+                <MockupPreviewGlyph preset={preset} />
+                <span>{t(preset.label)}</span>
               </button>
             ))}
           </div>

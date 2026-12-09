@@ -37,6 +37,7 @@ import { iconCatalogue, listIcons } from './core/icons'
 import { createDocumentFromOutline } from './core/outline'
 import { composePoster } from './core/poster'
 import { listCollages } from './core/collages'
+import { listMockups } from './core/mockups'
 import { serverClientFromEnv } from './core/serverClient'
 import { importStockImage, searchStockImages } from './core/stock'
 import { listFilterPresets, listShadowPresets, listStyles, listTextStyles } from './core/styles'
@@ -437,14 +438,14 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'list_assets',
-    'Browse DingCard\'s built-in visual libraries by kind: icons (searchable 24×24 SVG icons with ready-to-insert path node examples), decorations (hand-drawn lines, stickers, labels for add_decorations), styles (palettes & font sets for document/restyle), text_styles (text effect patches), collages (photo grid groups), filter_presets (photo filter patches), and shadow_presets (soft/elevated/hard/glow/inset shadow patches). Omit kind for an overview.',
+    'Browse built-in asset libraries by kind: icons (24×24 SVG path examples), decorations (lines/stickers/labels for add_decorations), styles (palettes & fonts for document/restyle), text_styles, collages (photo grids), mockups (editable phone/browser/laptop/tablet frames), filter_presets, and shadow_presets. Omit kind for overview.',
     {
-      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'filter_presets', 'shadow_presets']).optional().describe('Asset category; omit for summary'),
-      query: z.string().optional().describe('icons/decorations: space-separated Chinese or English keywords'),
-      ids: z.array(z.string()).optional().describe('icons/decorations: fetch exact ids'),
-      category: z.enum(['hand-drawn', 'sticker', 'label']).optional().describe('decorations: filter by category'),
-      pageWidth: z.number().optional().describe('collages: target slide width in px (default 1080)'),
-      pageHeight: z.number().optional().describe('collages: target slide height in px (default 1440)'),
+      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'mockups', 'filter_presets', 'shadow_presets']).optional().describe('Asset category; omit for summary'),
+      query: z.string().optional().describe('icons/decorations: Chinese or English keywords'),
+      ids: z.array(z.string()).optional().describe('icons/decorations: exact ids'),
+      category: z.enum(['hand-drawn', 'sticker', 'label']).optional().describe('decorations: category filter'),
+      pageWidth: z.number().optional().describe('collages/mockups: slide width px (default 1080)'),
+      pageHeight: z.number().optional().describe('collages/mockups: slide height px (default 1440)'),
     },
     async ({ kind, query, ids, category, pageWidth, pageHeight }) => {
       switch (kind) {
@@ -458,6 +459,8 @@ export function createDingcardServer(): McpServer {
           return jsonResult(listTextStyles())
         case 'collages':
           return jsonResult(listCollages(pageWidth, pageHeight))
+        case 'mockups':
+          return jsonResult(listMockups(pageWidth, pageHeight))
         case 'filter_presets':
           return jsonResult(listFilterPresets())
         case 'shadow_presets':
@@ -470,6 +473,7 @@ export function createDingcardServer(): McpServer {
               styles: 'Color palettes and font pairings: apply via document/restyle',
               text_styles: 'Stylized text effects: apply patch via node/update-style',
               collages: 'Multi-photo grid layouts: insert example via node/insert-children',
+              mockups: 'Editable device frames (phone/browser/laptop/tablet): insert example via node/insert-children and fill screenPath with image',
               filter_presets: 'Image color filters: apply patch via node/update-style',
               shadow_presets: 'Shadow presets (soft/elevated/hard/glow/inset): apply patch via node/update-style',
             },

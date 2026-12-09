@@ -102,6 +102,7 @@ import { TextEffectSample } from './TextEffectSample'
 import { TEXT_STYLE_PRESETS, presetOnDarkPage, textStylePatch, type TextStylePreset } from './textStyles'
 import { fitPathData, pathStrokeScale } from './pathData'
 import { collageBox, collageById, createCollageGroup, type CollageLayout } from './collageLayouts'
+import { createMockupGroup, mockupBox, mockupById, type MockupPreset } from './mockups'
 import { deckColors, deckFonts, paletteColorMap, type Palette, type RestyleRequest } from './restyle'
 import { DeckColorsContext, type DeckColorsValue } from './deckColors'
 import { rangeHasRichTextStyle, restyleRichTextRange, type RichTextStyle } from './richText'
@@ -3538,6 +3539,14 @@ export function FreeformWorkspace({
     insertSceneNode(createCollageGroup(layout, { box }), parentPath)
   }
 
+  /** An editable vector device frame group whose inner screen slot accepts a picture fill. */
+  function addMockup(preset: MockupPreset, placeAt?: { x: number; y: number }) {
+    if (blockDocumentMutationDuringInteraction()) return
+    const parentPath = [...activeGroupPath]
+    const box = placeNewBox(mockupBox(preset, activeSlide), placeAt, parentPath)
+    insertSceneNode(createMockupGroup(preset, { box }).group, parentPath)
+  }
+
   function addIcon(icon: IconDefinition, placeAt?: { x: number; y: number }) {
     insertNewElement(createPathElement(activeSlide, {
       name: icon.zh,
@@ -3572,6 +3581,9 @@ export function FreeformWorkspace({
     else if (pick.kind === 'collage') {
       const layout = collageById(pick.id)
       if (layout) addCollage(layout, placeAt)
+    } else if (pick.kind === 'mockup') {
+      const preset = mockupById(pick.id)
+      if (preset) addMockup(preset, placeAt)
     } else if (pick.kind === 'icon') {
       const icon = iconById(pick.id)
       if (icon) addIcon(icon, placeAt)
