@@ -677,7 +677,7 @@ function cloneStrictAppearance(
     out.opacity = value.opacity
   }
   if ('shadow' in value) {
-    const shadow = cloneShadowPaint(value.shadow)
+    const shadow = cloneShadowPaint(value.shadow, inputVersion >= 44)
     if (!shadow) return null
     out.shadow = shadow
   }

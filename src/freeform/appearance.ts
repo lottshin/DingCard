@@ -25,7 +25,9 @@ import type {
   TextVerticalAlign,
 } from './types'
 
-const SHADOW_KEYS = new Set(['color', 'blur', 'offsetX', 'offsetY'])
+const SHADOW_REQUIRED_KEYS = ['color', 'blur', 'offsetX', 'offsetY'] as const
+const SHADOW_BASE_KEYS = new Set<string>(SHADOW_REQUIRED_KEYS)
+const SHADOW_EXTENDED_KEYS = new Set<string>([...SHADOW_REQUIRED_KEYS, 'opacity', 'spread', 'inset'])
 const FILTER_KEYS = new Set(['brightness', 'contrast', 'saturation', 'blur'])
 /** v18 filter keys; rejected on documents from before that version. */
 const EXTENDED_FILTER_KEYS = new Set(['hue', 'grayscale', 'sepia'])
@@ -88,10 +90,17 @@ export function isTextList(value: unknown): value is TextList {
   return value === 'bullet' || value === 'number'
 }
 
-export function cloneShadowPaint(value: unknown): ShadowPaint | null {
+export function cloneShadowPaint(value: unknown, extended = true): ShadowPaint | null {
   if (!isRecord(value)) return null
   const keys = Object.keys(value)
-  if (keys.length !== SHADOW_KEYS.size || !keys.every((key) => SHADOW_KEYS.has(key))) return null
+  const allowed = extended ? SHADOW_EXTENDED_KEYS : SHADOW_BASE_KEYS
+  if (
+    keys.length < SHADOW_REQUIRED_KEYS.length
+    || !keys.every((key) => allowed.has(key))
+    || !SHADOW_REQUIRED_KEYS.every((key) => key in value)
+  ) {
+    return null
+  }
   if (
     !isHexColor(value.color) ||
     !isFiniteIn(value.blur, 0, 400) ||
@@ -100,12 +109,25 @@ export function cloneShadowPaint(value: unknown): ShadowPaint | null {
   ) {
     return null
   }
-  return {
+  const out: ShadowPaint = {
     color: value.color,
     blur: value.blur,
     offsetX: value.offsetX,
     offsetY: value.offsetY,
   }
+  if (value.opacity !== undefined) {
+    if (!isFiniteIn(value.opacity, 0, 1)) return null
+    if (value.opacity < 1) out.opacity = Math.round(value.opacity * 100) / 100
+  }
+  if (value.spread !== undefined) {
+    if (!isFiniteIn(value.spread, -100, 200)) return null
+    if (value.spread !== 0) out.spread = value.spread
+  }
+  if (value.inset !== undefined) {
+    if (typeof value.inset !== 'boolean') return null
+    if (value.inset) out.inset = true
+  }
+  return out
 }
 
 export function shadowPaintEquals(a: ShadowPaint | undefined, b: ShadowPaint | undefined): boolean {
@@ -115,7 +137,78 @@ export function shadowPaintEquals(a: ShadowPaint | undefined, b: ShadowPaint | u
     && a.blur === b.blur
     && a.offsetX === b.offsetX
     && a.offsetY === b.offsetY
+    && (a.opacity ?? 1) === (b.opacity ?? 1)
+    && (a.spread ?? 0) === (b.spread ?? 0)
+    && Boolean(a.inset) === Boolean(b.inset)
 }
+
+/** Combine a #RRGGBB hex color with an optional 0..1 opacity into CSS color syntax. */
+export function shadowColorCss(color: string, opacity?: number): string {
+  if (opacity === undefined || opacity >= 1) return color
+  const clamped = Math.max(0, Math.min(1, Math.round(opacity * 100) / 100))
+  if (isHexColor(color)) {
+    const r = parseInt(color.slice(1, 3), 16)
+    const g = parseInt(color.slice(3, 5), 16)
+    const b = parseInt(color.slice(5, 7), 16)
+    return `rgba(${r}, ${g}, ${b}, ${clamped})`
+  }
+  return color
+}
+
+/** CSS shadow string for text-shadow and filter: drop-shadow() (no spread/inset). */
+export function shadowCss(shadow: ShadowPaint): string {
+  const color = shadowColorCss(shadow.color, shadow.opacity)
+  return `${shadow.offsetX}px ${shadow.offsetY}px ${shadow.blur}px ${color}`
+}
+
+/** CSS box-shadow string supporting spread and inset in addition to opacity. */
+export function boxShadowCss(shadow: ShadowPaint): string {
+  const color = shadowColorCss(shadow.color, shadow.opacity)
+  const prefix = shadow.inset ? 'inset ' : ''
+  const spread = shadow.spread !== undefined && shadow.spread !== 0 ? ` ${shadow.spread}px` : ''
+  return `${prefix}${shadow.offsetX}px ${shadow.offsetY}px ${shadow.blur}px${spread} ${color}`
+}
+
+export interface ShadowPreset {
+  id: 'soft' | 'elevated' | 'hard' | 'glow' | 'inset'
+  label: string
+  shadow: ShadowPaint
+  /** Scaled CSS box-shadow for the compact inspector thumbnail card. */
+  previewShadow: string
+}
+
+export const SHADOW_PRESETS: readonly ShadowPreset[] = [
+  {
+    id: 'soft',
+    label: '柔和',
+    shadow: { color: '#0f172a', offsetX: 0, offsetY: 12, blur: 32, opacity: 0.18 },
+    previewShadow: '0 4px 10px rgba(15, 23, 42, 0.20)',
+  },
+  {
+    id: 'elevated',
+    label: '悬浮',
+    shadow: { color: '#0f172a', offsetX: 0, offsetY: 22, blur: 48, spread: -6, opacity: 0.28 },
+    previewShadow: '0 7px 14px -2px rgba(15, 23, 42, 0.32)',
+  },
+  {
+    id: 'hard',
+    label: '硬边',
+    shadow: { color: '#18181b', offsetX: 8, offsetY: 8, blur: 0, opacity: 0.9 },
+    previewShadow: '3px 3px 0 rgba(24, 24, 27, 0.88)',
+  },
+  {
+    id: 'glow',
+    label: '光晕',
+    shadow: { color: '#f97316', offsetX: 0, offsetY: 0, blur: 32, spread: 2, opacity: 0.5 },
+    previewShadow: '0 0 11px 1px rgba(249, 115, 22, 0.58)',
+  },
+  {
+    id: 'inset',
+    label: '内阴影',
+    shadow: { color: '#0f172a', offsetX: 0, offsetY: 4, blur: 16, opacity: 0.26, inset: true },
+    previewShadow: 'inset 0 2px 6px rgba(15, 23, 42, 0.32)',
+  },
+]
 
 export function isValidBlendMode(value: unknown): value is BlendMode {
   return typeof value === 'string' && BLEND_MODE_SET.has(value)

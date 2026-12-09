@@ -88,6 +88,12 @@ export interface ShadowPaint {
   blur: number
   offsetX: number
   offsetY: number
+  /** Shadow opacity 0–1 (absent means 1 for legacy documents). */
+  opacity?: number
+  /** Spread radius in px (-100..200, applied on box-shadow elements). */
+  spread?: number
+  /** Inner shadow flag (applied as `inset` on box-shadow elements). */
+  inset?: boolean
 }
 
 /**

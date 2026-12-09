@@ -12,7 +12,7 @@ import { tableGeometry } from './tables'
 import { progressGeometry } from './progress'
 import { timelineGeometry } from './timeline'
 import { qrMatrix, qrModulePaths } from './qrMatrix'
-import { sceneFilterCss } from './appearance'
+import { boxShadowCss, sceneFilterCss, shadowCss } from './appearance'
 import { fitPathData, pathStrokeScale } from './pathData'
 import { effectHollowsWords, textEffectLayer, textEffectWordsStyle } from './textEffects'
 import { keepsEmptyLine, textLayoutAttributes, textLayoutStyle } from './textLayout'
@@ -22,14 +22,8 @@ import type {
   FreeformSceneLeaf,
   FreeformSceneNode,
   ScenePath,
-  ShadowPaint,
 } from './types'
 import { t } from '../i18n'
-
-/** CSS shadow components shared by box-shadow, text-shadow, and drop-shadow. */
-function shadowCss(shadow: ShadowPaint): string {
-  return `${shadow.offsetX}px ${shadow.offsetY}px ${shadow.blur}px ${shadow.color}`
-}
 
 /** A node id made safe for an SVG id and its url(#…) reference. */
 function svgIdPart(id: string): string {
@@ -215,7 +209,7 @@ function SceneLeafContent({
         className="freeform-image-content-layer"
         data-image-crop-hidden={imageContentIsHidden ? 'true' : undefined}
         style={{
-          ...(leaf.shadow ? { boxShadow: shadowCss(leaf.shadow) } : {}),
+          ...(leaf.shadow && !leaf.shadow.inset ? { boxShadow: boxShadowCss(leaf.shadow) } : {}),
           // Rounded corners clip the picture; the shadow follows the same radius.
           ...(leaf.cornerRadius !== undefined
             ? { borderRadius: `${leaf.cornerRadius}px`, overflow: 'hidden' }
@@ -239,6 +233,18 @@ function SceneLeafContent({
           decodeIdentity={decodeIdentity(leaf.src, resolvedSrc)}
           onDecodeReport={presentationOnly ? undefined : onImageDecodeReport}
         />
+        {leaf.shadow?.inset && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 'inherit',
+              pointerEvents: 'none',
+              boxShadow: boxShadowCss(leaf.shadow),
+            }}
+          />
+        )}
       </div>
     )
   }
@@ -1046,7 +1052,9 @@ function SceneLeafContent({
             ? { borderRadius: `${leaf.cornerRadius}px` }
             : {}),
         ...(parametricClipPath ? { clipPath: parametricClipPath } : {}),
-        ...(leaf.shadow && !clippedShape ? { boxShadow: shadowCss(leaf.shadow) } : {}),
+        ...(leaf.shadow && !clippedShape && !(imageFill && leaf.shadow.inset)
+          ? { boxShadow: boxShadowCss(leaf.shadow) }
+          : {}),
       }}
     >
       {imageFill && (
@@ -1061,6 +1069,18 @@ function SceneLeafContent({
           alt={presentationOnly ? '' : leaf.name}
           decodeIdentity={decodeIdentity(imageFill.src, resolvedFillSrc)}
           onDecodeReport={presentationOnly ? undefined : onImageDecodeReport}
+        />
+      )}
+      {imageFill && leaf.shadow?.inset && !clippedShape && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            borderRadius: 'inherit',
+            pointerEvents: 'none',
+            boxShadow: boxShadowCss(leaf.shadow),
+          }}
         />
       )}
       {outlineStroke && (

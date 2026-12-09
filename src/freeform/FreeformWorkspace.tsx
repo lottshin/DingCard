@@ -105,7 +105,7 @@ import { collageBox, collageById, createCollageGroup, type CollageLayout } from 
 import { deckColors, deckFonts, paletteColorMap, type Palette, type RestyleRequest } from './restyle'
 import { DeckColorsContext, type DeckColorsValue } from './deckColors'
 import { rangeHasRichTextStyle, restyleRichTextRange, type RichTextStyle } from './richText'
-import { BLEND_MODES, LINE_POINTS_MIN, sceneFilterEquals } from './appearance'
+import { BLEND_MODES, LINE_POINTS_MIN, SHADOW_PRESETS, sceneFilterEquals, shadowPaintEquals } from './appearance'
 import { FILTER_PRESETS, FILTER_PRESET_SWATCH, filterPresetCss } from './filterPresets'
 import { FreeformExportMenu } from './FreeformExportMenu'
 import { FreeformFindReplaceDialog } from './FreeformFindReplaceDialog'
@@ -354,7 +354,7 @@ const RICH_SPAN_COLORS = ['#d92d20', '#f97316', '#f79009', '#129211', '#1570ef',
 const RICH_SPAN_HIGHLIGHTS = ['#fef08a', '#fed7aa', '#fbcfe8', '#bbf7d0', '#bfdbfe', '#e9d5ff'] as const
 
 /** Drop shadow applied when the inspector enables shadows on a leaf. */
-const DEFAULT_SHADOW: ShadowPaint = { color: '#101828', blur: 24, offsetX: 0, offsetY: 8 }
+const DEFAULT_SHADOW: ShadowPaint = { color: '#101828', blur: 24, offsetX: 0, offsetY: 8, opacity: 0.24 }
 
 const BLEND_MODE_LABELS: Record<string, string> = {
   normal: '正常',
@@ -1155,93 +1155,203 @@ function FilterField({
   )
 }
 
-/** Drop-shadow editor shared by every leaf type; `null` clears the stored shadow. */
+/** Rich drop/inner-shadow editor with one-tap visual presets and 50/50 fine-tuning grid. */
 function ShadowField({
   shadow,
+  supportsBoxShadow = true,
   resetKey,
   onChange,
 }: {
   shadow: ShadowPaint | undefined
+  supportsBoxShadow?: boolean
   resetKey: unknown
   onChange: (shadow: ShadowPaint | null) => void
 }) {
-  if (!shadow) {
-    return (
-      <div className="inspector-actions">
-        <button
-          className="ghost"
-          type="button"
-          data-testid="shadow-add"
-          onClick={() => onChange({ ...DEFAULT_SHADOW })}
-        >
-          {t('添加阴影')}
-        </button>
-      </div>
-    )
+  const presets = supportsBoxShadow
+    ? SHADOW_PRESETS
+    : SHADOW_PRESETS.filter((preset) => !preset.shadow.inset)
+
+  const updateShadow = (patch: Partial<ShadowPaint>) => {
+    if (!shadow) return
+    const next: ShadowPaint = { ...shadow, ...patch }
+    if (next.opacity !== undefined && next.opacity >= 1) delete next.opacity
+    if (next.spread !== undefined && next.spread === 0) delete next.spread
+    if (!next.inset) delete next.inset
+    onChange(next)
   }
+
   return (
-    <>
-      <div className="field-grid with-gap">
-        <div className="stroke-color-field" data-testid="shadow-color">
-          <span className="stroke-color-label">{t('颜色')}</span>
-          <div className="color-field">
-            <span className="color-field-value">
-              {shadow.color === 'transparent' ? t('透明') : shadow.color.toUpperCase()}
-            </span>
-            <ColorPickerButton
-              label={t('阴影颜色')}
-              color={shadow.color}
-              onChange={(color) => onChange({ ...shadow, color })}
-            />
-          </div>
-        </div>
-        <label title={t('阴影模糊')}>
-          <InspectorGlyph name="blur" />
-          <InspectorNumberInput
-            ariaLabel={t('阴影模糊')}
-            min={0}
-            max={400}
-            resetKey={resetKey}
-            value={shadow.blur}
-            onCommit={(value) => onChange({ ...shadow, blur: value })}
-          />
-        </label>
-      </div>
-      <div className="field-grid">
-        <label title={t('阴影水平偏移')}>
-          <span className="field-glyph" aria-hidden="true">X</span>
-          <InspectorNumberInput
-            ariaLabel={t('阴影水平偏移')}
-            min={-1000}
-            max={1000}
-            resetKey={resetKey}
-            value={shadow.offsetX}
-            onCommit={(value) => onChange({ ...shadow, offsetX: value })}
-          />
-        </label>
-        <label title={t('阴影垂直偏移')}>
-          <span className="field-glyph" aria-hidden="true">Y</span>
-          <InspectorNumberInput
-            ariaLabel={t('阴影垂直偏移')}
-            min={-1000}
-            max={1000}
-            resetKey={resetKey}
-            value={shadow.offsetY}
-            onCommit={(value) => onChange({ ...shadow, offsetY: value })}
-          />
-        </label>
-      </div>
-      <div className="inspector-actions">
+    <div className="shadow-field">
+      <div className="shadow-presets" role="group" aria-label={t('阴影预设')} data-testid="shadow-presets">
         <button
-          className="ghost"
           type="button"
-          data-testid="shadow-clear"
+          className={!shadow ? 'shadow-preset-tile on' : 'shadow-preset-tile'}
+          data-testid="shadow-preset-none"
+          aria-pressed={!shadow}
           onClick={() => onChange(null)}
         >
-          {t('清除阴影')}
+          <span className="shadow-preset-stage">
+            <span className="shadow-preset-chip is-none" />
+          </span>
+          <span>{t('无')}</span>
         </button>
+        {presets.map((preset) => {
+          const active = shadow !== undefined && shadowPaintEquals(shadow, preset.shadow)
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={active ? 'shadow-preset-tile on' : 'shadow-preset-tile'}
+              data-testid={`shadow-preset-${preset.id}`}
+              aria-pressed={active}
+              onClick={() => onChange({ ...preset.shadow })}
+            >
+              <span className="shadow-preset-stage">
+                <span
+                  className="shadow-preset-chip"
+                  style={{ boxShadow: preset.previewShadow }}
+                />
+              </span>
+              <span>{t(preset.label)}</span>
+            </button>
+          )
+        })}
       </div>
-    </>
+
+      {!shadow ? (
+        <div className="inspector-actions">
+          <button
+            className="ghost"
+            type="button"
+            data-testid="shadow-add"
+            onClick={() => onChange({ ...DEFAULT_SHADOW })}
+          >
+            {t('添加阴影')}
+          </button>
+        </div>
+      ) : (
+        <div className="shadow-controls">
+          {supportsBoxShadow && (
+            <div className="seg stretch" role="group" aria-label={t('阴影类型')}>
+              <button
+                type="button"
+                className={!shadow.inset ? 'seg-btn on' : 'seg-btn'}
+                data-testid="shadow-mode-outer"
+                onClick={() => updateShadow({ inset: false })}
+              >
+                {t('外阴影')}
+              </button>
+              <button
+                type="button"
+                className={shadow.inset ? 'seg-btn on' : 'seg-btn'}
+                data-testid="shadow-mode-inner"
+                onClick={() => updateShadow({ inset: true })}
+              >
+                {t('内阴影')}
+              </button>
+            </div>
+          )}
+          <div className="field-grid">
+            <div className="stroke-color-field" data-testid="shadow-color">
+              <span className="stroke-color-label">{t('颜色')}</span>
+              <div className="color-field">
+                <span className="color-field-value">
+                  {shadow.color === 'transparent' ? t('透明') : shadow.color.toUpperCase()}
+                </span>
+                <ColorPickerButton
+                  label={t('阴影颜色')}
+                  color={shadow.color}
+                  onChange={(color) => updateShadow({ color })}
+                />
+              </div>
+            </div>
+            <label title={t('阴影不透明度 %')}>
+              <InspectorGlyph name="opacity" />
+              <InspectorNumberInput
+                ariaLabel={t('阴影不透明度 %')}
+                min={0}
+                max={100}
+                resetKey={resetKey}
+                value={Math.round((shadow.opacity ?? 1) * 100)}
+                onCommit={(value) => updateShadow({ opacity: Math.round(value) / 100 })}
+              />
+              <span className="field-suffix" aria-hidden="true">%</span>
+            </label>
+          </div>
+          <div className="field-grid">
+            <label title={t('阴影模糊')}>
+              <InspectorGlyph name="blur" />
+              <InspectorNumberInput
+                ariaLabel={t('阴影模糊')}
+                min={0}
+                max={400}
+                resetKey={resetKey}
+                value={shadow.blur}
+                onCommit={(value) => updateShadow({ blur: value })}
+              />
+            </label>
+            {supportsBoxShadow ? (
+              <label title={t('阴影扩散')}>
+                <span className="field-glyph" aria-hidden="true">S</span>
+                <InspectorNumberInput
+                  ariaLabel={t('阴影扩散')}
+                  min={-100}
+                  max={200}
+                  resetKey={resetKey}
+                  value={shadow.spread ?? 0}
+                  onCommit={(value) => updateShadow({ spread: value })}
+                />
+              </label>
+            ) : (
+              <button
+                className="ghost"
+                type="button"
+                data-testid="shadow-clear"
+                onClick={() => onChange(null)}
+              >
+                {t('清除阴影')}
+              </button>
+            )}
+          </div>
+          <div className="field-grid">
+            <label title={t('阴影水平偏移')}>
+              <span className="field-glyph" aria-hidden="true">X</span>
+              <InspectorNumberInput
+                ariaLabel={t('阴影水平偏移')}
+                min={-1000}
+                max={1000}
+                resetKey={resetKey}
+                value={shadow.offsetX}
+                onCommit={(value) => updateShadow({ offsetX: value })}
+              />
+            </label>
+            <label title={t('阴影垂直偏移')}>
+              <span className="field-glyph" aria-hidden="true">Y</span>
+              <InspectorNumberInput
+                ariaLabel={t('阴影垂直偏移')}
+                min={-1000}
+                max={1000}
+                resetKey={resetKey}
+                value={shadow.offsetY}
+                onCommit={(value) => updateShadow({ offsetY: value })}
+              />
+            </label>
+          </div>
+          {supportsBoxShadow && (
+            <div className="inspector-actions">
+              <button
+                className="ghost"
+                type="button"
+                data-testid="shadow-clear"
+                onClick={() => onChange(null)}
+              >
+                {t('清除阴影')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -10681,7 +10791,20 @@ export function FreeformWorkspace({
                         </div>
                       </>
                     )}
-                    <div className="field-grid with-gap">
+                    <div className={isImageElement(selectedElement) ? 'field-grid with-gap' : 'appearance-opacity-row'}>
+                      {!isImageElement(selectedElement) && (
+                        <input
+                          type="range"
+                          className="appearance-opacity-range"
+                          aria-label={t('不透明度')}
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={Math.round((selectedElement.opacity ?? 1) * 100)}
+                          onChange={(event) =>
+                            updateSelectedStyle({ opacity: Number(event.currentTarget.value) / 100 })}
+                        />
+                      )}
                       <label title={t('不透明度 %')}>
                         <InspectorGlyph name="opacity" />
                         <InspectorNumberInput
@@ -10695,7 +10818,22 @@ export function FreeformWorkspace({
                         />
                         <span className="field-suffix" aria-hidden="true">%</span>
                       </label>
-                      {isShapeElement(selectedElement) && selectedElement.shape === 'rect' && (
+                      {isImageElement(selectedElement) && (
+                        <label title={t('圆角')}>
+                          <InspectorGlyph name="radius" />
+                          <InspectorNumberInput
+                            ariaLabel={t('圆角')}
+                            min={0}
+                            max={2000}
+                            resetKey={inspectorNumberResetKey}
+                            value={selectedElement.cornerRadius ?? 0}
+                            onCommit={(value) => updateSelectedStyle({ cornerRadius: value })}
+                          />
+                        </label>
+                      )}
+                    </div>
+                    {isShapeElement(selectedElement) && selectedElement.shape === 'rect' && (
+                      <div className="field-grid with-gap">
                         <div className="corner-radii-grid" data-testid="corner-radii-grid">
                           {([
                             ['topLeft', '左上圆角'],
@@ -10737,24 +10875,16 @@ export function FreeformWorkspace({
                             {t('统一圆角')}
                           </button>
                         </div>
-                      )}
-                      {isImageElement(selectedElement) && (
-                        <label title={t('圆角')}>
-                          <InspectorGlyph name="radius" />
-                          <InspectorNumberInput
-                            ariaLabel={t('圆角')}
-                            min={0}
-                            max={2000}
-                            resetKey={inspectorNumberResetKey}
-                            value={selectedElement.cornerRadius ?? 0}
-                            onCommit={(value) => updateSelectedStyle({ cornerRadius: value })}
-                          />
-                        </label>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     <div className="field-label with-gap">{t('阴影')}</div>
                     <ShadowField
                       shadow={selectedElement.shadow}
+                      supportsBoxShadow={
+                        isImageElement(selectedElement)
+                        || (isShapeElement(selectedElement)
+                          && (selectedElement.shape === 'rect' || selectedElement.shape === 'ellipse'))
+                      }
                       resetKey={inspectorNumberResetKey}
                       onChange={(shadow) => updateSelectedStyle({ shadow })}
                     />
