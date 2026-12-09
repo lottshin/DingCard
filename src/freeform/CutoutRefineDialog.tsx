@@ -2,7 +2,7 @@
 // brush, and lossless original-pixel restore brush on a toggleable
 // checkerboard / dark / light canvas stage with local undo history.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { CloseIcon } from '../ui/icons'
 import {
@@ -52,6 +52,7 @@ export function CutoutRefineDialog({
   const [tolerance, setTolerance] = useState(38)
   const [trimOnApply, setTrimOnApply] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [loadedVersion, setLoadedVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [undoDepth, setUndoDepth] = useState(0)
   const [redoDepth, setRedoDepth] = useState(0)
@@ -226,7 +227,7 @@ export function CutoutRefineDialog({
         originalRef.current = origRgba
         alignedWithOriginalRef.current = alignedWithOriginal
         setLoading(false)
-        requestAnimationFrame(() => flushToCanvas())
+        setLoadedVersion((v) => v + 1)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : t('图片加载失败，请重试'))
@@ -239,6 +240,12 @@ export function CutoutRefineDialog({
       cancelled = true
     }
   }, [currentSrc, originalBackup, flushToCanvas, resetView, setCompare])
+
+  useLayoutEffect(() => {
+    if (!loading && !error) {
+      flushToCanvas()
+    }
+  }, [loading, error, loadedVersion, flushToCanvas])
 
   useEffect(() => {
     const stage = stageRef.current
