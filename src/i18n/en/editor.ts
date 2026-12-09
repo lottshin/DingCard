@@ -476,6 +476,17 @@ export const editor: Record<string, Translation> = {
   '正在加载图片…': 'Loading image…',
   '应用时紧裁透明边': 'Trim transparent edges on apply',
   '应用精修': 'Apply refinement',
+  '柔边': 'Soft',
+  '硬边': 'Hard',
+  '画笔边缘': 'Brush edge',
+  '缩放': 'Zoom',
+  '缩小': 'Zoom out',
+  '放大': 'Zoom in',
+  '重置缩放': 'Reset zoom',
+  '按住看原图': 'Hold for original',
+  '按住预览原图（快捷键 \\）': 'Hold to preview original (shortcut \\)',
+  '原图预览': 'Original preview',
+  '滚轮缩放 · 空格拖动 · [ ] 调大小 · \\ 对比原图': 'Wheel to zoom · Space+drag to pan · [ ] size · \\ compare original',
   '已应用手动精修（Cmd/Ctrl+Z 可撤回）': 'Refinement applied (Cmd/Ctrl+Z to undo)',
 
   // Freeform: menus, dialogs and notices

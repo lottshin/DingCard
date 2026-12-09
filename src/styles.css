@@ -3374,8 +3374,8 @@ html.theme-anim * {
 }
 
 .cutout-refine-modal {
-  width: min(920px, 100%);
-  height: min(760px, calc(100vh - 40px));
+  width: min(1040px, 100%);
+  height: min(800px, calc(100vh - 36px));
   display: flex;
   flex-direction: column;
   border-radius: 16px;
@@ -3428,12 +3428,31 @@ html.theme-anim * {
   accent-color: var(--accent);
 }
 
-.cutout-refine-undo {
+.cutout-refine-right-tools {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cutout-refine-zoom-readout {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cutout-refine-btn {
   height: 30px;
   padding: 0 10px;
   border-radius: 8px;
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.cutout-refine-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-weak);
 }
 
 .cutout-refine-stage {
@@ -3465,6 +3484,38 @@ html.theme-anim * {
 
 .cutout-refine-stage.is-light {
   background: #f8f7f4;
+}
+
+.cutout-refine-stage.is-pan-ready {
+  cursor: grab;
+}
+
+.cutout-refine-stage.is-panning {
+  cursor: grabbing;
+}
+
+.cutout-refine-viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.cutout-refine-badge {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
 }
 
 .cutout-refine-canvas {
@@ -3509,8 +3560,21 @@ html.theme-anim * {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 18px;
   border-top: 1px solid var(--line);
+}
+
+.cutout-refine-footer-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.cutout-refine-hint {
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .cutout-refine-actions {
