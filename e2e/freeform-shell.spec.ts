@@ -13,6 +13,7 @@ import {
   insertShape,
   insertText,
   openFreeform,
+  openInspectorSubTab,
   openPageMenu,
   registerUser,
   selectFreeformPagePreset,
@@ -249,6 +250,8 @@ test('freeform layout stacks the stage above the panels on narrow viewports', as
 
   // Editing still works: insert a shape and see it selected in the inspector.
   await insertShape(page)
+  await expect(page.getByTestId('inspector-fill')).toBeVisible()
+  await openInspectorSubTab(page, 'arrange')
   await expect(page.getByTestId('inspector-geometry')).toBeVisible()
   await expect(page.locator('.freeform-shape')).toBeVisible()
 })
@@ -489,6 +492,7 @@ test('dark mode keeps freeform chrome controls and popovers legible', async ({ p
   await rectangle.click()
   await page.getByTestId('freeform-elements-tool').click()
 
+  await openInspectorSubTab(page, 'arrange')
   const inspectorTitle = page.getByTestId('inspector-geometry').locator('.inspector-section-title')
   const inspectorColors = await inspectorTitle.evaluate((element) => ({
     foreground: getComputedStyle(element).color,
@@ -496,16 +500,18 @@ test('dark mode keeps freeform chrome controls and popovers legible', async ({ p
   }))
   expect(contrastRatio(inspectorColors.foreground, inspectorColors.background)).toBeGreaterThanOrEqual(4.5)
 
-  for (const locator of [
-    page.locator('.freeform-inspector .field-grid label').first(),
-    page.locator('.freeform-inspector .field-grid .color-field').first(),
-  ]) {
-    const colors = await locator.evaluate((element) => ({
-      foreground: getComputedStyle(element).color,
-      background: getComputedStyle(element.closest('.freeform-inspector')!).backgroundColor,
-    }))
-    expect(contrastRatio(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5)
-  }
+  const geometryFieldColors = await page.locator('.freeform-inspector .field-grid label').first().evaluate((element) => ({
+    foreground: getComputedStyle(element).color,
+    background: getComputedStyle(element.closest('.freeform-inspector')!).backgroundColor,
+  }))
+  expect(contrastRatio(geometryFieldColors.foreground, geometryFieldColors.background)).toBeGreaterThanOrEqual(4.5)
+
+  await openInspectorSubTab(page, 'style')
+  const colorFieldColors = await page.locator('.freeform-inspector .field-grid .color-field').first().evaluate((element) => ({
+    foreground: getComputedStyle(element).color,
+    background: getComputedStyle(element.closest('.freeform-inspector')!).backgroundColor,
+  }))
+  expect(contrastRatio(colorFieldColors.foreground, colorFieldColors.background)).toBeGreaterThanOrEqual(4.5)
 
   const shapeFill = page.getByTestId('shape-fill-paint')
   await shapeFill.getByTestId('paint-mode-linear-gradient').click()
@@ -623,6 +629,7 @@ test('arrow keys in the language menu do not nudge selected freeform elements', 
   await openFreeform(page)
   await insertShape(page)
   await setSelectedElementPosition(page, 240, 180)
+  await openInspectorSubTab(page, 'arrange')
 
   const positionInputs = page.locator('.freeform-inspector .field-grid').first().locator('input')
   const readPosition = async () => ({

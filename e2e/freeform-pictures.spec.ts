@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { closeToolPanel, openToolPanel, startWithSettingsPanelOpen } from './freeformTools'
+import { closeToolPanel, openToolPanel, setSelectedElementPosition, startWithSettingsPanelOpen } from './freeformTools'
 import { installOfflineFontRoutes } from './offlineFonts'
 
 // Pictures on the freeform canvas: one copied on the canvas goes into the
@@ -51,11 +51,7 @@ test('a picture copied on the canvas fills the selected shape and swaps the sele
     .getByRole('button', { name: '矩形', exact: true }).click()
   await closeToolPanel(page, 'elements')
   // Parked in the corner, clear of the picture.
-  const position = page.locator('.freeform-inspector .field-grid').first().locator('input')
-  await position.nth(0).fill('40')
-  await position.nth(0).press('Enter')
-  await position.nth(1).fill('40')
-  await position.nth(1).press('Enter')
+  await setSelectedElementPosition(page, 40, 40)
   const shape = page.getByTestId('freeform-element').filter({ hasNot: page.locator('.freeform-image') })
 
   await pictures(page).first().click()

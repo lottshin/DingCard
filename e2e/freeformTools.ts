@@ -1104,16 +1104,54 @@ export async function expectVisibleFreeformToolbarButtonsToFit(
   expect(toolbarGeometry.scrollWidth).toBeLessThanOrEqual(toolbarGeometry.clientWidth)
 }
 
+export type InspectorSubTab = 'image' | 'cutout' | 'text' | 'content' | 'style' | 'arrange'
+
+export async function openInspectorSubTab(
+  page: import('@playwright/test').Page,
+  tab: InspectorSubTab,
+) {
+  const button = page.getByTestId(`inspector-subtab-${tab}`)
+  if (tab === 'arrange') {
+    await page.locator('[data-testid="inspector-subtab-arrange"], [data-testid="inspector-geometry"]').first().waitFor({ state: 'visible' })
+    if (await button.count()) {
+      await button.click()
+    }
+    return
+  }
+  await button.click()
+}
+
+export async function withInspectorSubTab<T>(
+  page: import('@playwright/test').Page,
+  tab: InspectorSubTab,
+  run: () => Promise<T>,
+): Promise<T> {
+  const active = page.locator('[data-testid="freeform-inspector-subtabs"] [role="tab"][aria-selected="true"]')
+  const previousTestId = (await active.count()) ? await active.first().getAttribute('data-testid') : null
+  const target = page.getByTestId(`inspector-subtab-${tab}`)
+  if (await target.count()) await target.click()
+  try {
+    return await run()
+  } finally {
+    if (previousTestId && previousTestId !== `inspector-subtab-${tab}`) {
+      const prev = page.getByTestId(previousTestId)
+      if (await prev.count()) await prev.click()
+    }
+  }
+}
+
 export async function setSelectedElementPosition(
   page: import('@playwright/test').Page,
   x: number,
   y: number,
 ) {
-  const positionInputs = page.locator('.freeform-inspector .field-grid').first().locator('input')
-  await positionInputs.nth(0).fill(String(x))
-  await positionInputs.nth(0).press('Enter')
-  await positionInputs.nth(1).fill(String(y))
-  await positionInputs.nth(1).press('Enter')
+  await withInspectorSubTab(page, 'arrange', async () => {
+    const positionInputs = page.getByTestId('inspector-geometry').locator('.field-grid').first().locator('input')
+    await positionInputs.nth(0).fill(String(x))
+    await positionInputs.nth(0).press('Enter')
+    await positionInputs.nth(1).fill(String(y))
+    await positionInputs.nth(1).press('Enter')
+  })
 }
 
 export async function setSelectedElementBox(
@@ -1123,15 +1161,17 @@ export async function setSelectedElementBox(
   width: number,
   height: number,
 ) {
-  const positionInputs = page.locator('.freeform-inspector .field-grid').first().locator('input')
-  await positionInputs.nth(0).fill(String(x))
-  await positionInputs.nth(0).press('Enter')
-  await positionInputs.nth(1).fill(String(y))
-  await positionInputs.nth(1).press('Enter')
-  await positionInputs.nth(2).fill(String(width))
-  await positionInputs.nth(2).press('Enter')
-  await positionInputs.nth(3).fill(String(height))
-  await positionInputs.nth(3).press('Enter')
+  await withInspectorSubTab(page, 'arrange', async () => {
+    const positionInputs = page.getByTestId('inspector-geometry').locator('.field-grid').first().locator('input')
+    await positionInputs.nth(0).fill(String(x))
+    await positionInputs.nth(0).press('Enter')
+    await positionInputs.nth(1).fill(String(y))
+    await positionInputs.nth(1).press('Enter')
+    await positionInputs.nth(2).fill(String(width))
+    await positionInputs.nth(2).press('Enter')
+    await positionInputs.nth(3).fill(String(height))
+    await positionInputs.nth(3).press('Enter')
+  })
 }
 
 export async function openFreeform(page: import('@playwright/test').Page) {

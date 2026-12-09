@@ -167,6 +167,11 @@ import {
 import { shapeHandlePosition, shapeParamFromPointer, shapeParamOf, type ShapeParam } from './shapeGeometry'
 import { InspectorSection } from './InspectorSection'
 import {
+  inspectorSubTabsForElement,
+  resolveInspectorSubTab,
+  type InspectorSubTabId,
+} from './inspectorTabs'
+import {
   createHistory,
   jumpHistory,
   pushHistory,
@@ -1437,6 +1442,7 @@ export function FreeformWorkspace({
   const addElementRef = useRef<(pick: ElementPick) => void>(() => undefined)
   const pickElement = useCallback((pick: ElementPick) => addElementRef.current(pick), [])
   const [panelTab, setPanelTab] = useState<FreeformRightPanelTab>('properties')
+  const [preferredInspectorSubTab, setPreferredInspectorSubTab] = useState<InspectorSubTabId | null>(null)
   const [textSelection, setTextSelection] = useState<{
     path: ScenePath
     start: number
@@ -1715,6 +1721,15 @@ export function FreeformWorkspace({
     }
   }, [activeSlide.nodes, selectedProperties, selectionPaths])
   const propertySelectionReadOnly = Boolean(effectiveLockedSelection || lockedDescendantSelection)
+  const inspectorSubTabs = useMemo(
+    () => (!propertySelectionReadOnly && liveSelection.length === 1
+      ? inspectorSubTabsForElement(selectedElement)
+      : []),
+    [propertySelectionReadOnly, liveSelection.length, selectedElement],
+  )
+  const activeInspectorSubTab = resolveInspectorSubTab(inspectorSubTabs, preferredInspectorSubTab)
+  const inSubTab = (...ids: InspectorSubTabId[]) =>
+    activeInspectorSubTab === null || ids.includes(activeInspectorSubTab)
   const selectedImageTarget = useMemo(
     () => imageFramingTargetForNode(selectedElement),
     [selectedElement],
@@ -2563,6 +2578,9 @@ export function FreeformWorkspace({
     const operation = beginShapeFillOperation(activeSlide.id, selectedPath)
     const changed = updateSelectedStyle({ fill })
     finishShapeFillOperation(operation)
+    if (changed && fill.type === 'image') {
+      setPreferredInspectorSubTab('image')
+    }
     return changed
   }
 
@@ -8636,7 +8654,33 @@ export function FreeformWorkspace({
                 </div>
               )}
 
-              {!propertySelectionReadOnly && canUseLogicalAlignment && (
+              {!propertySelectionReadOnly && inspectorSubTabs.length > 0 && (
+                <div
+                  className="freeform-inspector-subtabs"
+                  data-testid="freeform-inspector-subtabs"
+                  role="tablist"
+                  aria-label={t('属性分类')}
+                >
+                  {inspectorSubTabs.map((tab) => {
+                    const active = tab.id === activeInspectorSubTab
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={active ? 'freeform-inspector-subtab is-active' : 'freeform-inspector-subtab'}
+                        data-testid={`inspector-subtab-${tab.id}`}
+                        onClick={() => setPreferredInspectorSubTab(tab.id)}
+                      >
+                        {t(tab.label)}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+
+              {!propertySelectionReadOnly && canUseLogicalAlignment && inSubTab('arrange') && (
                 <div
                   className="freeform-align-bar"
                   data-testid="freeform-align-bar"
@@ -8684,6 +8728,7 @@ export function FreeformWorkspace({
 
               {!propertySelectionReadOnly && liveSelection.length === 1 && selectedProperties && (
                 <>
+                  {inSubTab('arrange') && (
                   <InspectorSection title={t('位置与尺寸')} testId="inspector-geometry">
                     <div className="field-grid">
                       <label>
@@ -8772,28 +8817,29 @@ export function FreeformWorkspace({
                         </button>
                       </div>
                     )}
-                    {isShapeElement(selectedElement) && selectedElement.fill.type !== 'image' && (
-                      <>
-                        <div className="field-label with-gap">{t('形状')}</div>
-                        <div className="seg stretch">
-                          {SHAPES.map((shape) => (
-                            <button
-                              key={shape.id}
-                              type="button"
-                              className={selectedElement.shape === shape.id ? 'seg-btn on' : 'seg-btn'}
-                              onClick={() => updateSelectedStyle({ shape: shape.id })}
-                              title={t(shape.label)}
-                            >
-                              <ShapePreviewIcon shape={shape.id} className="seg-shape-icon" />
-                              <span className="sr-only">{t(shape.label)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
                   </InspectorSection>
+                  )}
 
-                  {isTextElement(selectedElement) && (
+                  {isShapeElement(selectedElement) && inSubTab('style') && (
+                    <InspectorSection title={t('形状')} testId="inspector-shape">
+                      <div className="seg stretch">
+                        {SHAPES.map((shape) => (
+                          <button
+                            key={shape.id}
+                            type="button"
+                            className={selectedElement.shape === shape.id ? 'seg-btn on' : 'seg-btn'}
+                            onClick={() => updateSelectedStyle({ shape: shape.id })}
+                            title={t(shape.label)}
+                          >
+                            <ShapePreviewIcon shape={shape.id} className="seg-shape-icon" />
+                            <span className="sr-only">{t(shape.label)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </InspectorSection>
+                  )}
+
+                  {isTextElement(selectedElement) && inSubTab('text') && (
                     <InspectorSection title={t('文字')} testId="inspector-typography">
                       <label className="field">
                         <span className="field-label">{t('文本')}</span>
@@ -9036,7 +9082,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isTextElement(selectedElement) && (
+                  {isTextElement(selectedElement) && inSubTab('text') && (
                     <InspectorSection title={t('效果')} testId="inspector-text-effect">
                       <TextEffectField
                         effect={selectedElement.effect}
@@ -9049,7 +9095,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isTextElement(selectedElement) && (activeTextRange || (selectedElement.spans?.length ?? 0) > 0) && (
+                  {isTextElement(selectedElement) && inSubTab('text') && (activeTextRange || (selectedElement.spans?.length ?? 0) > 0) && (
                     <InspectorSection title={t('文字片段')} testId="inspector-rich-spans">
                       {activeTextRange && (
                         <div className="rich-span-apply" data-testid="rich-span-apply">
@@ -9196,7 +9242,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isChartElement(selectedElement) && activeSeries && (
+                  {isChartElement(selectedElement) && activeSeries && inSubTab('content') && (
                     <InspectorSection title={t('图表')} testId="inspector-chart">
                       <div className="field-label">{t('类型')}</div>
                       <div className="seg stretch" role="group" aria-label={t('图表类型')}>
@@ -9501,7 +9547,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isTableElement(selectedElement) && (
+                  {isTableElement(selectedElement) && inSubTab('content') && (
                     <InspectorSection title={t('表格')} testId="inspector-table">
                       <div className="field-label">{t('表头')}</div>
                       <div className="seg stretch" role="group" aria-label={t('表头')}>
@@ -9769,7 +9815,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isTimelineElement(selectedElement) && (
+                  {isTimelineElement(selectedElement) && inSubTab('content') && (
                     <InspectorSection title={t('时间线')} testId="inspector-timeline">
                       <div className="field-label">{t('方向')}</div>
                       <div className="seg stretch" role="group" aria-label={t('方向')}>
@@ -9892,7 +9938,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isProgressElement(selectedElement) && (
+                  {isProgressElement(selectedElement) && inSubTab('content') && (
                     <InspectorSection title={t('进度')} testId="inspector-progress">
                       <div className="field-label">{t('数值')}</div>
                       <input
@@ -10021,7 +10067,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isQrCodeElement(selectedElement) && (
+                  {isQrCodeElement(selectedElement) && inSubTab('content') && (
                     <InspectorSection title={t('二维码')} testId="inspector-qrcode">
                       <div className="field-label">{t('内容')}</div>
                       <input
@@ -10159,10 +10205,14 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {(isTextElement(selectedElement) ||
-                    isShapeElement(selectedElement) ||
-                    isPathElement(selectedElement) ||
-                    isImageElement(selectedElement)) && (
+                  {((isTextElement(selectedElement) && inSubTab('text')) ||
+                    (isImageElement(selectedElement) && inSubTab('image')) ||
+                    (isShapeElement(selectedElement) && (
+                      selectedElement.fill.type === 'image' ? inSubTab('image') : inSubTab('style')
+                    )) ||
+                    (isPathElement(selectedElement) && (
+                      selectedElement.fill.type === 'image' ? inSubTab('image') : inSubTab('style')
+                    ))) && (
                     <InspectorSection title={t('填充')} testId="inspector-fill">
                       {isTextElement(selectedElement) && (
                         <div data-testid="text-fill-paint">
@@ -10310,7 +10360,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isImageElement(selectedElement) && (
+                  {isImageElement(selectedElement) && inSubTab('cutout') && (
                     <InspectorSection title={t('抠图')} testId="inspector-image-cutout">
                       <ImageCutoutPanel
                         disabled={propertySelectionReadOnly}
@@ -10323,7 +10373,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isMaskableImageNode(selectedElement) && (
+                  {isMaskableImageNode(selectedElement) && inSubTab('image') && (
                     <InspectorSection title={t('蒙版与配色')} testId="inspector-image-tools">
                       <ImageToolsPanel
                         disabled={propertySelectionReadOnly}
@@ -10339,7 +10389,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {isImageElement(selectedElement) && (
+                  {isImageElement(selectedElement) && inSubTab('style') && (
                     <InspectorSection title={t('相框')} testId="inspector-image-frame">
                       <div className="field-grid with-gap">
                         <div className="stroke-color-field" data-testid="image-stroke-color">
@@ -10378,7 +10428,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {(isShapeElement(selectedElement) || isLineElement(selectedElement) || isPathElement(selectedElement)) && (
+                  {(isShapeElement(selectedElement) || isLineElement(selectedElement) || isPathElement(selectedElement)) && inSubTab('style') && (
                     <InspectorSection title={t('描边')} testId="inspector-stroke">
                       {isLineElement(selectedElement) && (
                         <>
@@ -10602,7 +10652,7 @@ export function FreeformWorkspace({
                     </InspectorSection>
                   )}
 
-                  {selectedElement && (
+                  {selectedElement && inSubTab('style') && (
                   <InspectorSection title={t('外观')} testId="inspector-appearance">
                     {isImageElement(selectedElement) && (
                       <>
@@ -10729,7 +10779,7 @@ export function FreeformWorkspace({
                 </>
               )}
 
-              {!propertySelectionReadOnly && (
+              {!propertySelectionReadOnly && inSubTab('arrange') && (
                 <InspectorSection title={t('排列')} testId="inspector-arrange">
                   <div className="field-label">{t('层级')}</div>
                   <div className="inspector-icon-row">
@@ -10749,7 +10799,7 @@ export function FreeformWorkspace({
                 </InspectorSection>
               )}
 
-              {!propertySelectionReadOnly && liveSelection.length === 1 && (
+              {!propertySelectionReadOnly && liveSelection.length === 1 && inSubTab('arrange') && (
                 <InspectorSection title={t('删除')} testId="inspector-danger" tone="danger">
                   <button className="ghost inspector-delete" type="button" onClick={deleteSelection}>
                     {t('删除')}

@@ -1937,6 +1937,62 @@
   font-weight: 600;
 }
 
+/* Keynote/PPT-style property category tabs under the selection breadcrumb. */
+.freeform-inspector-subtabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 4px 0 2px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.freeform-inspector [data-testid='inspector-shape'] .seg.stretch {
+  margin-top: 0;
+}
+
+.freeform-inspector-subtab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: 500 12px/1 var(--ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.freeform-inspector-subtab:hover {
+  color: var(--text);
+}
+
+.freeform-inspector-subtab.is-active {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.freeform-inspector-subtab.is-active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+.freeform-inspector-subtab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
 /* Alignment: one row of icons at the top, above the object's sections. */
 .freeform-inspector .freeform-align-bar {
   position: static;

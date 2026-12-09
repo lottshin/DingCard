@@ -14,6 +14,7 @@ import {
   insertTwoSelectedRectangles,
   locatorOwnsPoint,
   openFreeform,
+  openInspectorSubTab,
   selectedFreeformElements,
   setFreeformZoom,
   setSelectedElementBox,
@@ -83,6 +84,7 @@ test('moves the selected element through layer order', async ({ page }) => {
   await expect(page.locator('.freeform-element')).toHaveCount(2)
   await expect.poll(() => freeformElementKinds(page)).toEqual(['text', 'shape'])
 
+  await openInspectorSubTab(page, 'arrange')
   await page.getByRole('button', { name: '置底' }).click()
   await expect.poll(() => freeformElementKinds(page)).toEqual(['shape', 'text'])
 

@@ -2,7 +2,7 @@
 // layer, one history entry per change, and undo squares it again.
 
 import { expect, test, type Page } from '@playwright/test'
-import { openFreeform, startWithSettingsPanelOpen } from './freeformTools'
+import { openFreeform, openInspectorSubTab, startWithSettingsPanelOpen } from './freeformTools'
 import { installOfflineFontRoutes } from './offlineFonts'
 
 test.beforeEach(async ({ context, page }) => {
@@ -47,6 +47,7 @@ test('rounds a pasted picture from the inspector and undo squares it', async ({ 
   await expect(layer).toHaveCSS('border-radius', '0px')
 
   await picture.click()
+  await openInspectorSubTab(page, 'style')
   const workspace = page.locator('.freeform-workspace')
   const initialHistoryDepth = Number(await workspace.getAttribute('data-history-depth'))
 
@@ -91,6 +92,7 @@ test('one-tap corner presets and a photo frame style the picture', async ({ page
   const picture = page.getByTestId('freeform-element').filter({ has: page.locator('.freeform-image') })
   await expect(picture).toHaveCount(1)
   await picture.click()
+  await openInspectorSubTab(page, 'style')
   const layer = picture.locator('.freeform-image-content-layer')
 
   // The preset row rounds the picture in one tap; capsule lands on half the

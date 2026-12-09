@@ -13,6 +13,7 @@ import {
   insertTwoSelectedRectangles,
   locatorOwnsPoint,
   openFreeform,
+  openInspectorSubTab,
   openPageMenu,
   selectFreeformPagePreset,
   selectedFreeformElements,
@@ -419,6 +420,7 @@ test.describe('freeform layout efficiency', () => {
     await setSelectedElementBox(page, 350, 180, 100, 60)
     await insertShape(page)
     await setSelectedElementBox(page, 800, 60, 100, 110)
+    await openInspectorSubTab(page, 'arrange')
     const bar = page.getByTestId('freeform-align-bar')
     // A single selection shows the bar too (align-to-page mode); the
     // distribute buttons stay disabled until three objects are selected.
@@ -1001,6 +1003,7 @@ test.describe('freeform selection completion', () => {
     await insertShape(page)
     await setSelectedElementBox(page, 100, 120, 120, 80)
 
+    await openInspectorSubTab(page, 'arrange')
     const bar = page.getByTestId('freeform-align-bar')
     await expect(bar).toBeVisible()
     await bar.getByTestId('freeform-align-left').click()
@@ -1358,6 +1361,7 @@ test.describe('freeform duplicate and z-order shortcuts', () => {
     await expect.poll(async () => (await freeformElementBoxes(page)).map((box) => box.x)).toEqual([100, 400, 700])
 
     // While an input is focused the brackets never reorder the selection.
+    await openInspectorSubTab(page, 'arrange')
     const positionInputs = page.locator('.freeform-inspector .field-grid').first().locator('input')
     await positionInputs.nth(0).click()
     await page.keyboard.press(']')
@@ -1752,7 +1756,7 @@ test.describe('freeform editing chrome', () => {
     await shapeMenu.click()
     await page.getByRole('menu', { name: '矩形' }).getByRole('menuitem', { name: '圆形', exact: true }).click()
     await expect(shapeMenu).toHaveText('圆形')
-    await expect(page.getByTestId('inspector-geometry').getByRole('button', { name: '圆形', exact: true }))
+    await expect(page.getByTestId('inspector-shape').getByRole('button', { name: '圆形', exact: true }))
       .toHaveClass(/\bon\b/)
 
     const elements = page.getByTestId('freeform-element')

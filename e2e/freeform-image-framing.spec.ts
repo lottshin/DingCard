@@ -12,6 +12,7 @@ import {
   insertImageElementAndShapeFill,
   openExportMenu,
   openFreeform,
+  openInspectorSubTab,
   readCropOverlayDraft,
   readPngSize,
   setRangeValue,
@@ -442,13 +443,14 @@ test('shape image framing supports every shape and is disabled for contain', asy
   await page.getByTestId('paint-image-fit-cover').click()
   await expect(adjust).toBeEnabled()
 
-  const geometry = page.getByTestId('inspector-geometry')
+  await openInspectorSubTab(page, 'style')
+  const shapeSection = page.getByTestId('inspector-shape')
   for (const [label, className] of [
     ['矩形', 'shape-rect'],
     ['圆形', 'shape-ellipse'],
     ['三角形', 'shape-triangle'],
   ] as const) {
-    await geometry.getByRole('button', { name: label, exact: true }).click()
+    await shapeSection.getByRole('button', { name: label, exact: true }).click()
     await shapeElement.dblclick()
     await expect(page.getByTestId('freeform-framing-surface'))
       .toHaveClass(new RegExp(className))

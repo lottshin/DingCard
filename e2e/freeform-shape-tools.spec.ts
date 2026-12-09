@@ -6,6 +6,7 @@ import {
   insertLine,
   insertShape,
   openFreeform,
+  openInspectorSubTab,
   openStoredDrafts,
   registerUser,
   startWithSettingsPanelOpen,
@@ -344,7 +345,8 @@ test('flips a heart left-right and top-bottom from the inspector (v40)', async (
   await expect(heart).toBeVisible()
   const wrapper = page.getByTestId('freeform-element').filter({ has: page.locator('.freeform-shape.shape-heart') })
 
-  // The flip buttons sit in 位置与尺寸; a heart is asymmetric both ways.
+  // The flip buttons sit in 位置与尺寸 (排列 sub-tab); a heart is asymmetric both ways.
+  await openInspectorSubTab(page, 'arrange')
   await expect(page.getByTestId('inspector-geometry')).toBeVisible()
   const flipX = page.getByTestId('flip-x')
   const flipY = page.getByTestId('flip-y')

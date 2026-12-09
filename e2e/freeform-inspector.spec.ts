@@ -12,6 +12,7 @@ import {
   insertText,
   nestedPropertyMatrixDraft,
   openFreeform,
+  openInspectorSubTab,
   openNestedV3Draft,
   selectedFreeformElements,
   setSelectedElementPosition,
@@ -50,24 +51,33 @@ test('inspector hierarchy shows only context-relevant sections in contract order
 
   await insertShape(page)
   await setSelectedElementPosition(page, 100, 100)
-  await expectSections(['geometry', 'fill', 'stroke', 'appearance', 'arrange', 'danger'])
+  await expectSections(['shape', 'fill', 'stroke', 'appearance'])
   const shapeFill = page.getByTestId('inspector-fill').getByTestId('shape-fill-paint')
   await expect(shapeFill.getByTestId('paint-mode-solid')).toBeVisible()
   await expect(shapeFill.getByTestId('paint-mode-linear-gradient')).toBeVisible()
   await expect(shapeFill.getByTestId('paint-mode-image')).toBeVisible()
+  await openInspectorSubTab(page, 'arrange')
+  await expectSections(['geometry', 'arrange', 'danger'])
+  await openInspectorSubTab(page, 'style')
 
   await insertText(page)
   await setSelectedElementPosition(page, 420, 180)
+  await openInspectorSubTab(page, 'text')
   // Text spans only show up once part of the text is selected; 效果 follows the type.
-  await expectSections(['geometry', 'typography', 'text-effect', 'fill', 'appearance', 'arrange', 'danger'])
+  await expectSections(['typography', 'text-effect', 'fill'])
   const textFill = page.getByTestId('text-fill-paint')
   await expect(textFill.getByTestId('paint-mode-solid')).toBeVisible()
   await expect(textFill.getByTestId('paint-mode-linear-gradient')).toBeVisible()
   await expect(textFill.getByTestId('paint-mode-image')).toHaveCount(0)
+  await openInspectorSubTab(page, 'style')
+  await expectSections(['appearance'])
+  await openInspectorSubTab(page, 'arrange')
+  await expectSections(['geometry', 'arrange', 'danger'])
 
   await insertLine(page, '直线')
   await setSelectedElementPosition(page, 760, 300)
-  await expectSections(['geometry', 'stroke', 'appearance', 'arrange', 'danger'])
+  await openInspectorSubTab(page, 'style')
+  await expectSections(['stroke', 'appearance'])
   const lineStroke = page.getByTestId('inspector-stroke')
   await expect(
     lineStroke.getByTestId('line-stroke-color').getByTestId('paint-color-button'),
@@ -75,22 +85,31 @@ test('inspector hierarchy shows only context-relevant sections in contract order
   await expect(lineStroke.getByTestId('freeform-paint-field')).toHaveCount(0)
   await expect(lineStroke.getByTestId('paint-mode-linear-gradient')).toHaveCount(0)
   await expect(lineStroke.getByTestId('paint-mode-image')).toHaveCount(0)
+  await openInspectorSubTab(page, 'arrange')
+  await expectSections(['geometry', 'arrange', 'danger'])
 
   const fileChooserPromise = page.waitForEvent('filechooser')
   await page.getByTestId('freeform-images-tool').click()
   await page.getByTestId('insert-image').click()
   const fileChooser = await fileChooserPromise
   await fileChooser.setFiles('public/favicon.svg')
-  await expectSections(['geometry', 'fill', 'image-frame', 'appearance', 'arrange', 'danger'])
+  await openInspectorSubTab(page, 'image')
+  await expectSections(['fill', 'image-tools'])
   const imageFill = page.getByTestId('inspector-fill')
   await expect(imageFill.getByRole('button', { name: '填满', exact: true })).toBeVisible()
   await expect(imageFill.getByRole('button', { name: '适应', exact: true })).toBeVisible()
   await expect(imageFill.getByTestId('freeform-paint-field')).toHaveCount(0)
   await expect(page.getByTestId('inspector-stroke')).toHaveCount(0)
+  await openInspectorSubTab(page, 'cutout')
+  await expectSections(['image-cutout'])
+  await openInspectorSubTab(page, 'style')
+  await expectSections(['image-frame', 'appearance'])
   // The picture frame section carries its own colour and width fields.
   const imageFrame = page.getByTestId('inspector-image-frame')
   await expect(imageFrame.getByTestId('image-stroke-color')).toBeVisible()
   await expect(imageFrame.getByLabel('描边宽', { exact: true })).toBeVisible()
+  await openInspectorSubTab(page, 'arrange')
+  await expectSections(['geometry', 'arrange', 'danger'])
 
   await page.getByTestId('freeform-canvas').click({ position: { x: 10, y: 10 } })
   await expect(selectedFreeformElements(page)).toHaveCount(0)
@@ -110,6 +129,7 @@ test('inspector hierarchy shows only context-relevant sections in contract order
 test('inspector hierarchy never commits stale object sections while undo clears selection', async ({ page }) => {
   await openFreeform(page)
   await insertShape(page)
+  await openInspectorSubTab(page, 'arrange')
 
   const inspector = page.locator('.freeform-properties-tabpanel')
   await expect(page.getByTestId('inspector-geometry')).toBeVisible()
@@ -161,20 +181,25 @@ test('shared inspector controls use 32px height, 8px radius, and custom native r
 
   await insertShape(page)
 
-  const geometry = page.getByTestId('inspector-geometry')
-  const shapeSegmentGroup = geometry.locator('.seg.stretch')
-  const shapeSegment = geometry.getByRole('button', { name: '矩形', exact: true })
-  const geometryNumber = geometry.locator('input[type="number"]').first()
+  const shapeSection = page.getByTestId('inspector-shape')
+  const shapeSegmentGroup = shapeSection.locator('.seg.stretch')
+  const shapeSegment = shapeSection.getByRole('button', { name: '矩形', exact: true })
   const shapeFill = page.getByTestId('shape-fill-paint')
-  const arrangeButton = page.getByTestId('inspector-arrange').getByRole('button', { name: '后移', exact: true })
-  const deleteButton = page.getByTestId('inspector-danger').getByRole('button', { name: '删除', exact: true })
   await expectControlBox(shapeSegmentGroup)
   await expectControlBox(shapeSegment)
+  await expectControlBox(shapeFill.getByTestId('paint-color-button'))
+
+  await openInspectorSubTab(page, 'arrange')
+  const geometry = page.getByTestId('inspector-geometry')
+  const geometryNumber = geometry.locator('input[type="number"]').first()
+  const arrangeButton = page.getByTestId('inspector-arrange').getByRole('button', { name: '后移', exact: true })
+  const deleteButton = page.getByTestId('inspector-danger').getByRole('button', { name: '删除', exact: true })
   await expectControlBox(geometryNumber)
   await expect(geometryNumber).toHaveCSS('appearance', 'textfield')
-  await expectControlBox(shapeFill.getByTestId('paint-color-button'))
   await expectControlBox(arrangeButton)
   await expectControlBox(deleteButton)
+
+  await openInspectorSubTab(page, 'style')
 
   await shapeFill.getByTestId('paint-mode-linear-gradient').click()
   const angleNumber = shapeFill.locator('.paint-angle')
@@ -206,6 +231,7 @@ test('shared inspector controls use 32px height, 8px radius, and custom native r
   await expect(page.locator('.freeform-inspector input[type="file"]:visible')).toHaveCount(0)
 
   await insertText(page)
+  await openInspectorSubTab(page, 'text')
   await expectControlBox(page.getByTestId('freeform-font-select'))
   await expect(page.locator('.freeform-inspector select:visible')).toHaveCount(0)
 })
@@ -546,9 +572,11 @@ test('shared inspector controls expose a visible accent focus ring', async ({ pa
   await expectAccentFocus(pageSection.locator('.paint-hex'))
 
   await insertShape(page)
-  const geometry = page.getByTestId('inspector-geometry')
+  const shapeSection = page.getByTestId('inspector-shape')
   const shapeFill = page.getByTestId('shape-fill-paint')
-  await expectAccentFocus(geometry.getByRole('button', { name: '矩形', exact: true }))
+  await expectAccentFocus(shapeSection.getByRole('button', { name: '矩形', exact: true }))
+  await openInspectorSubTab(page, 'arrange')
+  const geometry = page.getByTestId('inspector-geometry')
   // A number field's box (label and value together) carries the ring for its input.
   const geometryNumber = geometry.locator('input[type="number"]').first()
   await page.keyboard.press('Tab')
@@ -561,6 +589,7 @@ test('shared inspector controls expose a visible accent focus ring', async ({ pa
   await expectAccentFocus(page.getByTestId('inspector-arrange').getByRole('button', { name: '后移', exact: true }))
   await expectAccentFocus(page.getByTestId('inspector-danger').getByRole('button', { name: '删除', exact: true }))
 
+  await openInspectorSubTab(page, 'style')
   await shapeFill.getByTestId('paint-mode-linear-gradient').click()
   await expectAccentFocus(shapeFill.locator('.paint-angle'))
   const gradientStartColor = shapeFill.getByRole('button', { name: '填充 渐变起始色', exact: true })
@@ -574,12 +603,14 @@ test('shared inspector controls expose a visible accent focus ring', async ({ pa
   await gradientStartColor.click()
 
   await insertText(page)
+  await openInspectorSubTab(page, 'text')
   await expectAccentFocus(page.getByTestId('freeform-font-select'))
 })
 
 test('inspector danger text remains readable in light and dark themes', async ({ page }) => {
   await openFreeform(page)
   await insertShape(page)
+  await openInspectorSubTab(page, 'arrange')
 
   const html = page.locator('html')
   if ((await html.getAttribute('data-theme')) !== 'light') {
@@ -694,6 +725,7 @@ test('scene property coordinates and path updates', async ({ page }) => {
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scaled root leaf' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const geometry = page.getByTestId('inspector-geometry')
   const x = geometry.getByLabel('X', { exact: true })
   const y = geometry.getByLabel('Y', { exact: true })
@@ -739,6 +771,7 @@ test('scene property coordinates and path updates', async ({ page }) => {
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scope text' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'text')
   await expect(page.getByRole('navigation', { name: '对象路径' })).toContainText('页面')
   await expect(page.getByRole('navigation', { name: '对象路径' })).toContainText('Outer group')
   const textArea = page.getByTestId('inspector-typography').locator('textarea')
@@ -786,8 +819,8 @@ test('nested scene paths update every leaf style family', async ({ page }) => {
   await selectLayer('Visible leaf')
   const shapeNode = page.locator('[data-scene-node-id="visible-leaf"]')
   const shape = shapeNode.getByTestId('freeform-shape')
-  const geometry = page.getByTestId('inspector-geometry')
-  await geometry.getByRole('button', { name: '三角形', exact: true }).click()
+  const shapeSection = page.getByTestId('inspector-shape')
+  await shapeSection.getByRole('button', { name: '三角形', exact: true }).click()
   await expect(shape).toHaveClass(/shape-triangle/)
 
   const shapeFill = page.getByTestId('shape-fill-paint')
@@ -851,6 +884,7 @@ test('number inspector preserves precision when an unchanged field blurs', async
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scaled root leaf' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const x = page.getByTestId('inspector-geometry').getByLabel('X', { exact: true })
 
   await x.fill('495.123456')
@@ -881,6 +915,7 @@ test('number inspector keeps negative decimal keyboard input intact', async ({ p
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scaled root leaf' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const x = page.getByTestId('inspector-geometry').getByLabel('X', { exact: true })
   const historyBefore = Number(await workspace.getAttribute('data-history-depth'))
 
@@ -896,6 +931,7 @@ test('number inspector keeps negative decimal keyboard input intact', async ({ p
 test('number inspector keeps sibling drafts while previous fields commit', async ({ page }) => {
   await openFreeform(page)
   await insertShape(page)
+  await openInspectorSubTab(page, 'arrange')
 
   const geometry = page.getByTestId('inspector-geometry')
   const xInput = geometry.getByLabel('X', { exact: true })
@@ -934,6 +970,7 @@ test('number inspector keeps sibling drafts while previous fields commit', async
 test('numeric inspector blur is preserved when a pointer gesture is cancelled', async ({ page }) => {
   await openFreeform(page)
   await insertShape(page)
+  await openInspectorSubTab(page, 'arrange')
 
   const workspace = page.locator('.freeform-workspace')
   const geometry = page.getByTestId('inspector-geometry')
@@ -1024,6 +1061,7 @@ test('number inspector drops an old draft buffer when the draft identity changes
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scaled root leaf' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const oldX = page.getByTestId('inspector-geometry').getByLabel('X', { exact: true })
   await oldX.fill('510')
 
@@ -1035,6 +1073,7 @@ test('number inspector drops an old draft buffer when the draft identity changes
   await page.getByRole('tab', { name: '图层', exact: true }).click()
   await tree.getByRole('treeitem', { name: 'Scaled root leaf' }).click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const newX = page.getByTestId('inspector-geometry').getByLabel('X', { exact: true })
   await expect(newX).toHaveValue('95')
   await expect(page.locator('.freeform-workspace')).toHaveAttribute('data-history-depth', '0')
@@ -1110,6 +1149,7 @@ test('linked group dimensions and lock states', async ({ page }) => {
   await lockedInner.getByRole('button', { name: '锁定图层 Locked inner' }).click()
   await outer.click()
   await page.getByRole('tab', { name: '属性', exact: true }).click()
+  await openInspectorSubTab(page, 'arrange')
   const geometry = page.getByTestId('inspector-geometry')
   await expect(geometry).toBeVisible()
   const centerX = geometry.getByLabel('中心 X', { exact: true })

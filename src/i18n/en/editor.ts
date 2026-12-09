@@ -481,6 +481,7 @@ export const editor: Record<string, Translation> = {
   '正在加载图片…': 'Loading image…',
   '应用时紧裁透明边': 'Trim transparent edges on apply',
   '应用精修': 'Apply refinement',
+  '属性分类': 'Property categories',
   '柔边': 'Soft',
   '硬边': 'Hard',
   '画笔边缘': 'Brush edge',
