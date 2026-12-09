@@ -199,22 +199,9 @@ export function slideTextureEquals(a: SlideTexture | undefined, b: SlideTexture 
   return a.kind === b.kind && (a.opacity ?? SLIDE_TEXTURE_DEFAULT_OPACITY) === (b.opacity ?? SLIDE_TEXTURE_DEFAULT_OPACITY)
 }
 
-/** Deterministic SVG micro-grain speckle tile (no feTurbulence browser drift). */
+/** Seamless monochrome 35mm film grain tile (feTurbulence stitchTiles + ink tint). */
 function grainTileDataUrl(color: string): string {
-  let seed = 0x5f3759df
-  const next = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 0x100000000
-  }
-  const dots: string[] = []
-  for (let i = 0; i < 84; i += 1) {
-    const x = (next() * 64).toFixed(1)
-    const y = (next() * 64).toFixed(1)
-    const r = (0.45 + next() * 0.75).toFixed(2)
-    const a = (0.14 + next() * 0.34).toFixed(2)
-    dots.push(`<circle cx='${x}' cy='${y}' r='${r}' fill='${color}' fill-opacity='${a}'/>`)
-  }
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>${dots.join('')}</svg>`
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0.25 0.25 0 0'/></filter><rect width='180' height='180' fill='${color}' fill-opacity='0.02'/><rect width='180' height='180' filter='url(#n)' opacity='0.55'/></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
@@ -237,7 +224,7 @@ export function slideTextureOverlayStyle(texture: SlideTexture, darkBase = false
   if (texture.kind === 'grain') {
     return {
       backgroundImage: grainTileDataUrl(ink),
-      backgroundSize: '128px 128px',
+      backgroundSize: '180px 180px',
       opacity,
     }
   }
