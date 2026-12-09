@@ -96,7 +96,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 | | `get_document` | Retrieve full document JSON or write it to a `.json` file on disk. |
 | **Stock photos** | `search_images` | Search commercial-safe stock photos (via deployed server or Openverse CC0). |
 | | `import_stock_image` | Import a stock photo result into a deployed server asset store. |
-| **Image cutout** | `remove_background` | Remove image backgrounds locally (`auto` / 0 MB instant `solid` / lazy Apache-2.0 `ai` `hd` 1024px ORMBG, `general` u2netp, or `portrait` MODNet cached on disk, or `DINGCARD_REMOVE_BG_URL`), with tight margin trim and circular sticker outlines; outputs a transparent PNG for `foregroundImage` or updates a document image node in place. |
+| **Image cutout** | `remove_background` | Remove image backgrounds locally (`auto` / 0 MB instant `solid` / lazy open-source `ai` `hd` BiRefNet-lite, `general` u2netp, or `portrait` MODNet cached on disk, or `DINGCARD_REMOVE_BG_URL`), with tight margin trim and circular sticker outlines; outputs a transparent PNG for `foregroundImage` or updates a document image node in place. |
 | **Check & export** | `check_document` | Measure every page in headless Chrome with export fonts and report visual issues (see below). `fix: true` auto-shrinks overflowing text and snaps near-misaligned edges. |
 | | `render_document` | Export freeform pages as per-page PNG/JPG, a multi-page PDF, one tall stitched image (`long: true`), or a 3×3 WeChat Moments grid (`grid: true`), plus JPEG previews for visual inspection. |
 | | `render_markdown` | Paginate and export a Markdown card envelope (`rednote`, `weibo`, `twitter` sizes; 9 built-in looks; `pixelRatio: 3`). |

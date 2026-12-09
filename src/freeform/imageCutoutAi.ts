@@ -1,7 +1,8 @@
-// Lazy AI background removal via Apache-2.0 ONNX models (ORMBG int8 42.3 MB
-// 1024px for crisp detail/hollows; u2netp 4.4 MB fast fallback; MODNet int8
-// 6.3 MB for portraits/hair) on top of onnxruntime-web (MIT), loaded
-// dynamically on first click with zero initial bundle or npm/Docker impact.
+// Lazy AI background removal via MIT/Apache-2.0 ONNX models (BiRefNet-lite
+// 512px fp16 ~94 MB MIT for all-round subject + hollow/detail accuracy;
+// u2netp 4.4 MB fast fallback; MODNet int8 6.3 MB for portraits/hair) on top
+// of onnxruntime-web (MIT), loaded dynamically on first click with zero
+// initial bundle or npm/Docker impact.
 
 import {
   addStickerOutline,
@@ -62,15 +63,16 @@ export interface CutoutResult {
 
 export interface CutoutModelSpec {
   id: CutoutModelId
+  cacheId: string
   inputSize: number
   norm: 'imagenet' | 'minus-one-to-one' | 'zero-to-one'
-  normalizeOutput: 'minmax' | 'clamp'
+  normalizeOutput: 'minmax' | 'clamp' | 'sigmoid'
   approxMb: number
   mirrorsZh: readonly string[]
   mirrorsGlobal: readonly string[]
 }
 
-export const ORT_VERSION = '1.20.1'
+export const ORT_VERSION = '1.31.1'
 export const DEFAULT_ORT_BASES: readonly string[] = [
   `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`,
   `https://unpkg.com/onnxruntime-web@${ORT_VERSION}/dist/`,
@@ -79,21 +81,23 @@ export const DEFAULT_ORT_BASES: readonly string[] = [
 export const CUTOUT_MODELS: Record<CutoutModelId, CutoutModelSpec> = {
   hd: {
     id: 'hd',
-    inputSize: 1024,
-    norm: 'zero-to-one',
-    normalizeOutput: 'clamp',
-    approxMb: 42.3,
+    cacheId: 'birefnet-lite-512-fp16',
+    inputSize: 512,
+    norm: 'imagenet',
+    normalizeOutput: 'sigmoid',
+    approxMb: 93.9,
     mirrorsZh: [
-      'https://hf-mirror.com/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
-      'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx',
+      'https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx',
     ],
     mirrorsGlobal: [
-      'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
-      'https://hf-mirror.com/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx',
+      'https://hf-mirror.com/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx',
     ],
   },
   general: {
     id: 'general',
+    cacheId: 'u2netp',
     inputSize: 320,
     norm: 'imagenet',
     normalizeOutput: 'minmax',
@@ -109,6 +113,7 @@ export const CUTOUT_MODELS: Record<CutoutModelId, CutoutModelSpec> = {
   },
   portrait: {
     id: 'portrait',
+    cacheId: 'modnet-int8',
     inputSize: 512,
     norm: 'minus-one-to-one',
     normalizeOutput: 'clamp',
@@ -125,7 +130,7 @@ export const CUTOUT_MODELS: Record<CutoutModelId, CutoutModelSpec> = {
 }
 
 const MODEL_CACHE_NAME = 'dingcard-cutout-models-v1'
-const MODEL_FETCH_TIMEOUT_MS = 120_000
+const MODEL_FETCH_TIMEOUT_MS = 180_000
 const IMAGENET_MEAN = [0.485, 0.456, 0.406] as const
 const IMAGENET_STD = [0.229, 0.224, 0.225] as const
 
@@ -206,6 +211,13 @@ export function normalizeMatteOutput(
   strategy: CutoutModelSpec['normalizeOutput'],
 ): Float32Array {
   const out = new Float32Array(length)
+  if (strategy === 'sigmoid') {
+    for (let i = 0; i < length; i += 1) {
+      const v = raw[i] ?? 0
+      out[i] = v >= 20 ? 1 : v <= -20 ? 0 : 1 / (1 + Math.exp(-v))
+    }
+    return out
+  }
   if (strategy === 'clamp') {
     for (let i = 0; i < length; i += 1) {
       const v = raw[i] ?? 0
@@ -313,7 +325,7 @@ async function fetchModelBytesWithCache(
   urls: string[],
   onProgress?: (event: CutoutProgress) => void,
 ): Promise<Uint8Array> {
-  const cacheKey = `https://dingcard.local/cutout-models/${modelId}.onnx`
+  const cacheKey = `https://dingcard.local/cutout-models/${CUTOUT_MODELS[modelId].cacheId}.onnx`
   if (typeof caches !== 'undefined') {
     try {
       const cache = await caches.open(MODEL_CACHE_NAME)

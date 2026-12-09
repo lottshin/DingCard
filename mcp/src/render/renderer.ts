@@ -27,7 +27,7 @@ import { isMarkdownDocument } from '../../../src/drafts'
 import { gridCells, isGridPage } from '../../../src/exportGrid'
 import { BrowserPool } from './browserPool'
 import { createStaticServer } from './staticServer'
-import { cutoutRuntimeEnvConfig, installCutoutAssetRoutes } from './cutoutCache'
+import { createCutoutAssetHandler, cutoutRuntimeEnvConfig } from './cutoutCache'
 import { browserFetcher, FontCache, fontCacheDir, fontsSource, payloadFontStacks, WebFontRoutes, type FontFallback } from './webFonts'
 import type { CutoutModelId, CutoutMode, CutoutRuntimeConfig } from '../../../src/freeform/imageCutoutAi'
 
@@ -344,9 +344,6 @@ async function runInBrowser(payload: RenderPayload, port: number): Promise<PageR
     page.on('pageerror', (error) => pageErrors.push(String(error)))
     try {
       await fonts.install(page)
-      if ('cutout' in payload) {
-        await installCutoutAssetRoutes(page)
-      }
       // The callback and evaluate bodies below run inside the browser page; use
       // globalThis so this Node module needs no DOM type library.
       await page.addInitScript(
@@ -748,9 +745,18 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
     }
   }
 
-  const server = await createStaticServer(distDir)
+  const server = await createStaticServer(distDir, { handle: createCutoutAssetHandler() })
   try {
     const envCfg = cutoutRuntimeEnvConfig()
+    const localOrigin = `http://127.0.0.1:${server.port}`
+    const config: CutoutRuntimeConfig = {
+      ortBaseUrl: `${localOrigin}/__cutout_ort__/`,
+      modelUrls: {
+        hd: [`${localOrigin}/__cutout_model__/hd`, ...(envCfg.modelUrls?.hd ?? [])],
+        general: [`${localOrigin}/__cutout_model__/general`, ...(envCfg.modelUrls?.general ?? [])],
+        portrait: [`${localOrigin}/__cutout_model__/portrait`, ...(envCfg.modelUrls?.portrait ?? [])],
+      },
+    }
     const payload: RenderPayload = {
       cutout: {
         src: workingSrc,
@@ -762,7 +768,7 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
         outlineWidth: options.outlineWidth ?? 0,
         outlineColor: options.outlineColor ?? '#ffffff',
         maxEdge: options.maxEdge ?? 1800,
-        ...(Object.keys(envCfg).length > 0 ? { config: envCfg } : {}),
+        config,
       },
     }
     const result = await runInBrowser(payload, server.port)

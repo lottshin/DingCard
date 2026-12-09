@@ -77,7 +77,7 @@ export function ImageCutoutPanel({
           data-testid="cutout-model-hd"
           disabled={locked}
           onClick={() => setModel('hd')}
-          title={t('高精度 1024px 开源模型（ORMBG 约 42 MB，复杂镂空与细线更准，首次下载后本地缓存）')}
+          title={t('高精度开源模型（BiRefNet 约 94 MB，主体识别与镂空细线全能，首次下载后本地缓存）')}
         >
           {t('精细高清')}
         </button>

@@ -5,10 +5,17 @@
 // every subsequent run.
 
 import { createHash } from 'node:crypto'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Page, Route } from 'playwright-core'
+import {
+  CUTOUT_MODELS,
+  DEFAULT_ORT_BASES,
+  ORT_VERSION,
+  type CutoutModelId,
+} from '../../../src/freeform/imageCutoutAi'
 
 const CUTOUT_ASSET_HOSTS = new Set([
   'cdn.jsdelivr.net',
@@ -17,7 +24,7 @@ const CUTOUT_ASSET_HOSTS = new Set([
   'huggingface.co',
 ])
 
-const CUTOUT_FETCH_TIMEOUT_MS = 120_000
+const CUTOUT_FETCH_TIMEOUT_MS = 180_000
 
 /** Where cutout models & WASM assets are cached: DINGCARD_MODEL_CACHE_DIR, else <cache>/dingcard/models. */
 export function modelCacheDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -105,6 +112,9 @@ export function canonicalCutoutCacheKey(rawUrl: string): string {
     const url = new URL(rawUrl)
     const base = path.posix.basename(url.pathname).toLowerCase()
     if (base === 'u2netp.onnx') return 'model:u2netp.onnx'
+    if (base === 'model_fp16.onnx' && url.pathname.toLowerCase().includes('birefnet-lite-512')) {
+      return 'model:birefnet-lite-512-fp16.onnx'
+    }
     if (base === 'model_quantized.onnx' && url.pathname.toLowerCase().includes('ormbg')) {
       return 'model:ormbg-quantized.onnx'
     }
@@ -119,6 +129,123 @@ export function canonicalCutoutCacheKey(rawUrl: string): string {
     // Fall through to raw URL.
   }
   return rawUrl
+}
+
+async function fetchUpstreamBuffer(urls: readonly string[], timeoutMs: number): Promise<Buffer | null> {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (!res.ok) continue
+      const buf = Buffer.from(await res.arrayBuffer())
+      if (buf.byteLength > 0) return buf
+    } catch {
+      // Try next mirror.
+    }
+  }
+  return null
+}
+
+/**
+ * Loopback HTTP handler for StaticServer that serves cached ORT runtime files
+ * (`/__cutout_ort__/<file>`) and ONNX models (`/__cutout_model__/<id>`) over
+ * direct TCP streaming instead of Playwright CDP route.fulfill (which fails
+ * above ~75 MB raw / ~100 MB base64 JSON message limits).
+ */
+export function createCutoutAssetHandler(
+  cache: CutoutAssetCache = new CutoutAssetCache(),
+  env: NodeJS.ProcessEnv = process.env,
+): (req: IncomingMessage, res: ServerResponse) => boolean {
+  const cfg = cutoutRuntimeEnvConfig(env)
+  const ortBases = cfg.ortBaseUrl
+    ? [cfg.ortBaseUrl.endsWith('/') ? cfg.ortBaseUrl : `${cfg.ortBaseUrl}/`, ...DEFAULT_ORT_BASES]
+    : [...DEFAULT_ORT_BASES]
+
+  return (req, res) => {
+    const rawUrl = req.url ?? '/'
+    let pathname: string
+    try {
+      pathname = decodeURIComponent(new URL(rawUrl, 'http://127.0.0.1').pathname)
+    } catch {
+      return false
+    }
+
+    if (pathname.startsWith('/__cutout_ort__/')) {
+      const filename = pathname.slice('/__cutout_ort__/'.length)
+      if (!filename || filename.includes('/') || filename.includes('..') || !/\.(mjs|wasm)$/i.test(filename)) {
+        res.writeHead(400).end('bad cutout runtime asset')
+        return true
+      }
+      const urls = ortBases.map((base) => `${base}${filename}`)
+      const key = cfg.ortBaseUrl
+        ? canonicalCutoutCacheKey(urls[0])
+        : `ort:onnxruntime-web@${ORT_VERSION}/dist/${filename}`
+      void (async () => {
+        try {
+          let body = await cache.read(key)
+          if (!body || body.byteLength === 0) {
+            body = await fetchUpstreamBuffer(urls, CUTOUT_FETCH_TIMEOUT_MS)
+            if (body && body.byteLength > 0) {
+              await cache.write(key, body).catch(() => undefined)
+            }
+          }
+          if (!body || body.byteLength === 0) {
+            res.writeHead(502).end('failed to fetch cutout runtime asset')
+            return
+          }
+          res.writeHead(200, {
+            'content-type': contentTypeForPath(filename),
+            'content-length': String(body.byteLength),
+            'access-control-allow-origin': '*',
+          })
+          res.end(body)
+        } catch {
+          if (!res.headersSent) res.writeHead(502).end('cutout runtime asset error')
+        }
+      })()
+      return true
+    }
+
+    if (pathname.startsWith('/__cutout_model__/')) {
+      const modelId = pathname.slice('/__cutout_model__/'.length) as CutoutModelId
+      if (!(modelId in CUTOUT_MODELS)) {
+        res.writeHead(404).end('unknown cutout model')
+        return true
+      }
+      const spec = CUTOUT_MODELS[modelId]
+      const custom = cfg.modelUrls?.[modelId] ?? []
+      const urls = [...new Set([...custom, ...spec.mirrorsZh])]
+      const key = canonicalCutoutCacheKey(urls[0])
+      void (async () => {
+        try {
+          let body = await cache.read(key)
+          if (!body || body.byteLength === 0) {
+            body = await fetchUpstreamBuffer(urls, CUTOUT_FETCH_TIMEOUT_MS)
+            if (body && body.byteLength > 100_000) {
+              await cache.write(key, body).catch(() => undefined)
+            }
+          }
+          if (!body || body.byteLength < 100_000) {
+            res.writeHead(502).end('failed to fetch cutout model')
+            return
+          }
+          res.writeHead(200, {
+            'content-type': 'application/octet-stream',
+            'content-length': String(body.byteLength),
+            'access-control-allow-origin': '*',
+          })
+          res.end(body)
+        } catch {
+          if (!res.headersSent) res.writeHead(502).end('cutout model error')
+        }
+      })()
+      return true
+    }
+
+    return false
+  }
 }
 
 /**

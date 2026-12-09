@@ -454,7 +454,7 @@ export const editor: Record<string, Translation> = {
   '大片留白': 'Empty band',
   '空图框': 'Empty frame',
   '精细高清': 'HD',
-  '高精度 1024px 开源模型（ORMBG 约 42 MB，复杂镂空与细线更准，首次下载后本地缓存）': 'High-res 1024px open model (ORMBG ~42 MB, sharp on complex cutouts; cached locally)',
+  '高精度开源模型（BiRefNet 约 94 MB，主体识别与镂空细线全能，首次下载后本地缓存）': 'High-accuracy open model (BiRefNet ~94 MB, sharp on subjects and fine hollows; cached locally)',
   '极速轻量': 'Fast',
   '极速轻量通用物体（约 4.4 MB，首次下载后本地缓存）': 'Lightweight fast objects (~4.4 MB, cached locally)',
   '手动精修': 'Refine',

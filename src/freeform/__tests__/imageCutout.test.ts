@@ -169,6 +169,11 @@ describe('imageCutout', () => {
     expect(clamped[0]).toBe(0)
     expect(clamped[1]).toBeCloseTo(0.4, 4)
     expect(clamped[2]).toBe(1)
+
+    const sig = normalizeMatteOutput([-25, 0, 25], 3, 'sigmoid')
+    expect(sig[0]).toBe(0)
+    expect(sig[1]).toBeCloseTo(0.5, 4)
+    expect(sig[2]).toBe(1)
     expect(perceptualColorDistance(255, 255, 255, 0, 0, 0)).toBeCloseTo(441.67, 1)
   })
 
