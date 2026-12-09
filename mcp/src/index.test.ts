@@ -742,6 +742,37 @@ describe('dingcard-mcp tool layer', () => {
     await client.close()
   })
 
+  test('list_assets shadow_presets gives rich shadows that node/update-style applies', async () => {
+    const client = await connect()
+    const listed = await call<{ presets: Array<{ id: string; name: string; patch: Record<string, unknown> }>; usage: string }>(client, 'list_assets', { kind: 'shadow_presets' })
+    expect(listed.usage).toContain('node/update-style')
+    expect(listed.presets.map((preset) => preset.id)).toEqual(['soft', 'elevated', 'hard', 'glow', 'inset'])
+    const elevated = listed.presets.find((preset) => preset.id === 'elevated')!
+    expect(elevated.patch).toMatchObject({
+      shadow: { color: '#0f172a', offsetX: 0, offsetY: 22, blur: 48, spread: -6, opacity: 0.28 },
+    })
+
+    const created = await call<{ documentId: string; slides: Array<{ id: string }> }>(client, 'create_document_from_template', { templateId: 'editorial-freeform' })
+    const inspected = await call<{ slides: Array<{ nodes: Array<{ id: string; name: string }> }> }>(client, 'inspect_document', { documentId: created.documentId })
+    const title = inspected.slides[0].nodes.find((node) => node.name === '主标题')!
+    const applied = await call<{ ok: boolean; changes: boolean[] }>(client, 'apply_actions', {
+      documentId: created.documentId,
+      actions: [{ type: 'node/update-style', slideId: created.slides[0].id, updates: [{ path: [title.id], patch: elevated.patch }] }],
+    })
+    expect(applied).toMatchObject({ ok: true, changes: [true] })
+    const kept = await call<{ document: { slides: Array<{ nodes: Array<{ id: string; shadow?: unknown }> }> } }>(client, 'get_document', { documentId: created.documentId })
+    expect(kept.document.slides[0].nodes.find((node) => node.id === title.id)?.shadow).toEqual(elevated.patch.shadow)
+
+    // Schema resource documents the extended shadow keys and preset kind.
+    const schema = await client.readResource({ uri: 'dingcard://schema/freeform' })
+    const schemaText = String((schema.contents[0] as { text?: string }).text ?? '')
+    expect(schemaText).toContain('opacity?(0–1')
+    expect(schemaText).toContain('spread?(-100–200')
+    expect(schemaText).toContain('inset?(true')
+    expect(schemaText).toContain('shadow_presets')
+    await client.close()
+  })
+
   test('list_assets collages gives insertable picture grids', async () => {
     const client = await connect()
     const listed = await call<{

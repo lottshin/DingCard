@@ -39,7 +39,7 @@ import { composePoster } from './core/poster'
 import { listCollages } from './core/collages'
 import { serverClientFromEnv } from './core/serverClient'
 import { importStockImage, searchStockImages } from './core/stock'
-import { listFilterPresets, listStyles, listTextStyles } from './core/styles'
+import { listFilterPresets, listShadowPresets, listStyles, listTextStyles } from './core/styles'
 import { instantiateTemplate, listTemplates, templateCards, templateDetails, templatePages } from './core/templates'
 import { checkDocument } from './render/check'
 import { handOff, openInBrowser } from './render/handoff'
@@ -437,9 +437,9 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'list_assets',
-    'Browse DingCard\'s built-in visual libraries by kind: icons (searchable 24×24 SVG icons with ready-to-insert path node examples), decorations (hand-drawn lines, stickers, labels for add_decorations), styles (palettes & font sets for document/restyle), text_styles (ready-made text effect patches for node/update-style), collages (photo grid groups), and filter_presets (photo filter patches). Omit kind for an overview.',
+    'Browse DingCard\'s built-in visual libraries by kind: icons (searchable 24×24 SVG icons with ready-to-insert path node examples), decorations (hand-drawn lines, stickers, labels for add_decorations), styles (palettes & font sets for document/restyle), text_styles (text effect patches), collages (photo grid groups), filter_presets (photo filter patches), and shadow_presets (soft/elevated/hard/glow/inset shadow patches). Omit kind for an overview.',
     {
-      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'filter_presets']).optional().describe('Asset category; omit for summary'),
+      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'filter_presets', 'shadow_presets']).optional().describe('Asset category; omit for summary'),
       query: z.string().optional().describe('icons/decorations: space-separated Chinese or English keywords'),
       ids: z.array(z.string()).optional().describe('icons/decorations: fetch exact ids'),
       category: z.enum(['hand-drawn', 'sticker', 'label']).optional().describe('decorations: filter by category'),
@@ -460,6 +460,8 @@ export function createDingcardServer(): McpServer {
           return jsonResult(listCollages(pageWidth, pageHeight))
         case 'filter_presets':
           return jsonResult(listFilterPresets())
+        case 'shadow_presets':
+          return jsonResult(listShadowPresets())
         default:
           return jsonResult({
             kinds: {
@@ -469,6 +471,7 @@ export function createDingcardServer(): McpServer {
               text_styles: 'Stylized text effects: apply patch via node/update-style',
               collages: 'Multi-photo grid layouts: insert example via node/insert-children',
               filter_presets: 'Image color filters: apply patch via node/update-style',
+              shadow_presets: 'Shadow presets (soft/elevated/hard/glow/inset): apply patch via node/update-style',
             },
           })
       }
@@ -975,7 +978,7 @@ export function createDingcardServer(): McpServer {
               patch: {
                 fit: 'contain',
                 framing: createDefaultImageFraming(),
-                ...(addShadow ? { shadow: { color: '#000000', blur: 32, offsetX: 0, offsetY: 16 } } : {}),
+                ...(addShadow ? { shadow: { color: '#0f172a', blur: 32, offsetX: 0, offsetY: 16, opacity: 0.28 } } : {}),
               },
             }],
           },

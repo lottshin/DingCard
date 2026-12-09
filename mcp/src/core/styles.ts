@@ -17,6 +17,7 @@ import {
 } from '../../../src/freeform/restyle'
 import { TEXT_STYLE_PRESETS, textStylePatch } from '../../../src/freeform/textStyles'
 import { FILTER_PRESETS } from '../../../src/freeform/filterPresets'
+import { SHADOW_PRESETS } from '../../../src/freeform/appearance'
 import type { FreeformDocument, FreeformNodeStylePatch } from '../../../src/freeform/types'
 
 /** How many of a deck's colours inspect_document lists, the most prominent first. */
@@ -29,6 +30,8 @@ const TEXT_STYLES_USAGE = 'patch 直接作为 apply_actions 里 node/update-styl
   + '效果大小按字号比例算，大标题和小字都能用；backdrop 是深色的（霓虹、故障、极光等）放在深色页面上才好看。'
 
 const FILTER_PRESETS_USAGE = 'patch 直接作为 apply_actions 里 node/update-style 的 patch，图片、形状等元素就换成这个风格（整套替换原来的滤镜）；patch 给 { filter: null } 清除滤镜，回到原图。'
+
+const SHADOW_PRESETS_USAGE = 'patch 直接作为 apply_actions 里 node/update-style 的 patch，可给形状、图片、文字等套上柔和/悬浮/硬边/光晕/内阴影预设（spread 与 inset 适用于矩形、圆、图片等盒阴影元素）；patch 给 { shadow: null } 清除阴影。'
 
 export interface StyleCatalogue {
   /** Ready looks: a palette and the font set that suits it, put on together. */
@@ -112,5 +115,24 @@ export function listFilterPresets(): { presets: FilterPresetEntry[]; usage: stri
       patch: { filter: { ...preset.filter } },
     })),
     usage: FILTER_PRESETS_USAGE,
+  }
+}
+
+export interface ShadowPresetEntry {
+  id: string
+  name: string
+  /** A node/update-style patch applying this shadow preset. */
+  patch: FreeformNodeStylePatch
+}
+
+/** The ready-made shadow presets (阴影预设). */
+export function listShadowPresets(): { presets: ShadowPresetEntry[]; usage: string } {
+  return {
+    presets: SHADOW_PRESETS.map((preset) => ({
+      id: preset.id,
+      name: preset.label,
+      patch: { shadow: { ...preset.shadow } },
+    })),
+    usage: SHADOW_PRESETS_USAGE,
   }
 }

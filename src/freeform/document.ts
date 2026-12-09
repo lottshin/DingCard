@@ -701,7 +701,7 @@ function appearanceProblemKey(patch: UnknownRecord, fields: ReadonlySet<string>)
     if (key === 'opacity') {
       if (!isValidOpacity(value)) return problem('opacity', '必须是 0–1 的数')
     } else if (key === 'shadow') {
-      if (value !== null && !cloneShadowPaint(value)) return problem('shadow', '必须是 { color, blur, offsetX, offsetY }（或传 null 清除）')
+      if (value !== null && !cloneShadowPaint(value)) return problem('shadow', '必须是 { color, blur, offsetX, offsetY, opacity?, spread?, inset? }（或传 null 清除）')
     } else if (key === 'lineHeight') {
       if (value !== null && !isValidLineHeight(value)) return problem('lineHeight', '必须是 0.5–4 的行高倍数（或传 null 恢复默认）')
     } else if (key === 'letterSpacing') {

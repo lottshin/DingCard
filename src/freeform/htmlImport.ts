@@ -467,6 +467,27 @@ function rounded(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+/** Convert a parsed CSS box-shadow / text-shadow / drop-shadow into a v44 ShadowPaint. */
+export function cssShadowToPaint(
+  shadow: CssShadow | null | undefined,
+  options: { boxShadow?: boolean } = {},
+): ShadowPaint | undefined {
+  if (!shadow || shadow.color.a <= 0.01) return undefined
+  const opacity = Math.round(Math.max(0, Math.min(1, shadow.color.a)) * 100) / 100
+  const spread = options.boxShadow
+    ? Math.max(-100, Math.min(200, rounded(shadow.spread)))
+    : 0
+  return {
+    color: hexOf(shadow.color),
+    blur: Math.max(0, Math.min(400, rounded(shadow.blur))),
+    offsetX: Math.max(-1000, Math.min(1000, rounded(shadow.x))),
+    offsetY: Math.max(-1000, Math.min(1000, rounded(shadow.y))),
+    ...(opacity < 1 ? { opacity } : {}),
+    ...(spread !== 0 ? { spread } : {}),
+    ...(options.boxShadow && shadow.inset ? { inset: true } : {}),
+  }
+}
+
 function intersect(a: Rect, b: Rect): Rect | null {
   const x = Math.max(a.x, b.x)
   const y = Math.max(a.y, b.y)
@@ -825,16 +846,8 @@ class PageReader {
     }
   }
 
-  private shadowOf(shadow: CssShadow | null | undefined, backdrop: Rgba): ShadowPaint | undefined {
-    if (!shadow || shadow.color.a <= 0.01) return undefined
-    // A shadow paints one opaque colour: a faint one is that colour over what lies behind.
-    const color = shadow.color.a < 1 ? blendOver(shadow.color, backdrop) : shadow.color
-    return {
-      color: hexOf(color),
-      blur: Math.min(400, rounded(shadow.blur)),
-      offsetX: Math.max(-1000, Math.min(1000, rounded(shadow.x))),
-      offsetY: Math.max(-1000, Math.min(1000, rounded(shadow.y))),
-    }
+  private shadowOf(shadow: CssShadow | null | undefined, options?: { boxShadow?: boolean }): ShadowPaint | undefined {
+    return cssShadowToPaint(shadow, options)
   }
 
   private finishLeaf<T extends FreeformElement>(
@@ -964,14 +977,12 @@ class PageReader {
     const clips = splitTopLevel(style.backgroundClip || 'border-box')
     const clipText = clips.includes('text') || style.getPropertyValue('-webkit-background-clip') === 'text'
     const shadows = parseShadows(style.boxShadow, this.resolveColor)
-    const outer = shadows.filter((shadow) => !shadow.inset)
-    if (shadows.some((shadow) => shadow.inset)) this.note(element, '内阴影（inset）没法还原，去掉了')
-    if (outer.length > 1) this.note(element, '有多层阴影，只保留了第一层')
-    if (outer[0] && Math.abs(outer[0].spread) > 2) this.note(element, '阴影的扩展（spread）没法还原')
+    if (shadows.length > 1) this.note(element, '有多层阴影，只保留了第一层')
     // A picture carries its own shadow (imageNodes); here it would fall under the picture's box.
+    const primaryShadow = shadows[0] ?? (style.boxShadow === 'none' ? appearance.dropShadow : null)
     const shadow = element.tagName.toUpperCase() === 'IMG'
       ? undefined
-      : this.shadowOf(outer[0] ?? (style.boxShadow === 'none' ? appearance.dropShadow : null), backdrop)
+      : this.shadowOf(primaryShadow, { boxShadow: shadows.length > 0 })
 
     // The background colour, under the layers; the shadow goes with it.
     const background = clipText ? null : this.color(style.backgroundColor)
@@ -1763,7 +1774,7 @@ class PageReader {
         ? { stroke: hexOf(strokeColor.a < 1 ? blendOver(strokeColor, backdrop) : strokeColor), strokeWidth: Math.max(0.5, Math.min(100, rounded(strokeWidth))) }
         : {}),
     }
-    return [this.finishLeaf(node, dominantPiece.run.element, alpha, { shadow: this.shadowOf(textShadow, backdrop) })]
+    return [this.finishLeaf(node, dominantPiece.run.element, alpha, { shadow: this.shadowOf(textShadow) })]
   }
 
   /**
@@ -2378,8 +2389,9 @@ class PageReader {
     )
     const corners = hasRadius(contentRadii) && sameRect(frame, content) ? contentRadii : this.roundedClipper(element, frame) ?? NO_RADII
     const framing = this.framingFor(natural, frame, drawn, element)
-    const backdrop = this.backdropOf(element)
-    const shadow = this.shadowOf(parseShadows(style.boxShadow, this.resolveColor).find((entry) => !entry.inset), backdrop)
+    const imgShadows = parseShadows(style.boxShadow, this.resolveColor)
+    if (imgShadows.length > 1) this.note(element, '有多层阴影，只保留了第一层')
+    const shadow = this.shadowOf(imgShadows[0] ?? null, { boxShadow: true })
     const name = element.getAttribute('data-name') ?? (element.getAttribute('alt') || '图片')
     if (!hasRadius(corners)) {
       const node: FreeformImageElement = {

@@ -32,7 +32,7 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 | `check_document` | 在与导出相同的页面里排版后，逐页列出读者会注意到的问题（见下文「检查」），每条带图层名、节点路径和改法；`fix: true` 时把放不下的文字改成能放下的字号并返回改好的文档。 |
 | `validate_document` | 严格校验 v44 文档（v1–v43 输入自动迁移；精确键匹配、几何范围、id 唯一性），合法时保存在服务端并返回 `documentId`（`includeDocument: true` 时附上规范化后的文档）。 |
 | `inspect_document` | 输出页面摘要与递归节点树（id、name、type、几何、文本摘要；内置图标标出 `icon` id，装饰素材标出 `decoration` id（几部分组成的装饰标在组上），其他图形给出 `d` 开头），以及整套卡片的 `style`：用到的颜色（按面积排序，附占比 `share` 和用在哪：`background`/`fill`/`text`/`line`/`shadow`）、字体（几段文字用、最大字号）和正文字号 `bodySize`，为编辑提供目标。 |
-| `list_assets` | 查内置素材与样式清单，`kind` 选一类：`icons`（97 个线性图标：`query` 搜、`ids` 取，带路径数据 `d`、统一画法 `style` 和可直接插入的完整节点 `example`，见下文「图形与图标」）、`decorations`（48 个装饰素材：手绘线条、贴纸、标签，`query`/`category`/`ids`，见下文「装饰素材」）、`styles`（配色与字体组合，配合 `document/restyle`，见下文「整套换风格」）、`text_styles`（16 套现成花字：`patch` 直接作为 `node/update-style` 的补丁，见下文「花字与文字效果」）、`collages`（6 套拼图版式：`example` 是完整拼图组节点，格子 `fill` 换图片填充；可选 `pageWidth`/`pageHeight`）、`filter_presets`（8 个滤镜预设：`patch` 给 `node/update-style`，传 `null` 清除）。不给 `kind` 返回各类简介。 |
+| `list_assets` | 查内置素材与样式清单，`kind` 选一类：`icons`（97 个线性图标：`query` 搜、`ids` 取，带路径数据 `d`、统一画法 `style` 和可直接插入的完整节点 `example`，见下文「图形与图标」）、`decorations`（48 个装饰素材：手绘线条、贴纸、标签，`query`/`category`/`ids`，见下文「装饰素材」）、`styles`（配色与字体组合，配合 `document/restyle`，见下文「整套换风格」）、`text_styles`（16 套现成花字：`patch` 直接作为 `node/update-style` 的补丁，见下文「花字与文字效果」）、`collages`（6 套拼图版式：`example` 是完整拼图组节点，格子 `fill` 换图片填充；可选 `pageWidth`/`pageHeight`）、`filter_presets`（8 个滤镜预设：`patch` 给 `node/update-style`，传 `null` 清除）、`shadow_presets`（5 个阴影预设：柔和/悬浮/硬边/光晕/内阴影，`patch` 给 `node/update-style`，传 `null` 清除）。不给 `kind` 返回各类简介。 |
 | `add_decorations` | 把装饰素材放到一页上，一次可以放多个：每项给 `decoration`、`x`、`y`、`width`，可选 `color`、`text`、`rotation`、`below`（垫在某个顶层节点下面）；返回每个的 `nodeId`、`path` 和盒子。 |
 | `remove_background` | 本地一键抠图（`mode`: `auto`/`solid`/`ai`；`solid` 为 0 MB 毫秒级纯色/白底去背，`ai` 按需懒加载并磁盘缓存开源 `hd` 高清 `BiRefNet-lite`、`general` 轻量 `u2netp` 或 `portrait` 人像 `MODNet`，也可配置 `DINGCARD_REMOVE_BG_URL` 走外部/自建抠图接口），支持自动紧裁透明边与圆滑贴纸白边（`outlineWidth`/`outlineColor`）。传 `image` 输出透明 PNG 文件（可直接喂给 `create_poster_from_content` 的 `foregroundImage`），或传 `documentId` + `nodeId` 就地抠出画布中的图片节点。 |
 | `apply_actions` | 用与编辑器 UI 完全相同的 `FreeformAction` 归约器应用一串编辑，逐步报告是否生效；按 `documentId` 就地更新（`version` 加一）。 |
@@ -96,7 +96,7 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 - **图片**：`<img>` 和 CSS `background-image` 都行，`object-fit`、`object-position`、`background-size`、`background-position` 换成取景；带圆角或圆形裁切（自己的 `border-radius`，或 `overflow: hidden` 的圆角容器）时成为带图片填充的形状。`src` 写本机路径、http(s) URL 或 data URL；本机图片和本机样式表（`<link rel="stylesheet">`）会嵌进来，读不到的图片列在 `notes` 里。
 - **SVG**：内联 `<svg>` 的 `path`、`rect`、`circle`、`ellipse`、`line`、`polyline`、`polygon` 每个变成一个图形节点，一个 `<svg>` 里有几个就成一个组合；`transform`、`viewBox`、描边宽度、线帽和拐角都换算好。长短不一的虚线（比如环形进度条的 `stroke-dasharray`）按画出来的样子描成线段，SVG 里的 `<text>` 变成单行文字框；`<use>` 引用和 `<foreignObject>` 不转。
 - **旋转和组合**：`rotate` 和 `scale`（`transform` 里的，或单独的 `rotate`、`scale` 属性）换成节点或组合的旋转缩放，只有一个节点的就转节点本身；`data-group` 让一个元素连同里面的东西成为一个组合，`data-name` 给图层起名。
-- **近似处理**（写进 `notes`）：透明度不一的渐变（照片上的渐隐遮罩）、平铺背景和锥形渐变画成一张图；半透明的阴影按背后的颜色换成不透明的；只有一边的边框画成细长色块；内阴影、第二层以后的阴影、阴影的扩展、`backdrop-filter`、`clip-path`、`mask` 去掉，斜切按等比缩放。脚本和动画不运行。
+- **近似处理**（写进 `notes`）：透明度不一的渐变（照片上的渐隐遮罩）、平铺背景和锥形渐变画成一张图；只有一边的边框画成细长色块；第一层盒阴影完整保留不透明度、扩散（spread）与内阴影（inset），第二层以后的阴影、`backdrop-filter`、`clip-path`、`mask` 去掉，斜切按等比缩放。脚本和动画不运行。
 - 转出来的文档和别的一样：`check_document` 检查，`apply_actions` 修改，`render_document` 出图，`open_in_editor` 在编辑器里接着改。
 
 ## 生成海报

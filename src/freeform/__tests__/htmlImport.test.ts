@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collapseSpaces, progressShare, readHtmlTable, type Run } from '../htmlImport'
+import { collapseSpaces, cssShadowToPaint, progressShare, readHtmlTable, type Run } from '../htmlImport'
 
 /** A run as the importer reads it, each chunk mapped to itself. */
 function run(text: string): Run {
@@ -73,5 +73,59 @@ describe('html progress share', () => {
     expect(progressShare(-3, 100)).toBe(0)
     expect(progressShare(1, 3)).toBeCloseTo(33.3, 6)
     expect(progressShare(7, 0)).toBe(100)
+  })
+})
+
+describe('html shadow conversion', () => {
+  it('preserves opacity, spread, and inset for box-shadow while omitting defaults', () => {
+    expect(cssShadowToPaint(
+      { inset: false, x: 0, y: 22, blur: 48, spread: -6, color: { r: 15, g: 23, b: 42, a: 0.28 } },
+      { boxShadow: true },
+    )).toEqual({
+      color: '#0f172a',
+      blur: 48,
+      offsetX: 0,
+      offsetY: 22,
+      opacity: 0.28,
+      spread: -6,
+    })
+
+    expect(cssShadowToPaint(
+      { inset: true, x: 0, y: 4, blur: 16, spread: 0, color: { r: 15, g: 23, b: 42, a: 0.26 } },
+      { boxShadow: true },
+    )).toEqual({
+      color: '#0f172a',
+      blur: 16,
+      offsetX: 0,
+      offsetY: 4,
+      opacity: 0.26,
+      inset: true,
+    })
+
+    // Non-box shadows (text-shadow / filter: drop-shadow) omit spread and inset but keep opacity.
+    expect(cssShadowToPaint(
+      { inset: true, x: 2, y: 4, blur: 12, spread: 8, color: { r: 0, g: 0, b: 0, a: 0.5 } },
+    )).toEqual({
+      color: '#000000',
+      blur: 12,
+      offsetX: 2,
+      offsetY: 4,
+      opacity: 0.5,
+    })
+
+    // Fully opaque shadow omits default opacity, and transparent shadow is dropped.
+    expect(cssShadowToPaint(
+      { inset: false, x: 6, y: 6, blur: 0, spread: 0, color: { r: 24, g: 24, b: 27, a: 1 } },
+      { boxShadow: true },
+    )).toEqual({
+      color: '#18181b',
+      blur: 0,
+      offsetX: 6,
+      offsetY: 6,
+    })
+    expect(cssShadowToPaint(
+      { inset: false, x: 0, y: 4, blur: 8, spread: 0, color: { r: 0, g: 0, b: 0, a: 0 } },
+      { boxShadow: true },
+    )).toBeUndefined()
   })
 })

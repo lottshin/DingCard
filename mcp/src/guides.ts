@@ -24,7 +24,7 @@ export const assertNoMissingNodeType: MissingNodeType extends never ? true : ['M
 /** Previews shown to the model, at most this many per render call. */
 export const MAX_PREVIEWS = 12
 
-const SHADOW_HINT = 'shadow?({ color, blur(0–400), offsetX(-1000–1000), offsetY(-1000–1000) })'
+const SHADOW_HINT = 'shadow?({ color, blur(0–400), offsetX(-1000–1000), offsetY(-1000–1000), opacity?(0–1, default 1), spread?(-100–200 px, box-shadow nodes), inset?(true, box-shadow nodes) }; presets in list_assets("shadow_presets"))'
 const FILTER_HINT = 'filter?({ brightness?(0–3), contrast?(0–3), saturation?(0–3), blur?(0–100 px), hue?(0–360 deg), grayscale?(0–1), sepia?(0–1) }, at least one key; presets in list_assets("filter_presets"))'
 const BLEND_HINT = "blendMode?('normal'|'multiply'|'screen'|'overlay'|'darken'|'lighten'|'color-dodge'|'color-burn'|'hard-light'|'soft-light'|'difference'|'exclusion'|'hue'|'saturation'|'color'|'luminosity')"
 const TEXT_STROKE_HINT = 'stroke?(#RRGGBB text outline; pair with strokeWidth), strokeWidth?(0.5–100 px), vertical?(true for vertical CJK text)'
@@ -91,7 +91,7 @@ const HTML_IMPORT_GUIDE = `Writing HTML/CSS for create_document_from_html:
 - Tables & progress: regular <table> (2–12 rows, 1–6 cols, <=24 chars/cell, uniform styling, no merged cells) converts to an editable table node; complex tables convert to exact text+shape nodes (logged in notes). <progress> becomes a progress node using accent-color.
 - Text & lists: inline bold, color, highlight background, underline, strikethrough, and uniform-lineHeight fontSize become rich text spans; text-align: justify is preserved. Clean <ul>/<ol> convert to native list text nodes; ::before/::after render as text.
 - Layer metadata: data-name="Hero Title" names the layer; data-group wraps an element and its children into a group.
-- Approximations (reported in notes): scripts/animations do not run; clip-path, mask, backdrop-filter, inset shadows, and 2nd+ shadows are dropped; alpha-varying, repeating, or conic gradients rasterize to images.`
+- Approximations (reported in notes): scripts/animations do not run; clip-path, mask, backdrop-filter, and 2nd+ shadows are dropped (first box-shadow preserves opacity, spread, and inset); alpha-varying, repeating, or conic gradients rasterize to images.`
 
 export const GUIDE_SECTIONS = {
   'document-model': { title: 'Document model: freeform JSON schema and node keys', text: DOCUMENT_SCHEMA_HINT },
