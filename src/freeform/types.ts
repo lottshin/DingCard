@@ -243,6 +243,8 @@ export interface FreeformTextElement extends FreeformElementBase {
   italic?: true
   /** Vertical text flow (v9); absent means horizontal. */
   vertical?: true
+  /** Circular arc curvature (-100..100, non-zero); positive arches up, negative bowls down. */
+  curve?: number
   /** One text effect (v17); absent means none. */
   effect?: TextEffect
   /** Text outline color (v8); absent means no outline. */
@@ -610,6 +612,8 @@ export interface FreeformNodeStylePatch {
   italic?: boolean
   /** Toggle vertical text flow (v9); `false` restores horizontal. */
   vertical?: boolean
+  /** Circular arc curvature (-100..100); `null` or `0` restores straight text. */
+  curve?: number | null
   /** Rectangle corner radius in px; `null` clears it. */
   cornerRadius?: number | null
   /** Element opacity in [0, 1]; `1` restores fully opaque. */

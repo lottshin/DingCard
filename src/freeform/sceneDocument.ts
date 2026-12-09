@@ -83,6 +83,7 @@ import {
   isValidPathStrokeWidth,
   isValidShape,
   isValidStarInnerRatio,
+  isValidTextCurve,
   isValidTextStrokeWidth,
   isTextList,
   isTextVerticalAlign,
@@ -444,6 +445,7 @@ const IMAGE_OPTIONAL_V29_KEYS = new Set([...IMAGE_OPTIONAL_V28_KEYS, 'stroke', '
 const IMAGE_OPTIONAL_V40_KEYS = new Set([...IMAGE_OPTIONAL_V29_KEYS, 'flipX', 'flipY'])
 const TEXT_OPTIONAL_V17_KEYS = new Set([...TEXT_OPTIONAL_V9_KEYS, 'effect'])
 const TEXT_OPTIONAL_V20_KEYS = new Set([...TEXT_OPTIONAL_V17_KEYS, 'verticalAlign', 'paragraphSpacing', 'list'])
+const TEXT_OPTIONAL_V44_KEYS = new Set([...TEXT_OPTIONAL_V20_KEYS, 'curve'])
 const SHAPE_OPTIONAL_V9_KEYS = SHAPE_OPTIONAL_V8_KEYS
 const SHAPE_OPTIONAL_V21_KEYS = new Set([...SHAPE_OPTIONAL_V9_KEYS, 'starInnerRatio', 'bubbleTailX'])
 const SHAPE_OPTIONAL_V40_KEYS = new Set([...SHAPE_OPTIONAL_V21_KEYS, 'flipX', 'flipY'])
@@ -510,6 +512,7 @@ function optionalKeysFor(
     return null
   }
   if (type === 'text') {
+    if (inputVersion >= 44) return TEXT_OPTIONAL_V44_KEYS
     if (inputVersion >= 20) return TEXT_OPTIONAL_V20_KEYS
     return inputVersion >= 17 ? TEXT_OPTIONAL_V17_KEYS : TEXT_OPTIONAL_V9_KEYS
   }
@@ -834,6 +837,7 @@ function normalizeStrictSceneNode(
     if ('verticalAlign' in value && !isTextVerticalAlign(value.verticalAlign)) return null
     if ('paragraphSpacing' in value && !isValidParagraphSpacing(value.paragraphSpacing)) return null
     if ('list' in value && !isTextList(value.list)) return null
+    if (inputVersion >= 44 && 'curve' in value && !isValidTextCurve(value.curve)) return null
     const appearance = cloneStrictAppearance(value, inputVersion)
     if (!appearance) return null
     return {
@@ -850,6 +854,7 @@ function normalizeStrictSceneNode(
       ...('letterSpacing' in value ? { letterSpacing: value.letterSpacing as number } : {}),
       ...('italic' in value ? { italic: true as const } : {}),
       ...('vertical' in value ? { vertical: true as const } : {}),
+      ...(inputVersion >= 44 && 'curve' in value ? { curve: Math.round((value.curve as number) * 10) / 10 } : {}),
       ...('stroke' in value ? { stroke: value.stroke as string } : {}),
       ...('strokeWidth' in value ? { strokeWidth: value.strokeWidth as number } : {}),
       ...('effect' in value ? { effect: { ...(value.effect as TextEffect) } } : {}),

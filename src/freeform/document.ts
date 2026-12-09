@@ -69,6 +69,7 @@ import {
   isValidPathStrokeWidth,
   isValidShape,
   isValidStarInnerRatio,
+  isValidTextCurve,
   isValidTextStrokeWidth,
   isTextList,
   isTextVerticalAlign,
@@ -625,6 +626,7 @@ const STYLE_KEYS = new Set([
   'letterSpacing',
   'italic',
   'vertical',
+  'curve',
   'cornerRadius',
   'starInnerRatio',
   'bubbleTailX',
@@ -678,7 +680,7 @@ const IMAGE_CROP_ACTION_KEYS = new Set(['type', 'slideId', 'path', 'patch'])
 const IMAGE_CROP_PATCH_KEYS = new Set(['x', 'y', 'width', 'height', 'framing'])
 
 const TEXT_APPEARANCE_KEYS = new Set([
-  'lineHeight', 'letterSpacing', 'italic', 'vertical', 'opacity', 'shadow', 'filter', 'blendMode',
+  'lineHeight', 'letterSpacing', 'italic', 'vertical', 'curve', 'opacity', 'shadow', 'filter', 'blendMode',
   'stroke', 'strokeWidth', 'effect',
 ])
 const SHAPE_APPEARANCE_KEYS = new Set(['cornerRadius', 'starInnerRatio', 'bubbleTailX', 'strokeDash', 'cornerRadii', 'backdropBlur', 'opacity', 'shadow', 'filter', 'blendMode'])
@@ -724,6 +726,8 @@ function appearanceProblemKey(patch: UnknownRecord, fields: ReadonlySet<string>)
       if (typeof value !== 'boolean') return problem('italic', '必须是 true 或 false')
     } else if (key === 'vertical') {
       if (typeof value !== 'boolean') return problem('vertical', '必须是 true 或 false')
+    } else if (key === 'curve') {
+      if (value !== null && value !== 0 && !isValidTextCurve(value)) return problem('curve', '必须是 -100–100 的弧度数值（或传 null / 0 恢复直线文字）')
     } else if (key === 'cornerRadius') {
       if (value !== null && !isValidCornerRadius(value)) return problem('cornerRadius', '必须是 0–2000 的像素圆角（或传 null 恢复直角）')
     } else if (key === 'strokeDash') {
@@ -811,7 +815,7 @@ function withAppearancePatch<T extends object>(
   for (const key of fields) {
     if (!(key in patch)) continue
     const value = patch[key]
-    if (value === null || ((key === 'italic' || key === 'vertical' || key === 'horizontal') && value === false) || (key === 'backdropBlur' && value === 0)) {
+    if (value === null || ((key === 'italic' || key === 'vertical' || key === 'horizontal') && value === false) || ((key === 'backdropBlur' || key === 'curve') && value === 0)) {
       const { [key]: _removed, ...rest } = next
       next = rest
       continue
@@ -1192,6 +1196,7 @@ function applyStylePatch(
       'letterSpacing',
       'italic',
       'vertical',
+      'curve',
       'opacity',
       'shadow',
       'filter',

@@ -73,6 +73,11 @@ export function isValidLetterSpacing(value: unknown): value is number {
   return isFiniteIn(value, -50, 200)
 }
 
+/** Circular arc text curvature (-100..100, non-zero); 0/absent means straight text. */
+export function isValidTextCurve(value: unknown): value is number {
+  return isFiniteIn(value, -100, 100) && value !== 0
+}
+
 export function isValidCornerRadius(value: unknown): value is number {
   return isFiniteIn(value, 0, 2000)
 }

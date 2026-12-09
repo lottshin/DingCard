@@ -9209,6 +9209,45 @@ export function FreeformWorkspace({
                           />
                         </label>
                       </div>
+                      <div className="glass-header-row with-gap">
+                        <span className="field-label">{t('弧形排版')}</span>
+                        {(selectedElement.curve ?? 0) !== 0 && (
+                          <button
+                            type="button"
+                            className="ghost glass-preset-btn"
+                            data-testid="text-curve-reset"
+                            onClick={() => updateSelectedStyle({ curve: null })}
+                          >
+                            {t('拉直')}
+                          </button>
+                        )}
+                      </div>
+                      <div className="appearance-opacity-row" data-testid="text-curve-row">
+                        <input
+                          type="range"
+                          className="appearance-opacity-range"
+                          data-testid="text-curve-range"
+                          aria-label={t('弧形排版')}
+                          min={-100}
+                          max={100}
+                          step={5}
+                          value={Math.round(selectedElement.curve ?? 0)}
+                          onChange={(event) => {
+                            const value = Number(event.currentTarget.value)
+                            updateSelectedStyle({ curve: value === 0 ? null : value })
+                          }}
+                        />
+                        <label title={t('弧度')}>
+                          <InspectorNumberInput
+                            ariaLabel={t('弧度')}
+                            min={-100}
+                            max={100}
+                            resetKey={inspectorNumberResetKey}
+                            value={selectedElement.curve ?? 0}
+                            onCommit={(value) => updateSelectedStyle({ curve: value === 0 ? null : value })}
+                          />
+                        </label>
+                      </div>
                       <div className="field-label with-gap">{t('描边')}</div>
                       <div className="paint-row" data-testid="text-stroke-field">
                         <ColorPickerButton

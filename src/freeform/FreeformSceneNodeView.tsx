@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { store } from '../storage'
 import { FramedImage } from './FramedImage'
 import { PlainTextEditable, type TextSelectionRange } from './PlainTextEditable'
 import { isStyledRun, splitParagraphRuns, textRunStyle, type TextRun } from './richText'
-import { paintFallbackColor, shapeFillToStyle, svgGradientOf, textFillToStyle } from './paint'
+import { colorWithOpacity, paintFallbackColor, shapeFillToStyle, svgGradientOf, textFillToStyle } from './paint'
+import { curvedTextArc, curvedTextDisplay } from './curvedText'
 import { bubbleClipPath, shapeOutlinePath, starClipPath } from './shapeGeometry'
 import { QR_ECL_DEFAULT, QR_QUIET_ZONE_DEFAULT } from './qrCode'
 import { barChartGeometry, chartLabelFont, chartTickFont, lineChartGeometry, radarChartGeometry, ringChartGeometry, type ChartLegendItem } from './charts'
@@ -97,6 +98,8 @@ function SceneLeafContent({
   onTextFocus: () => void
   onTextSelectionChange?: (range: TextSelectionRange | null) => void
 }) {
+  const [editingCurved, setEditingCurved] = useState(false)
+
   function decodeIdentity(
     logicalSrc: string,
     resolvedSrc: string,
@@ -115,6 +118,86 @@ function SceneLeafContent({
   }
 
   if (leaf.type === 'text') {
+    if (leaf.curve !== undefined && leaf.curve !== 0 && (presentationOnly || !editingCurved || readOnly)) {
+      const arc = curvedTextArc(leaf.width, leaf.height, leaf.curve, leaf.fontSize, leaf.align)
+      const curvePathId = `${markerIdPrefix}-curve-${svgIdPart(leaf.id)}`
+      const curveFillId = `${markerIdPrefix}-cfill-${svgIdPart(leaf.id)}`
+      const gradient = svgGradientOf(leaf.textFill, leaf.width, leaf.height)
+      const fillValue = leaf.textFill.type === 'solid'
+        ? colorWithOpacity(leaf.textFill.color, leaf.textFill.opacity)
+        : `url(#${curveFillId})`
+      const displayText = curvedTextDisplay(leaf.text)
+      return (
+        <svg
+          className={presentationOnly ? 'freeform-preview-curved-text' : 'freeform-curved-text'}
+          data-testid={presentationOnly ? undefined : 'freeform-curved-text'}
+          viewBox={`0 0 ${Math.max(1, leaf.width)} ${Math.max(1, leaf.height)}`}
+          width="100%"
+          height="100%"
+          style={{
+            overflow: 'visible',
+            display: 'block',
+            ...(leaf.shadow ? { filter: `drop-shadow(${shadowCss(leaf.shadow)})` } : {}),
+          }}
+          onDoubleClick={!presentationOnly && !readOnly ? (event) => {
+            event.stopPropagation()
+            onTextFocus()
+            setEditingCurved(true)
+          } : undefined}
+        >
+          <defs>
+            <path id={curvePathId} d={arc.d} fill="none" />
+            {gradient && (gradient.kind === 'linear' ? (
+              <linearGradient
+                id={curveFillId}
+                gradientUnits="userSpaceOnUse"
+                x1={gradient.x1}
+                y1={gradient.y1}
+                x2={gradient.x2}
+                y2={gradient.y2}
+              >
+                {gradient.stops.map((stop, index) => (
+                  <stop key={index} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity} />
+                ))}
+              </linearGradient>
+            ) : (
+              <radialGradient
+                id={curveFillId}
+                gradientUnits="userSpaceOnUse"
+                cx={gradient.cx}
+                cy={gradient.cy}
+                r={gradient.r}
+              >
+                {gradient.stops.map((stop, index) => (
+                  <stop key={index} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity} />
+                ))}
+              </radialGradient>
+            ))}
+          </defs>
+          <text
+            fill={fillValue}
+            fontFamily={leaf.fontFamily}
+            fontSize={leaf.fontSize}
+            fontWeight={leaf.fontWeight}
+            fontStyle={leaf.italic ? 'italic' : 'normal'}
+            letterSpacing={leaf.letterSpacing !== undefined ? `${leaf.letterSpacing}px` : undefined}
+            stroke={leaf.stroke}
+            strokeWidth={leaf.stroke !== undefined ? (leaf.strokeWidth ?? 1) : undefined}
+            paintOrder={leaf.stroke !== undefined ? 'stroke fill' : undefined}
+            dominantBaseline="central"
+          >
+            <textPath
+              href={`#${curvePathId}`}
+              startOffset={arc.startOffset}
+              textAnchor={arc.textAnchor}
+            >
+              {displayText}
+            </textPath>
+          </text>
+        </svg>
+      )
+    }
+
     // What lays the words out; the effect layer copies it so its words land exactly under the text's.
     const layout = textLayoutStyle(leaf)
     const layoutAttributes = textLayoutAttributes(leaf)
@@ -180,23 +263,27 @@ function SceneLeafContent({
     }
 
     return (
-      <>
-      {layer}
-      <PlainTextEditable
-        className="freeform-textbox"
-        ariaLabel={t('文本内容')}
-        value={leaf.text}
-        spans={leaf.spans}
-        baseFontSize={leaf.fontSize}
-        attributes={layoutAttributes}
-        runFallbackColor={runFallbackColor}
-        readOnly={readOnly}
-        onFocus={onTextFocus}
-        onChange={onTextChange}
-        onSelectionChange={onTextSelectionChange}
-        style={style}
-      />
-      </>
+      <div
+        className={editingCurved ? 'freeform-curved-text-editor' : undefined}
+        style={editingCurved ? { width: '100%', height: '100%' } : { display: 'contents' }}
+        onBlur={editingCurved ? () => setEditingCurved(false) : undefined}
+      >
+        {layer}
+        <PlainTextEditable
+          className="freeform-textbox"
+          ariaLabel={t('文本内容')}
+          value={leaf.text}
+          spans={leaf.spans}
+          baseFontSize={leaf.fontSize}
+          attributes={layoutAttributes}
+          runFallbackColor={runFallbackColor}
+          readOnly={readOnly}
+          onFocus={onTextFocus}
+          onChange={onTextChange}
+          onSelectionChange={onTextSelectionChange}
+          style={style}
+        />
+      </div>
     )
   }
 
