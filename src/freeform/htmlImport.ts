@@ -28,6 +28,7 @@ import {
   isTranslation,
   listMarkerText,
   multiplyAffine,
+  parseBackdropFilter,
   parseFilter,
   parseGradient,
   parsePx,
@@ -624,7 +625,13 @@ class PageReader {
         else this.note(current, `混合模式 ${style.mixBlendMode} 没有对应的设置`)
       }
       if (current === element) {
-        if (style.backdropFilter && style.backdropFilter !== 'none') this.note(current, '背景模糊（backdrop-filter）没法还原，去掉了')
+        const rawBackdrop = style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter')
+        if (rawBackdrop && rawBackdrop !== 'none') {
+          const parsedBackdrop = parseBackdropFilter(rawBackdrop)
+          if (parsedBackdrop.unsupported.length > 0) {
+            this.note(current, `背景滤镜（backdrop-filter）中的 ${parsedBackdrop.unsupported.join('、')} 没法还原，已忽略`)
+          }
+        }
         if (style.clipPath && style.clipPath !== 'none') this.note(current, '裁切形状（clip-path）没法还原，按原来的方框画出')
         const mask = style.getPropertyValue('mask-image') || style.getPropertyValue('-webkit-mask-image')
         if (mask && mask !== 'none') this.note(current, '遮罩（mask）没法还原，去掉了')
@@ -984,25 +991,29 @@ class PageReader {
       ? undefined
       : this.shadowOf(primaryShadow, { boxShadow: shadows.length > 0 })
 
-    // The background colour, under the layers; the shadow goes with it.
+    // The background colour, under the layers; the shadow & backdrop blur go with it.
     const background = clipText ? null : this.color(style.backgroundColor)
+    const rawBackdrop = style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter')
+    const backdropBlur = rawBackdrop && rawBackdrop !== 'none' ? parseBackdropFilter(rawBackdrop).blur : null
     const colorArea = areaOf(clips[clips.length - 1] ?? 'border-box')
     const uniform = this.uniformBorder(borders)
     let strokeTaken = false
-    if ((background && background.a > 0.004) || shadow) {
-      const opaque = !background || background.a > 0.996
-      if (shadow && background && !opaque) {
-        // The shadow stays at full strength while the fill fades: two nodes.
-        nodes.push(this.finishLeaf(this.shape(name, { ...border, radii }, { type: 'transparent' }, null), element, 1, { shadow, appearance }))
-      }
-      const fill: FreeformShapeElement['fill'] = background && background.a > 0.004 ? { type: 'solid', color: hexOf(background) } : { type: 'transparent' }
-      const stroke = uniform && uniform.color.a > 0.996 && opaque && colorArea.width === border.width
+    if ((background && background.a > 0.004) || shadow || backdropBlur !== null) {
+      const hasBg = Boolean(background && background.a > 0.004)
+      const bgAlpha = hasBg && background ? Math.round(background.a * 100) / 100 : 1
+      const fill: FreeformShapeElement['fill'] = hasBg && background
+        ? (bgAlpha < 1
+          ? { type: 'solid', color: hexOf(background), opacity: bgAlpha }
+          : { type: 'solid', color: hexOf(background) })
+        : { type: 'transparent' }
+      const stroke = uniform && uniform.color.a > 0.996 && colorArea.width === border.width
         ? { color: hexOf(uniform.color), width: uniform.width }
         : null
       strokeTaken = stroke !== null
-      const node = this.shape(name, stroke ? { ...border, radii } : colorArea, fill, stroke)
-      nodes.push(this.finishLeaf(node, element, background && background.a > 0.004 ? background.a : 1, {
-        shadow: shadow && (opaque || !background) ? shadow : undefined,
+      const node = this.shape(name, stroke || backdropBlur !== null ? { ...border, radii } : colorArea, fill, stroke)
+      if (backdropBlur !== null && node.type === 'shape') node.backdropBlur = backdropBlur
+      nodes.push(this.finishLeaf(node, element, 1, {
+        shadow,
         appearance,
       }))
     }

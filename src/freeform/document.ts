@@ -10,9 +10,11 @@ import {
   DEFAULT_PAGE_PAINT,
   DEFAULT_SHAPE_PAINT,
   DEFAULT_TEXT_PAINT,
+  cloneSlideTexture,
   isHexColor,
   isValidPagePattern,
   isValidPagePatternSize,
+  slideTextureEquals,
 } from './paint'
 import {
   cloneImageFraming,
@@ -50,6 +52,7 @@ import {
   cloneSceneFilter,
   cloneShadowPaint,
   gradientStopsEquals,
+  isValidBackdropBlur,
   isValidBlendMode,
   isValidBubbleTailX,
   isValidCornerRadius,
@@ -417,6 +420,9 @@ function validContainerPath(value: unknown): value is ScenePath {
 function paintEquals(left: unknown, right: unknown): boolean {
   if (left === right) return true
   if (!isRecord(left) || !isRecord(right)) return false
+  if (left.type === 'solid' && right.type === 'solid') {
+    return left.color === right.color && (left.opacity ?? 1) === (right.opacity ?? 1)
+  }
   // Multi-stop gradients carry an array; compare the stops by value.
   if (Array.isArray(left.stops) || Array.isArray(right.stops)) {
     return (
@@ -434,7 +440,14 @@ function paintEquals(left: unknown, right: unknown): boolean {
 }
 
 function cloneColorPaint(paint: ColorPaint): ColorPaint {
-  if (paint.type === 'solid') return { type: 'solid', color: paint.color }
+  if (paint.type === 'solid') {
+    const opacity = paint.opacity !== undefined && paint.opacity < 1
+      ? Math.round(paint.opacity * 100) / 100
+      : undefined
+    return opacity !== undefined
+      ? { type: 'solid', color: paint.color, opacity }
+      : { type: 'solid', color: paint.color }
+  }
   if (paint.type === 'radial-gradient') {
     return { type: 'radial-gradient', stops: paint.stops.map((stop) => ({ ...stop })) }
   }
@@ -617,6 +630,7 @@ const STYLE_KEYS = new Set([
   'bubbleTailX',
   'strokeDash',
   'cornerRadii',
+  'backdropBlur',
   'dark',
   'light',
   'ecl',
@@ -667,7 +681,7 @@ const TEXT_APPEARANCE_KEYS = new Set([
   'lineHeight', 'letterSpacing', 'italic', 'vertical', 'opacity', 'shadow', 'filter', 'blendMode',
   'stroke', 'strokeWidth', 'effect',
 ])
-const SHAPE_APPEARANCE_KEYS = new Set(['cornerRadius', 'starInnerRatio', 'bubbleTailX', 'strokeDash', 'cornerRadii', 'opacity', 'shadow', 'filter', 'blendMode'])
+const SHAPE_APPEARANCE_KEYS = new Set(['cornerRadius', 'starInnerRatio', 'bubbleTailX', 'strokeDash', 'cornerRadii', 'backdropBlur', 'opacity', 'shadow', 'filter', 'blendMode'])
 const IMAGE_APPEARANCE_KEYS = new Set(['cornerRadius', 'stroke', 'strokeWidth', 'opacity', 'shadow', 'filter', 'blendMode'])
 const QRCODE_APPEARANCE_KEYS = new Set(['ecl', 'moduleStyle', 'logoSrc', 'quietZone', 'opacity', 'shadow', 'filter', 'blendMode'])
 const CHART_APPEARANCE_KEYS = new Set(['showValues', 'showLegend', 'showTicks', 'barMode', 'ink', 'opacity', 'shadow', 'filter', 'blendMode'])
@@ -716,6 +730,8 @@ function appearanceProblemKey(patch: UnknownRecord, fields: ReadonlySet<string>)
       if (value !== null && !isValidDash(value)) return problem('strokeDash', '必须是 1–500 的虚线长度（或传 null 恢复实线）')
     } else if (key === 'cornerRadii') {
       if (value !== null && !validCornerRadii(value)) return problem('cornerRadii', '必须是 { topLeft, topRight, bottomRight, bottomLeft }（各 0–2000，或传 null 恢复统一圆角）')
+    } else if (key === 'backdropBlur') {
+      if (value !== null && value !== 0 && !isValidBackdropBlur(value)) return problem('backdropBlur', '必须是 0–80 的像素模糊半径（或传 null / 0 关闭毛玻璃）')
     } else if (key === 'starInnerRatio') {
       if (value !== null && !isValidStarInnerRatio(value)) return problem('starInnerRatio', '必须是 0.15–0.85 的五角星内径比（或传 null 恢复 0.38）')
     } else if (key === 'bubbleTailX') {
@@ -795,7 +811,7 @@ function withAppearancePatch<T extends object>(
   for (const key of fields) {
     if (!(key in patch)) continue
     const value = patch[key]
-    if (value === null || ((key === 'italic' || key === 'vertical' || key === 'horizontal') && value === false)) {
+    if (value === null || ((key === 'italic' || key === 'vertical' || key === 'horizontal') && value === false) || (key === 'backdropBlur' && value === 0)) {
       const { [key]: _removed, ...rest } = next
       next = rest
       continue
@@ -1285,6 +1301,7 @@ function applyStylePatch(
       'bubbleTailX',
       'strokeDash',
       'cornerRadii',
+      'backdropBlur',
       'opacity',
       'shadow',
       'filter',
@@ -2234,21 +2251,44 @@ export function reduceFreeformDocument(
         return findReplaceDocument(document, find, replace, only).document
       }
       case 'slide/update': {
-        if (!isRecord(action.patch) || !hasOnlyKeys(action.patch, new Set(['name', 'background']))) {
+        if (!isRecord(action.patch) || !hasOnlyKeys(action.patch, new Set(['name', 'background', 'texture']))) {
           return document
         }
         if ('name' in action.patch && typeof action.patch.name !== 'string') return document
         if ('background' in action.patch && !validSlideBackground(action.patch.background)) {
           return document
         }
+        let parsedTexture: import('./types').SlideTexture | null | undefined
+        if ('texture' in action.patch) {
+          if (action.patch.texture === null) {
+            parsedTexture = null
+          } else {
+            const cloned = cloneSlideTexture(action.patch.texture)
+            if (!cloned) return document
+            parsedTexture = cloned
+          }
+        }
         return withSlide(document, action.slideId, (slide) => {
           const name = action.patch.name ?? slide.name
           const background = action.patch.background ?? slide.background
-          if (name === slide.name && slideBackgroundEquals(background, slide.background)) return slide
+          const nextTexture = parsedTexture === undefined
+            ? slide.texture
+            : parsedTexture === null
+              ? undefined
+              : parsedTexture
+          if (
+            name === slide.name
+            && slideBackgroundEquals(background, slide.background)
+            && slideTextureEquals(nextTexture, slide.texture)
+          ) {
+            return slide
+          }
+          const { texture: _oldTexture, ...rest } = slide
           return {
-            ...slide,
+            ...rest,
             name,
             background: cloneSlideBackground(background),
+            ...(nextTexture ? { texture: { ...nextTexture } } : {}),
           }
         })
       }

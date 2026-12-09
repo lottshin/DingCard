@@ -254,8 +254,19 @@ function isCutoutImage(node: FreeformSceneNode): boolean {
 function coversBelow(node: FreeformSceneNode): boolean {
   // Multiplied (a highlighter stroke) or darkened, dark words show through.
   if (node.type !== 'group' && (node.blendMode === 'multiply' || node.blendMode === 'darken')) return false
-  if (node.type === 'shape') return node.fill.type !== 'transparent'
-  if (node.type === 'path') return node.fill.type !== 'transparent'
+  if (node.type === 'shape') {
+    if (node.fill.type === 'transparent') return false
+    if (node.fill.type === 'solid' && (node.fill.opacity ?? 1) < 0.7) return false
+    if ((node.fill.type === 'linear-gradient' || node.fill.type === 'radial-gradient') && 'stops' in node.fill) {
+      if (node.fill.stops.every((stop) => (stop.opacity ?? 1) < 0.7)) return false
+    }
+    return true
+  }
+  if (node.type === 'path') {
+    if (node.fill.type === 'transparent') return false
+    if (node.fill.type === 'solid' && (node.fill.opacity ?? 1) < 0.7) return false
+    return true
+  }
   return node.type === 'image'
 }
 
@@ -828,8 +839,13 @@ export function layoutIssues(document: FreeformDocument, inspected: readonly Ins
     for (const entry of shown) {
       const { node, rect } = entry
       if (node.type !== 'shape' || (node.shape !== 'rect' && node.shape !== 'ellipse')) continue
-      // A glow, a see-through tint or a gradient is decoration, not a place.
-      if (node.fill.type !== 'solid' || (node.opacity ?? 1) < OPAQUE || (node.filter?.blur ?? 0) > 0) continue
+      // A glow, a see-through tint, a frosted glass card or a gradient is decoration, not a place.
+      if (
+        node.fill.type !== 'solid'
+        || (node.opacity ?? 1) * (node.fill.opacity ?? 1) < OPAQUE
+        || (node.filter?.blur ?? 0) > 0
+        || (node.backdropBlur ?? 0) > 0
+      ) continue
       const area = rect.width * rect.height
       if (area < EMPTY_FRAME_SHARE * pageArea || area >= BACKDROP_SHARE * pageArea || holdsAbove(entry)) continue
       const covered = shown.reduce((sum, other) => (other.z > entry.z && other.node.type !== 'line' ? sum + intersection(rect, other.rect) : sum), 0)

@@ -13,6 +13,7 @@ import {
   clonePathViewBox,
   cloneSceneFilter,
   cloneShadowPaint,
+  isValidBackdropBlur,
   isValidBlendMode,
   isValidBubbleTailX,
   isValidCornerRadius,
@@ -991,6 +992,7 @@ const SHAPE_OPTIONAL_FIELD_CHECKS: Record<string, NodeFieldCheck> = {
   cornerRadius: (record) => isValidCornerRadius(record.cornerRadius),
   strokeDash: (record) => isValidDash(record.strokeDash),
   cornerRadii: (record) => isValidSceneCornerRadii(record.cornerRadii),
+  backdropBlur: (record) => isValidBackdropBlur(record.backdropBlur),
   flipX: (record) => typeof record.flipX === 'boolean',
   flipY: (record) => typeof record.flipY === 'boolean',
   starInnerRatio: (record) => isValidStarInnerRatio(record.starInnerRatio),
@@ -1122,7 +1124,14 @@ export function isValidSceneColorPaint(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const paint = value as Record<string, unknown>
   if (paint.type === 'solid') {
-    return hasExactKeys(paint, SOLID_PAINT_KEYS) && isHexColor(paint.color)
+    if (hasExactKeys(paint, SOLID_PAINT_KEYS)) return isHexColor(paint.color)
+    const keys = Object.keys(paint)
+    return keys.length === 3
+      && 'type' in paint
+      && 'color' in paint
+      && 'opacity' in paint
+      && isHexColor(paint.color)
+      && isValidOpacity(paint.opacity)
   }
   if (paint.type === 'radial-gradient') {
     return hasExactKeys(paint, RADIAL_STOPS_PAINT_KEYS) && cloneGradientStops(paint.stops) !== null

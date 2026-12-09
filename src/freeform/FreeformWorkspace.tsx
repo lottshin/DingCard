@@ -105,7 +105,7 @@ import { collageBox, collageById, createCollageGroup, type CollageLayout } from 
 import { deckColors, deckFonts, paletteColorMap, type Palette, type RestyleRequest } from './restyle'
 import { DeckColorsContext, type DeckColorsValue } from './deckColors'
 import { rangeHasRichTextStyle, restyleRichTextRange, type RichTextStyle } from './richText'
-import { BLEND_MODES, LINE_POINTS_MIN, SHADOW_PRESETS, sceneFilterEquals, shadowPaintEquals } from './appearance'
+import { BACKDROP_BLUR_MAX, BLEND_MODES, LINE_POINTS_MIN, SHADOW_PRESETS, sceneFilterEquals, shadowPaintEquals } from './appearance'
 import { FILTER_PRESETS, FILTER_PRESET_SWATCH, filterPresetCss } from './filterPresets'
 import { FreeformExportMenu } from './FreeformExportMenu'
 import { FreeformFindReplaceDialog } from './FreeformFindReplaceDialog'
@@ -223,6 +223,9 @@ import {
   PAGE_PATTERN_LABELS,
   PAGE_PATTERN_SIZES,
   PAGE_PATTERN_SIZE_LABELS,
+  SLIDE_TEXTURE_DEFAULT_OPACITY,
+  SLIDE_TEXTURE_KINDS,
+  SLIDE_TEXTURE_LABELS,
   isHexColor,
   pagePatternFor,
   paintFallbackColor,
@@ -8645,7 +8648,7 @@ export function FreeformWorkspace({
                   />
                 </div>
                 <div className="field-label with-gap">{t('背景图案')}</div>
-                <div className="seg stretch" role="group" aria-label={t('背景图案')}>
+                <div className="page-pattern-grid" role="group" aria-label={t('背景图案')}>
                   <button
                     type="button"
                     className={activeSlide.background.type !== 'pattern' ? 'seg-btn on' : 'seg-btn'}
@@ -8669,6 +8672,68 @@ export function FreeformWorkspace({
                     </button>
                   ))}
                 </div>
+                <div className="field-label with-gap">{t('质感叠层')}</div>
+                <div className="seg stretch" role="group" aria-label={t('质感叠层')}>
+                  <button
+                    type="button"
+                    className={!activeSlide.texture ? 'seg-btn on' : 'seg-btn'}
+                    data-testid="page-texture-none"
+                    onClick={() => applyAction({
+                      type: 'slide/update',
+                      slideId: activeSlide.id,
+                      patch: { texture: null },
+                    })}
+                  >
+                    {t('无')}
+                  </button>
+                  {SLIDE_TEXTURE_KINDS.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      className={activeSlide.texture?.kind === kind ? 'seg-btn on' : 'seg-btn'}
+                      data-testid={`page-texture-${kind}`}
+                      onClick={() => applyAction({
+                        type: 'slide/update',
+                        slideId: activeSlide.id,
+                        patch: {
+                          texture: {
+                            kind,
+                            opacity: activeSlide.texture?.opacity ?? SLIDE_TEXTURE_DEFAULT_OPACITY,
+                          },
+                        },
+                      })}
+                    >
+                      {t(SLIDE_TEXTURE_LABELS[kind])}
+                    </button>
+                  ))}
+                </div>
+                {activeSlide.texture && (
+                  <div className="appearance-opacity-row with-gap" data-testid="page-texture-opacity">
+                    <input
+                      type="range"
+                      className="appearance-opacity-range"
+                      aria-label={t('质感强度')}
+                      min={5}
+                      max={100}
+                      step={5}
+                      value={Math.round((activeSlide.texture.opacity ?? SLIDE_TEXTURE_DEFAULT_OPACITY) * 100)}
+                      onChange={(event) => {
+                        if (!activeSlide.texture) return
+                        applyAction({
+                          type: 'slide/update',
+                          slideId: activeSlide.id,
+                          patch: {
+                            texture: {
+                              kind: activeSlide.texture.kind,
+                              opacity: Number(event.currentTarget.value) / 100,
+                            },
+                          },
+                        })
+                      }}
+                    />
+                    <span className="field-suffix-pill">{Math.round((activeSlide.texture.opacity ?? SLIDE_TEXTURE_DEFAULT_OPACITY) * 100)}%</span>
+                  </div>
+                )}
                 {activeSlide.background.type === 'pattern' && ((pattern) => (
                   <>
                     <div className="paint-row" data-testid="page-pattern-colors">
@@ -10876,6 +10941,59 @@ export function FreeformWorkspace({
                           </button>
                         </div>
                       </div>
+                    )}
+                    {isShapeElement(selectedElement) && (
+                      <>
+                        <div className="glass-header-row with-gap">
+                          <span className="field-label">{t('毛玻璃模糊')}</span>
+                          <button
+                            type="button"
+                            className={(selectedElement.backdropBlur ?? 0) > 0 ? 'ghost glass-preset-btn is-on' : 'ghost glass-preset-btn'}
+                            data-testid="shape-glass-preset"
+                            onClick={() => {
+                              if ((selectedElement.backdropBlur ?? 0) > 0) {
+                                updateSelectedStyle({ backdropBlur: null })
+                              } else {
+                                updateSelectedStyle({
+                                  fill: { type: 'solid', color: '#ffffff', opacity: 0.24 },
+                                  backdropBlur: 16,
+                                  stroke: '#ffffff',
+                                  strokeWidth: 1,
+                                })
+                              }
+                            }}
+                          >
+                            {(selectedElement.backdropBlur ?? 0) > 0 ? t('关闭毛玻璃') : t('一键毛玻璃')}
+                          </button>
+                        </div>
+                        <div className="appearance-opacity-row" data-testid="shape-backdrop-blur-row">
+                          <input
+                            type="range"
+                            className="appearance-opacity-range"
+                            data-testid="shape-backdrop-blur-range"
+                            aria-label={t('毛玻璃模糊')}
+                            min={0}
+                            max={48}
+                            step={1}
+                            value={Math.round(selectedElement.backdropBlur ?? 0)}
+                            onChange={(event) => {
+                              const value = Number(event.currentTarget.value)
+                              updateSelectedStyle({ backdropBlur: value > 0 ? value : null })
+                            }}
+                          />
+                          <label title={t('毛玻璃模糊 px')}>
+                            <InspectorGlyph name="blur" />
+                            <InspectorNumberInput
+                              ariaLabel={t('毛玻璃模糊 px')}
+                              min={0}
+                              max={BACKDROP_BLUR_MAX}
+                              resetKey={inspectorNumberResetKey}
+                              value={selectedElement.backdropBlur ?? 0}
+                              onCommit={(value) => updateSelectedStyle({ backdropBlur: value > 0 ? value : null })}
+                            />
+                          </label>
+                        </div>
+                      </>
                     )}
                     <div className="field-label with-gap">{t('阴影')}</div>
                     <ShadowField

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { collapseSpaces, cssShadowToPaint, progressShare, readHtmlTable, type Run } from '../htmlImport'
+import { gradientPaint, parseBackdropFilter, parseGradient } from '../htmlImportCss'
 
 /** A run as the importer reads it, each chunk mapped to itself. */
 function run(text: string): Run {
@@ -127,5 +128,30 @@ describe('html shadow conversion', () => {
       { inset: false, x: 0, y: 4, blur: 8, spread: 0, color: { r: 0, g: 0, b: 0, a: 0 } },
       { boxShadow: true },
     )).toBeUndefined()
+  })
+})
+
+describe('html gradient alpha stops & backdrop-filter conversion', () => {
+  it('converts alpha-varying linear gradients natively instead of dropping to rasterization', () => {
+    const parsed = parseGradient('linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(15, 23, 42, 0.8) 100%)', 400, 600)
+    expect(parsed).not.toBeNull()
+    const converted = gradientPaint(parsed!)
+    expect(converted).toEqual({
+      alpha: 1,
+      paint: {
+        type: 'linear-gradient',
+        angle: 180,
+        stops: [
+          { offset: 0, color: '#000000', opacity: 0 },
+          { offset: 1, color: '#0f172a', opacity: 0.8 },
+        ],
+      },
+    })
+  })
+
+  it('extracts blur() from backdrop-filter and reports unsupported functions separately', () => {
+    expect(parseBackdropFilter('blur(16px)')).toEqual({ blur: 16, unsupported: [] })
+    expect(parseBackdropFilter('blur(120px) saturate(180%)')).toEqual({ blur: 80, unsupported: ['saturate'] })
+    expect(parseBackdropFilter('none')).toEqual({ blur: null, unsupported: [] })
   })
 })

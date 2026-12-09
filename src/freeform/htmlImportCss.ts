@@ -300,28 +300,54 @@ export function normalizedStops(stops: readonly CssGradientStop[], limit = 8): C
 }
 
 /**
- * The freeform paint for a gradient whose stops are opaque or share one
- * alpha (returned apart, for the node's opacity); null when the stops fade
- * by different amounts (a paint has no per-stop alpha) or a radial isn't
- * the centred circle.
+ * The freeform paint for a linear or centered-radial CSS gradient.
+ * When all stops share one alpha, that alpha is returned separately (for node
+ * opacity); when stops fade by different amounts, each translucent stop carries
+ * its native `opacity` and `alpha` stays 1. Returns null only for off-centre /
+ * non-circle radial gradients.
  */
 export function gradientPaint(gradient: CssGradient): { paint: ColorPaint; alpha: number } | null {
   if (gradient.kind === 'radial' && !gradient.exact) return null
   const stops = normalizedStops(gradient.stops)
-  const alpha = stops[0].color.a
-  if (stops.some((stop) => Math.abs(stop.color.a - alpha) > 0.02)) return null
-  const paintStops: GradientStop[] = stops.map((stop) => ({
-    offset: Math.round(stop.offset * 10000) / 10000,
-    color: hexOf(stop.color),
-  }))
+  const firstAlpha = stops[0].color.a
+  const uniformAlpha = stops.every((stop) => Math.abs(stop.color.a - firstAlpha) <= 0.02)
+  const paintStops: GradientStop[] = stops.map((stop) => {
+    const out: GradientStop = {
+      offset: Math.round(stop.offset * 10000) / 10000,
+      color: hexOf(stop.color),
+    }
+    if (!uniformAlpha && stop.color.a < 0.996) {
+      out.opacity = Math.round(stop.color.a * 100) / 100
+    }
+    return out
+  })
+  const alpha = uniformAlpha ? firstAlpha : 1
   if (gradient.kind === 'radial') return { paint: { type: 'radial-gradient', stops: paintStops }, alpha }
   const angle = Math.round(gradient.angle) % 360
   return {
-    paint: paintStops.length === 2 && paintStops[0].offset === 0 && paintStops[1].offset === 1
+    paint: uniformAlpha && paintStops.length === 2 && paintStops[0].offset === 0 && paintStops[1].offset === 1
       ? { type: 'linear-gradient', from: paintStops[0].color, to: paintStops[1].color, angle }
       : { type: 'linear-gradient', stops: paintStops, angle },
     alpha,
   }
+}
+
+/** Parse CSS `backdrop-filter` for blur(Npx); report any other functions as unsupported. */
+export function parseBackdropFilter(value: string): { blur: number | null; unsupported: string[] } {
+  if (!value || value === 'none') return { blur: null, unsupported: [] }
+  let blur: number | null = null
+  const unsupported: string[] = []
+  for (const call of value.matchAll(/([a-z-]+)\(([^)]*)\)/gi)) {
+    const fn = call[1].toLowerCase()
+    const arg = call[2].trim()
+    if (fn === 'blur') {
+      const px = parsePx(arg)
+      if (px !== null && px > 0) blur = Math.min(80, Math.round(px * 10) / 10)
+    } else if (!unsupported.includes(fn)) {
+      unsupported.push(fn)
+    }
+  }
+  return { blur, unsupported }
 }
 
 export interface CssShadow {

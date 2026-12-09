@@ -1163,8 +1163,13 @@ describe('importHtml', () => {
       const badge = one.nodes.find((node) => node.type === 'group')
       expect(badge).toMatchObject({ type: 'group', rotation: 348 })
 
-      // What a freeform document can't hold is said.
-      expect(result.notes.some((note) => note.page === 1 && note.message.includes('backdrop-filter'))).toBe(true)
+      // Frosted glass pill preserves backdropBlur and translucent solid fill natively.
+      const glass = nodes.find((node) => node.type === 'shape' && node.backdropBlur === 8)
+      expect(glass).toMatchObject({
+        shape: 'rect',
+        backdropBlur: 8,
+        fill: { type: 'solid', color: '#ffffff', opacity: 0.6 },
+      })
 
       // An SVG icon: one path per drawing, grouped, stroke kept even.
       const icon = two.nodes.find((node) => node.type === 'group')

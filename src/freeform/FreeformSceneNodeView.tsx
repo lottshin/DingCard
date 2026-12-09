@@ -380,6 +380,9 @@ function SceneLeafContent({
           : leaf.fill.type === 'solid'
             ? leaf.fill.color
             : `url(#${paintId})`}
+        fillOpacity={!imageFill && leaf.fill.type === 'solid' && leaf.fill.opacity !== undefined
+          ? leaf.fill.opacity
+          : undefined}
         fillRule={leaf.fillRule ?? 'nonzero'}
         stroke={leaf.strokeWidth > 0 ? leaf.stroke : 'none'}
         strokeWidth={strokeWidth}
@@ -454,7 +457,7 @@ function SceneLeafContent({
                 y2={gradient.y2}
               >
                 {gradient.stops.map((stop, index) => (
-                  <stop key={index} offset={stop.offset} stopColor={stop.color} />
+                  <stop key={index} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity} />
                 ))}
               </linearGradient>
             ) : (
@@ -466,7 +469,7 @@ function SceneLeafContent({
                 r={gradient.r}
               >
                 {gradient.stops.map((stop, index) => (
-                  <stop key={index} offset={stop.offset} stopColor={stop.color} />
+                  <stop key={index} offset={stop.offset} stopColor={stop.color} stopOpacity={stop.opacity} />
                 ))}
               </radialGradient>
             )}
@@ -1052,6 +1055,12 @@ function SceneLeafContent({
             ? { borderRadius: `${leaf.cornerRadius}px` }
             : {}),
         ...(parametricClipPath ? { clipPath: parametricClipPath } : {}),
+        ...(leaf.backdropBlur !== undefined && leaf.backdropBlur > 0
+          ? {
+              backdropFilter: `blur(${leaf.backdropBlur}px)`,
+              WebkitBackdropFilter: `blur(${leaf.backdropBlur}px)`,
+            }
+          : {}),
         ...(leaf.shadow && !clippedShape && !(imageFill && leaf.shadow.inset)
           ? { boxShadow: boxShadowCss(leaf.shadow) }
           : {}),
@@ -1191,11 +1200,13 @@ function SceneNodeBranch({
         width: node.width,
         height: node.height,
         // A mirror flips in the element's own (rotated) frame, so it goes
-        // after the rotate. The element turns about its centre, so the
-        // mirror needs no translation to stay where it is.
-        transform: `rotate(${node.rotation}deg) scale(${node.scale})`
-          + ('flipX' in node && node.flipX ? ' scaleX(-1)' : '')
-          + ('flipY' in node && node.flipY ? ' scaleY(-1)' : ''),
+        // after the rotate. Omit identity transform when unrotated/unscaled so
+        // child `backdrop-filter` glass cards sample the real slide behind them.
+        transform: (node.rotation !== 0 || node.scale !== 1 || ('flipX' in node && node.flipX) || ('flipY' in node && node.flipY))
+          ? `rotate(${node.rotation}deg) scale(${node.scale})`
+            + ('flipX' in node && node.flipX ? ' scaleX(-1)' : '')
+            + ('flipY' in node && node.flipY ? ' scaleY(-1)' : '')
+          : undefined,
         opacity: node.opacity,
         filter: node.filter ? sceneFilterCss(node.filter) : undefined,
         mixBlendMode: node.blendMode ?? undefined,

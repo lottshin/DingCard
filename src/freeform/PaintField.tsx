@@ -391,7 +391,20 @@ export function PaintField({
   }
 
   function updateSolid(color: string) {
-    if (isHexColor(color)) onChange({ type: 'solid', color })
+    if (!isHexColor(color)) return
+    const opacity = paint.type === 'solid' && paint.opacity !== undefined && paint.opacity < 1
+      ? paint.opacity
+      : undefined
+    onChange(opacity !== undefined ? { type: 'solid', color, opacity } : { type: 'solid', color })
+  }
+
+  function updateSolidOpacity(percent: number) {
+    if (!Number.isFinite(percent)) return
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)))
+    const color = paintFallbackColor(paint)
+    onChange(clamped < 100
+      ? { type: 'solid', color, opacity: Math.round(clamped) / 100 }
+      : { type: 'solid', color })
   }
 
   function updateGradient(patch: Partial<Omit<LegacyGradientPaint, 'type'>>) {
@@ -457,6 +470,41 @@ export function PaintField({
     )
   }
 
+  function updateStopOpacity(index: number, percent: number) {
+    if (!Number.isFinite(percent)) return
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)))
+    const opacity = clamped < 100 ? clamped / 100 : undefined
+    const baseStops: GradientStop[] = isStopsGradient(gradient)
+      ? gradient.stops
+      : [
+          { offset: 0, color: gradient.from },
+          { offset: 1, color: gradient.to },
+        ]
+    emitStops(
+      baseStops.map((stop, stopIndex) => {
+        if (stopIndex !== index) return { ...stop }
+        const next: GradientStop = { offset: stop.offset, color: stop.color }
+        if (opacity !== undefined) next.opacity = opacity
+        return next
+      }),
+    )
+  }
+
+  /** One-click photo scrim: turns the gradient into a transparent-to-dark fade. */
+  function applyFadeScrim() {
+    const baseColor = isStopsGradient(gradient)
+      ? gradient.stops[gradient.stops.length - 1]?.color ?? '#0f172a'
+      : gradient.to
+    onChange({
+      type: 'linear-gradient',
+      angle: 180,
+      stops: [
+        { offset: 0, color: baseColor, opacity: 0 },
+        { offset: 1, color: baseColor, opacity: 0.78 },
+      ],
+    })
+  }
+
   /** Offsets are edited in whole percent, clamped strictly between neighbors. */
   function updateStopOffset(index: number, percent: number) {
     if (!isStopsGradient(gradient) || !Number.isFinite(percent)) return
@@ -501,13 +549,24 @@ export function PaintField({
       </div>
 
       {activeMode === 'solid' && (
-        <div className="paint-row">
+        <div className="paint-row paint-solid-row">
           <ColorPickerButton label={t('{label} 颜色', { label })} color={paintFallbackColor(paint)} onChange={updateSolid} />
           <input
             className="paint-hex"
             value={paintFallbackColor(paint)}
             onChange={(event) => updateSolid(event.currentTarget.value)}
             aria-label={`${label} hex`}
+          />
+          <input
+            className="paint-angle paint-alpha-input"
+            data-testid="paint-solid-opacity"
+            type="number"
+            min={0}
+            max={100}
+            value={Math.round(((paint.type === 'solid' ? paint.opacity : undefined) ?? 1) * 100)}
+            onChange={(event) => updateSolidOpacity(Number(event.currentTarget.value))}
+            aria-label={t('{label} 颜色不透明度百分比', { label })}
+            title={t('填充不透明度 %')}
           />
         </div>
       )}
@@ -543,6 +602,18 @@ export function PaintField({
                     value={Math.round(stop.offset * 100)}
                     onChange={(event) => updateStopOffset(index, Number(event.currentTarget.value))}
                     aria-label={t('{label} 色标 {n} 位置百分比', { label, n: index + 1 })}
+                    title={t('位置 %')}
+                  />
+                  <input
+                    className="paint-angle paint-alpha-input"
+                    data-testid={`paint-stop-${index}-opacity`}
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={Math.round((stop.opacity ?? 1) * 100)}
+                    onChange={(event) => updateStopOpacity(index, Number(event.currentTarget.value))}
+                    aria-label={t('{label} 色标 {n} 不透明度百分比', { label, n: index + 1 })}
+                    title={t('色标不透明度 %')}
                   />
                   <button
                     type="button"
@@ -622,6 +693,17 @@ export function PaintField({
             >
               {t('添加色标')}
             </button>
+            {activeMode === 'linear-gradient' && (
+              <button
+                type="button"
+                className="ghost"
+                data-testid="paint-fade-scrim"
+                onClick={applyFadeScrim}
+                title={t('透明渐隐压暗层')}
+              >
+                {t('透明渐隐')}
+              </button>
+            )}
           </div>
           <div
             className="paint-preview"

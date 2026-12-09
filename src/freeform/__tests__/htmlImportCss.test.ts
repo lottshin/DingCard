@@ -54,13 +54,23 @@ describe('html import css values', () => {
     expect(parseGradient('conic-gradient(rgb(0, 0, 0), rgb(1, 1, 1))', 10, 10)).toBeNull()
   })
 
-  it('turns gradients into paints when the stops share one alpha', () => {
+  it('turns gradients into paints, preserving uniform alpha or per-stop opacity natively', () => {
     const solid = parseGradient('linear-gradient(90deg, rgb(255, 0, 0), rgb(0, 0, 255))', 100, 10)!
     expect(gradientPaint(solid)).toEqual({ paint: { type: 'linear-gradient', from: '#ff0000', to: '#0000ff', angle: 90 }, alpha: 1 })
     const faded = parseGradient('linear-gradient(90deg, rgba(255, 0, 0, 0.5), rgba(0, 0, 255, 0.5))', 100, 10)!
     expect(gradientPaint(faded)?.alpha).toBe(0.5)
     const overlay = parseGradient('linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7))', 100, 10)!
-    expect(gradientPaint(overlay)).toBeNull()
+    expect(gradientPaint(overlay)).toEqual({
+      alpha: 1,
+      paint: {
+        type: 'linear-gradient',
+        angle: 180,
+        stops: [
+          { offset: 0, color: '#000000', opacity: 0 },
+          { offset: 1, color: '#000000', opacity: 0.7 },
+        ],
+      },
+    })
     // Stops past the ends are cut at 0 and 1 with the colour they have there.
     const wide = parseGradient('linear-gradient(90deg, rgb(0, 0, 0) -100%, rgb(255, 255, 255) 100%)', 100, 10)!
     expect(gradientPaint(wide)?.paint).toMatchObject({ from: '#808080', to: '#ffffff' })

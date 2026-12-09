@@ -77,6 +77,13 @@ export function isValidCornerRadius(value: unknown): value is number {
   return isFiniteIn(value, 0, 2000)
 }
 
+export const BACKDROP_BLUR_MAX = 80
+
+/** Shape backdrop blur radius in px (glassmorphism); stored only when positive. */
+export function isValidBackdropBlur(value: unknown): value is number {
+  return isFiniteIn(value, 0, BACKDROP_BLUR_MAX) && value > 0
+}
+
 /** Space between paragraphs (v20), in px: stored only when there is some. */
 export function isValidParagraphSpacing(value: unknown): value is number {
   return isFiniteIn(value, 0, 1000) && value > 0
@@ -402,24 +409,32 @@ export function isValidBubbleTailX(value: unknown): value is number {
     && value <= BUBBLE_TAIL_X_MAX
 }
 
-const GRADIENT_STOP_KEYS = new Set(['offset', 'color'])
+const GRADIENT_STOP_BASE_KEYS = new Set(['offset', 'color'])
+const GRADIENT_STOP_EXTENDED_KEYS = new Set(['offset', 'color', 'opacity'])
 export const GRADIENT_STOPS_MIN = 2
 export const GRADIENT_STOPS_MAX = 8
 
 /**
- * Clone a multi-stop gradient stop list: 2–8 stops, each exactly
- * `{offset, color}` with a hex color and an ascending offset in [0, 1].
+ * Clone a multi-stop gradient stop list: 2–8 stops, each `{offset, color, opacity?}`
+ * with a hex color, an ascending offset in [0, 1], and an optional [0, 1] opacity
+ * (when `extended` is true; omitted when 1 for canonical JSON).
  */
-export function cloneGradientStops(value: unknown): GradientStop[] | null {
+export function cloneGradientStops(value: unknown, extended = true): GradientStop[] | null {
   if (!Array.isArray(value) || value.length < GRADIENT_STOPS_MIN || value.length > GRADIENT_STOPS_MAX) {
     return null
   }
+  const allowed = extended ? GRADIENT_STOP_EXTENDED_KEYS : GRADIENT_STOP_BASE_KEYS
   const stops: GradientStop[] = []
   let previous = -1
   for (const entry of value) {
     if (!isRecord(entry)) return null
     const keys = Object.keys(entry)
-    if (keys.length !== GRADIENT_STOP_KEYS.size || !keys.every((key) => GRADIENT_STOP_KEYS.has(key))) {
+    if (
+      keys.length < 2
+      || !('offset' in entry)
+      || !('color' in entry)
+      || !keys.every((key) => allowed.has(key))
+    ) {
       return null
     }
     if (!isHexColor(entry.color)) return null
@@ -430,8 +445,13 @@ export function cloneGradientStops(value: unknown): GradientStop[] | null {
     ) {
       return null
     }
+    const stop: GradientStop = { offset, color: entry.color }
+    if (entry.opacity !== undefined) {
+      if (!isValidOpacity(entry.opacity)) return null
+      if (entry.opacity < 1) stop.opacity = Math.round(entry.opacity * 100) / 100
+    }
     previous = offset
-    stops.push({ offset, color: entry.color })
+    stops.push(stop)
   }
   return stops
 }
@@ -442,7 +462,12 @@ export function gradientStopsEquals(
 ): boolean {
   if (a === b) return true
   if (!a || !b || a.length !== b.length) return false
-  return a.every((stop, index) => stop.offset === b[index].offset && stop.color === b[index].color)
+  return a.every(
+    (stop, index) =>
+      stop.offset === b[index].offset
+      && stop.color === b[index].color
+      && (stop.opacity ?? 1) === (b[index].opacity ?? 1),
+  )
 }
 
 /** Text outline width in px; 0 would be invisible, so it stays strictly positive. */

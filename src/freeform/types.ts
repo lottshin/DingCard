@@ -13,12 +13,23 @@ export interface ImageFraming {
   zoom: number
 }
 
+export type SlideTextureKind = 'grain' | 'paper' | 'halftone'
+
+/** Subtle tactile texture overlay painted above the page background (under nodes). */
+export interface SlideTexture {
+  kind: SlideTextureKind
+  /** Overlay strength in (0, 1]; absent uses the default (0.35). */
+  opacity?: number
+}
+
 export interface FreeformSlide {
   id: string
   name: string
   width: number
   height: number
   background: SlideBackground
+  /** Optional tactile overlay texture (grain / paper / halftone) above any background. */
+  texture?: SlideTexture
   nodes: FreeformSceneNode[]
   /** Editor guides (v10); page-relative lines that never render into exports. */
   guides?: FreeformGuide[]
@@ -37,10 +48,12 @@ export interface FreeformGuide {
 export interface GradientStop {
   offset: number
   color: string
+  /** Optional stop opacity in [0, 1]; absent means fully opaque (1). */
+  opacity?: number
 }
 
 export type ColorPaint =
-  | { type: 'solid'; color: string }
+  | { type: 'solid'; color: string; opacity?: number }
   | { type: 'linear-gradient'; from: string; to: string; angle: number }
   | { type: 'linear-gradient'; stops: GradientStop[]; angle: number }
   /** The v12 centered radial gradient; the radius is the box's farthest corner. */
@@ -62,7 +75,7 @@ export interface PatternPaint {
   /** The colour the motif itself draws in. */
   patternColor: string
   /** The motif drawn over the base. */
-  pattern: 'dots' | 'grid' | 'lines' | 'checks'
+  pattern: 'dots' | 'grid' | 'lines' | 'checks' | 'grain' | 'paper' | 'halftone'
   /** One repeat of the motif, in px: 8–64. */
   size: number
 }
@@ -272,6 +285,8 @@ export interface FreeformShapeElement extends FreeformElementBase {
   strokeDash?: number
   /** Per-corner radii in px for rect shapes (v42); overrides cornerRadius. */
   cornerRadii?: CornerRadii
+  /** Backdrop blur radius in px (glassmorphism, 0–80); absent means none. */
+  backdropBlur?: number
   /** Mirror the shape left-right (v40). */
   flipX?: boolean
   /** Mirror the shape top-bottom (v40). */
@@ -616,6 +631,8 @@ export interface FreeformNodeStylePatch {
   strokeDash?: number | null
   /** Per-corner rect radii (v42); `null` restores the uniform `cornerRadius`. */
   cornerRadii?: CornerRadii | null
+  /** Shape backdrop blur radius in px (0–80, glassmorphism); `null` or `0` clears it. */
+  backdropBlur?: number | null
   /** Shape fill, or a path fill (v15; no picture fills on paths). */
   fill?: ShapeFill
   /** Shape/line/path stroke color, or the text outline color; text `null` clears it. */
@@ -740,7 +757,7 @@ export type FreeformAction =
   | {
       type: 'slide/update'
       slideId: string
-      patch: Partial<Pick<FreeformSlide, 'name' | 'background'>>
+      patch: Partial<Pick<FreeformSlide, 'name' | 'background'>> & { texture?: SlideTexture | null }
     }
   | { type: 'slide/resize'; slideId: string; width: number; height: number }
   /**

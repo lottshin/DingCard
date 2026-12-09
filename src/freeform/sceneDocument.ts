@@ -15,6 +15,7 @@ import {
   DEFAULT_PAGE_PAINT,
   DEFAULT_SHAPE_PAINT,
   DEFAULT_TEXT_PAINT,
+  cloneSlideTexture,
   isHexColor,
   isValidPagePattern,
   isValidPagePatternSize,
@@ -51,6 +52,7 @@ import type {
   ShadowPaint,
   ShapeFill,
   SlideBackground,
+  SlideTexture,
   TextEffect,
   TextList,
   TextVerticalAlign,
@@ -65,6 +67,7 @@ import {
   cloneShadowPaint,
   isV7Shape,
   isV21Shape,
+  isValidBackdropBlur,
   isValidBlendMode,
   isValidBubbleTailX,
   isValidCornerRadius,
@@ -126,7 +129,9 @@ type StrictDocumentVersion = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 
 const DOCUMENT_KEYS = new Set(['documentVersion', 'slides', 'activeSlideId'])
 const SLIDE_KEYS = new Set(['id', 'name', 'width', 'height', 'background', 'nodes'])
 const SLIDE_GUIDE_OPTIONAL_KEYS = new Set(['guides'])
+const SLIDE_OPTIONAL_V44_KEYS = new Set(['guides', 'texture'])
 const SOLID_PAINT_KEYS = new Set(['type', 'color'])
+const SOLID_PAINT_EXTENDED_KEYS = new Set(['type', 'color', 'opacity'])
 const GRADIENT_PAINT_KEYS = new Set(['type', 'from', 'to', 'angle'])
 const GRADIENT_STOPS_PAINT_KEYS = new Set(['type', 'stops', 'angle'])
 const RADIAL_STOPS_PAINT_KEYS = new Set(['type', 'stops'])
@@ -237,12 +242,20 @@ function cloneStrictColorPaint(
   inputVersion: StrictDocumentVersion,
 ): ColorPaint | null {
   if (!isRecord(value)) return null
-  if (
-    value.type === 'solid'
-    && hasExactKeys(value, SOLID_PAINT_KEYS)
-    && isHexColor(value.color)
-  ) {
-    return { type: 'solid', color: value.color }
+  if (value.type === 'solid' && isHexColor(value.color)) {
+    if (hasExactKeys(value, SOLID_PAINT_KEYS)) {
+      return { type: 'solid', color: value.color }
+    }
+    if (
+      inputVersion >= 44
+      && hasExactKeys(value, SOLID_PAINT_EXTENDED_KEYS)
+      && isValidOpacity(value.opacity)
+    ) {
+      const rounded = Math.round(value.opacity * 100) / 100
+      return rounded < 1
+        ? { type: 'solid', color: value.color, opacity: rounded }
+        : { type: 'solid', color: value.color }
+    }
   }
   if (
     value.type === 'linear-gradient' &&
@@ -264,7 +277,7 @@ function cloneStrictColorPaint(
     value.type === 'linear-gradient' &&
     hasExactKeys(value, GRADIENT_STOPS_PAINT_KEYS)
   ) {
-    const stops = cloneGradientStops(value.stops)
+    const stops = cloneGradientStops(value.stops, inputVersion >= 44)
     if (stops && isFiniteNumber(value.angle)) {
       return {
         type: 'linear-gradient',
@@ -279,7 +292,7 @@ function cloneStrictColorPaint(
     value.type === 'radial-gradient' &&
     hasExactKeys(value, RADIAL_STOPS_PAINT_KEYS)
   ) {
-    const stops = cloneGradientStops(value.stops)
+    const stops = cloneGradientStops(value.stops, inputVersion >= 44)
     if (stops) return { type: 'radial-gradient', stops }
   }
   return null
@@ -303,7 +316,7 @@ function cloneStrictSlideBackground(
       || !hasExactKeys(value, PATTERN_PAINT_KEYS)
       || !isHexColor(value.color)
       || !isHexColor(value.patternColor)
-      || !isValidPagePattern(value.pattern)
+      || !isValidPagePattern(value.pattern, inputVersion >= 44)
       || !isValidPagePatternSize(value.size)
     ) {
       return null
@@ -436,6 +449,7 @@ const SHAPE_OPTIONAL_V21_KEYS = new Set([...SHAPE_OPTIONAL_V9_KEYS, 'starInnerRa
 const SHAPE_OPTIONAL_V40_KEYS = new Set([...SHAPE_OPTIONAL_V21_KEYS, 'flipX', 'flipY'])
 const SHAPE_OPTIONAL_V41_KEYS = new Set([...SHAPE_OPTIONAL_V40_KEYS, 'strokeDash'])
 const SHAPE_OPTIONAL_V42_KEYS = new Set([...SHAPE_OPTIONAL_V41_KEYS, 'cornerRadii'])
+const SHAPE_OPTIONAL_V44_KEYS = new Set([...SHAPE_OPTIONAL_V42_KEYS, 'backdropBlur'])
 const LINE_OPTIONAL_V9_KEYS = LINE_OPTIONAL_V8_KEYS
 const LINE_OPTIONAL_V13_KEYS = new Set([...LINE_OPTIONAL_V9_KEYS, 'startCap', 'endCap'])
 const LINE_OPTIONAL_V14_KEYS = new Set([...LINE_OPTIONAL_V13_KEYS, 'points'])
@@ -500,6 +514,7 @@ function optionalKeysFor(
     return inputVersion >= 17 ? TEXT_OPTIONAL_V17_KEYS : TEXT_OPTIONAL_V9_KEYS
   }
   if (type === 'shape') {
+    if (inputVersion >= 44) return SHAPE_OPTIONAL_V44_KEYS
     if (inputVersion >= 42) return SHAPE_OPTIONAL_V42_KEYS
     if (inputVersion >= 41) return SHAPE_OPTIONAL_V41_KEYS
     if (inputVersion >= 40) return SHAPE_OPTIONAL_V40_KEYS
@@ -923,6 +938,9 @@ function normalizeStrictSceneNode(
     if (inputVersion >= 42) {
       if ('cornerRadii' in value && !isValidCornerRadii(value.cornerRadii)) return null
     }
+    if (inputVersion >= 44) {
+      if ('backdropBlur' in value && !isValidBackdropBlur(value.backdropBlur)) return null
+    }
     const shapeAppearance = cloneStrictAppearance(value, inputVersion)
     if (!shapeAppearance) return null
     return {
@@ -939,6 +957,7 @@ function normalizeStrictSceneNode(
       ...(inputVersion >= 40 && 'flipY' in value ? { flipY: value.flipY as boolean } : {}),
       ...(inputVersion >= 41 && 'strokeDash' in value ? { strokeDash: value.strokeDash as number } : {}),
       ...(inputVersion >= 42 && 'cornerRadii' in value ? { cornerRadii: cloneCornerRadii(value.cornerRadii) } : {}),
+      ...(inputVersion >= 44 && 'backdropBlur' in value ? { backdropBlur: value.backdropBlur as number } : {}),
       ...shapeAppearance,
     }
   }
@@ -1230,9 +1249,11 @@ function normalizeStrictSlide(
 ): FreeformSlide | null {
   if (
     !isRecord(value) ||
-    !(inputVersion >= 10
-      ? hasKeysWithOptionals(value, SLIDE_KEYS, SLIDE_GUIDE_OPTIONAL_KEYS)
-      : hasExactKeys(value, SLIDE_KEYS)) ||
+    !(inputVersion >= 44
+      ? hasKeysWithOptionals(value, SLIDE_KEYS, SLIDE_OPTIONAL_V44_KEYS)
+      : inputVersion >= 10
+        ? hasKeysWithOptionals(value, SLIDE_KEYS, SLIDE_GUIDE_OPTIONAL_KEYS)
+        : hasExactKeys(value, SLIDE_KEYS)) ||
     !isNonBlankString(value.id) ||
     typeof value.name !== 'string' ||
     !isFiniteNumber(value.width) ||
@@ -1248,6 +1269,13 @@ function normalizeStrictSlide(
     if (inputVersion < 10) return null
     guides = normalizeSlideGuides(value.guides, value.width, value.height)
     if (!guides) return null
+  }
+  let texture: SlideTexture | undefined
+  if ('texture' in value) {
+    if (inputVersion < 44) return null
+    const parsedTexture = cloneSlideTexture(value.texture)
+    if (!parsedTexture) return null
+    texture = parsedTexture
   }
 
   const background = cloneStrictSlideBackground(value.background, inputVersion)
@@ -1267,6 +1295,7 @@ function normalizeStrictSlide(
     width: value.width,
     height: value.height,
     background,
+    ...(texture ? { texture } : {}),
     nodes,
     ...(guides && guides.length > 0 ? { guides } : {}),
   }
@@ -1840,7 +1869,11 @@ function copySlideBackgroundValue(background: SlideBackground): SlideBackground 
       framing: cloneImageFraming(background.framing),
     }
   }
-  if (background.type === 'solid') return { type: 'solid', color: background.color }
+  if (background.type === 'solid') {
+    return background.opacity !== undefined && background.opacity < 1
+      ? { type: 'solid', color: background.color, opacity: background.opacity }
+      : { type: 'solid', color: background.color }
+  }
   if (background.type === 'pattern') {
     return {
       type: 'pattern',
@@ -1882,6 +1915,7 @@ export function mapFreeformDocumentLeaves(
       width: slide.width,
       height: slide.height,
       background: copySlideBackgroundValue(slide.background),
+      ...(slide.texture ? { texture: { ...slide.texture } } : {}),
       nodes: mapSceneLeaves(slide.nodes, mapper),
       ...(slide.guides ? { guides: cloneGuides(slide.guides) } : {}),
     })),
@@ -1902,6 +1936,7 @@ export async function mapFreeformDocumentLeavesAsync(
     width: slide.width,
     height: slide.height,
     background: copySlideBackgroundValue(slide.background),
+    ...(slide.texture ? { texture: { ...slide.texture } } : {}),
     nodes: await mapSceneLeavesAsync(slide.nodes, mapper),
     ...(slide.guides ? { guides: cloneGuides(slide.guides) } : {}),
   })))
