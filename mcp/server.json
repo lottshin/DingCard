@@ -9,13 +9,13 @@
     "subfolder": "mcp"
   },
   "websiteUrl": "https://dingcard.pages.dev/en/",
-  "version": "0.64.0",
+  "version": "0.65.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "dingcard-mcp",
-      "version": "0.64.0",
+      "version": "0.65.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

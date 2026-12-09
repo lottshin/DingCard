@@ -23,7 +23,7 @@ unset JWT_SECRET
 chmod 600 .env
 ```
 
-`.env.example` pins a published release (`DINGCARD_VERSION=0.63.0`; avoid `latest` in production). Validate the config, pull the image, and start `app`:
+`.env.example` pins a published release (`DINGCARD_VERSION=0.64.0`; avoid `latest` in production). Validate the config, pull the image, and start `app`:
 
 ```bash
 docker compose config --quiet
@@ -114,7 +114,7 @@ See [`.env.example`](../.env.example) for the complete annotated list.
 
 | Variable | Purpose |
 | --- | --- |
-| `DINGCARD_VERSION` | Pinned GHCR image tag (currently `0.63.0`). Do not default to `latest`. |
+| `DINGCARD_VERSION` | Pinned GHCR image tag (currently `0.64.0`). Do not default to `latest`. |
 | `JWT_SECRET` | Random secret signing auth tokens. Required; never commit `.env`. |
 | `WEB_PORT` | Host port binding. Use `127.0.0.1:8080` behind a host reverse proxy. |
 | `JWT_EXPIRY` | Session token lifetime (default `7d`). |
@@ -191,7 +191,7 @@ Always back up first. Stop the old container before pulling updated Compose defi
 ```bash
 docker compose down --remove-orphans
 git pull --ff-only
-sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=0.63.0/' .env
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=0.64.0/' .env
 docker compose config --quiet
 docker compose pull
 docker compose up -d --no-build
