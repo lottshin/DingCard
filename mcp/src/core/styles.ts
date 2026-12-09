@@ -18,6 +18,7 @@ import {
 import { TEXT_STYLE_PRESETS, textStylePatch } from '../../../src/freeform/textStyles'
 import { FILTER_PRESETS } from '../../../src/freeform/filterPresets'
 import { SHADOW_PRESETS } from '../../../src/freeform/appearance'
+import { IMAGE_MASK_PRESETS } from '../../../src/freeform/imageMasks'
 import type { FreeformDocument, FreeformNodeStylePatch } from '../../../src/freeform/types'
 
 /** How many of a deck's colours inspect_document lists, the most prominent first. */
@@ -32,6 +33,8 @@ const TEXT_STYLES_USAGE = 'patch 直接作为 apply_actions 里 node/update-styl
 const FILTER_PRESETS_USAGE = 'patch 直接作为 apply_actions 里 node/update-style 的 patch，图片、形状等元素就换成这个风格（整套替换原来的滤镜）；patch 给 { filter: null } 清除滤镜，回到原图。'
 
 const SHADOW_PRESETS_USAGE = 'patch 直接作为 apply_actions 里 node/update-style 的 patch，可给形状、图片、文字等套上柔和/悬浮/硬边/光晕/内阴影预设（spread 与 inset 适用于矩形、圆、图片等盒阴影元素）；patch 给 { shadow: null } 清除阴影。'
+
+const IMAGE_MASKS_USAGE = '用 apply_actions 的 { type: "node/apply-mask", slideId, path, mask } 即可把图片节点（或已带图片填充的形状/路径）一键切成拱门、圆形、胶囊、菱形、六边形、星形、心形等形状蒙版，同时保留取景、滤镜、阴影与混合模式；传 mask: "rect" 恢复矩形原图。'
 
 export interface StyleCatalogue {
   /** Ready looks: a palette and the font set that suits it, put on together. */
@@ -134,5 +137,15 @@ export function listShadowPresets(): { presets: ShadowPresetEntry[]; usage: stri
       patch: { shadow: { ...preset.shadow } },
     })),
     usage: SHADOW_PRESETS_USAGE,
+  }
+}
+
+export function listImageMasks(): { masks: Array<{ id: string; name: string }>; usage: string } {
+  return {
+    masks: IMAGE_MASK_PRESETS.map((preset) => ({
+      id: preset.id,
+      name: preset.label,
+    })),
+    usage: IMAGE_MASKS_USAGE,
   }
 }

@@ -81,6 +81,9 @@ export const ACTIONS_SCHEMA_HINT = `actions: array of FreeformAction objects (ex
 - { type: 'node/rename' | 'node/set-locked' | 'node/set-hidden', slideId, path, ... }
 - { type: 'node/delete' | 'node/clone', slideId, parentPath, nodeIds }
 - { type: 'node/reorder', slideId, parentPath, nodeIds, direction: 'forward'|'backward'|'front'|'back' }
+- { type: 'node/align', slideId, parentPath, nodeIds, alignment: 'left'|'center'|'right'|'top'|'middle'|'bottom', relativeTo?: 'selection'|'slide' (default slide for 1 node, selection for 2+), margin?: px inset for slide }
+- { type: 'node/distribute', slideId, parentPath, nodeIds, axis: 'horizontal'|'vertical', gap?: fixed px spacing (2+ nodes), bounds?: { start, end } span in px (2+ nodes) }
+- { type: 'node/apply-mask', slideId, path, mask: 'rect'|'circle'|'arch'|'pill'|'diamond'|'hexagon'|'star'|'heart' }: reshape an image node (or image-filled shape/path) into a mask preset while keeping framing/filter/shadow; 'rect' restores plain image.
 - { type: 'group/create', slideId, parentPath, nodeIds, name? } | { type: 'group/ungroup', slideId, parentPath, groupIds, mode: 'one-level'|'all-level' }
 path is an array of node ids from the slide root ([] for slide root). Invalid actions are skipped cleanly with changes[i]=false and a detailed reasons[i].`
 

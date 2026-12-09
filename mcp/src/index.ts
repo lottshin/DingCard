@@ -40,7 +40,7 @@ import { listCollages } from './core/collages'
 import { listMockups } from './core/mockups'
 import { serverClientFromEnv } from './core/serverClient'
 import { importStockImage, searchStockImages } from './core/stock'
-import { listFilterPresets, listShadowPresets, listStyles, listTextStyles } from './core/styles'
+import { listFilterPresets, listImageMasks, listShadowPresets, listStyles, listTextStyles } from './core/styles'
 import { instantiateTemplate, listTemplates, templateCards, templateDetails, templatePages } from './core/templates'
 import { checkDocument } from './render/check'
 import { handOff, openInBrowser } from './render/handoff'
@@ -438,9 +438,9 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'list_assets',
-    'Browse built-in asset libraries by kind: icons (24×24 SVG path examples), decorations (lines/stickers/labels for add_decorations), styles (palettes & fonts for document/restyle), text_styles, collages (photo grids), mockups (editable phone/browser/laptop/tablet frames), filter_presets, and shadow_presets. Omit kind for overview.',
+    'Browse built-in libraries by kind: icons, decorations, styles, text_styles, collages, mockups (editable device frames), image_masks (arch/circle/pill/star/heart masks for node/apply-mask), filter_presets, and shadow_presets. Omit kind for overview.',
     {
-      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'mockups', 'filter_presets', 'shadow_presets']).optional().describe('Asset category; omit for summary'),
+      kind: z.enum(['icons', 'decorations', 'styles', 'text_styles', 'collages', 'mockups', 'image_masks', 'filter_presets', 'shadow_presets']).optional().describe('Asset category; omit for summary'),
       query: z.string().optional().describe('icons/decorations: Chinese or English keywords'),
       ids: z.array(z.string()).optional().describe('icons/decorations: exact ids'),
       category: z.enum(['hand-drawn', 'sticker', 'label']).optional().describe('decorations: category filter'),
@@ -461,6 +461,8 @@ export function createDingcardServer(): McpServer {
           return jsonResult(listCollages(pageWidth, pageHeight))
         case 'mockups':
           return jsonResult(listMockups(pageWidth, pageHeight))
+        case 'image_masks':
+          return jsonResult(listImageMasks())
         case 'filter_presets':
           return jsonResult(listFilterPresets())
         case 'shadow_presets':
@@ -474,6 +476,7 @@ export function createDingcardServer(): McpServer {
               text_styles: 'Stylized text effects: apply patch via node/update-style',
               collages: 'Multi-photo grid layouts: insert example via node/insert-children',
               mockups: 'Editable device frames (phone/browser/laptop/tablet): insert example via node/insert-children and fill screenPath with image',
+              image_masks: 'Shaped image masks (rect/circle/arch/pill/diamond/hexagon/star/heart): apply via node/apply-mask',
               filter_presets: 'Image color filters: apply patch via node/update-style',
               shadow_presets: 'Shadow presets (soft/elevated/hard/glow/inset): apply patch via node/update-style',
             },

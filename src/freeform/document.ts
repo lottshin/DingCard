@@ -1,4 +1,17 @@
 import { findReplaceDocument } from './findReplace'
+import {
+  IMAGE_MASK_PRESETS,
+  activeImageMaskPreset,
+  applyImageMaskPreset,
+  isMaskableImageNode,
+  type ImageMaskPresetId,
+} from './imageMasks'
+import {
+  computeAlignDeltas,
+  computeDistributeDeltas,
+  isDistributeAxis,
+  isNodeAlignment,
+} from './layoutAlign'
 import { randomId } from '../uid'
 import {
   MAX_FREEFORM_SLIDES,
@@ -1780,6 +1793,70 @@ export function describeFreeformActionRejection(
     }
     return null
   }
+  if (type === 'node/align') {
+    if (typeof action.slideId !== 'string') return 'node/align 的 slideId 必须是字符串'
+    const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+    if (!slide) return `找不到这一页：${action.slideId}`
+    if (!validContainerPath(action.parentPath)) return 'parentPath 必须是字符串数组（顶层传 []）'
+    if (!validIdList(action.nodeIds)) return 'nodeIds 必须是非空的唯一节点 id 数组'
+    if (!isNodeAlignment(action.alignment)) return 'alignment 必须是 left / center / right / top / middle / bottom 之一'
+    if (action.relativeTo !== undefined && action.relativeTo !== 'selection' && action.relativeTo !== 'slide') {
+      return 'relativeTo 必须是 selection 或 slide'
+    }
+    if (action.margin !== undefined && (typeof action.margin !== 'number' || !Number.isFinite(action.margin) || action.margin < 0)) {
+      return 'margin 必须是 >= 0 的像素数值'
+    }
+    const selection = validateSelectionForParent(slide.nodes, action.parentPath, action.nodeIds)
+    if (!selection.ok) return 'nodeIds 里有找不到或不在同一容器下的节点'
+    if (!canApplySceneAction(slide.nodes, {
+      kind: 'geometry',
+      paths: selection.selectedNodes.map((node) => [...action.parentPath as ScenePath, node.id]),
+    })) {
+      return '选中节点里有锁定对象，无法对齐'
+    }
+    return null
+  }
+  if (type === 'node/distribute') {
+    if (typeof action.slideId !== 'string') return 'node/distribute 的 slideId 必须是字符串'
+    const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+    if (!slide) return `找不到这一页：${action.slideId}`
+    if (!validContainerPath(action.parentPath)) return 'parentPath 必须是字符串数组（顶层传 []）'
+    if (!validIdList(action.nodeIds)) return 'nodeIds 必须是非空的唯一节点 id 数组'
+    if (!isDistributeAxis(action.axis)) return 'axis 必须是 horizontal 或 vertical'
+    const minItems = action.gap !== undefined || action.bounds !== undefined ? 2 : 3
+    if ((action.nodeIds as string[]).length < minItems) {
+      return `等距分布至少需要 ${minItems} 个节点`
+    }
+    const selection = validateSelectionForParent(slide.nodes, action.parentPath, action.nodeIds)
+    if (!selection.ok) return 'nodeIds 里有找不到或不在同一容器下的节点'
+    if (!canApplySceneAction(slide.nodes, {
+      kind: 'geometry',
+      paths: selection.selectedNodes.map((node) => [...action.parentPath as ScenePath, node.id]),
+    })) {
+      return '选中节点里有锁定对象，无法分布'
+    }
+    return null
+  }
+  if (type === 'node/apply-mask') {
+    if (typeof action.slideId !== 'string') return 'node/apply-mask 的 slideId 必须是字符串'
+    const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+    if (!slide) return `找不到这一页：${action.slideId}`
+    if (!validScenePath(action.path)) return 'path 必须是节点 id 的非空数组'
+    if (!IMAGE_MASK_PRESETS.some((preset) => preset.id === action.mask)) {
+      return `mask 必须是 ${IMAGE_MASK_PRESETS.map((preset) => preset.id).join(' / ')} 之一`
+    }
+    let pathIndex: ReturnType<typeof buildScenePathIndex>
+    try {
+      pathIndex = buildScenePathIndex(slide.nodes)
+    } catch {
+      return null
+    }
+    const target = pathIndex.get(scenePathKey(action.path))
+    if (!target) return `路径找不到节点：${JSON.stringify(action.path)}`
+    if (target.effectiveLocked) return `「${target.node.name}」被锁定，不能套用蒙版`
+    if (!isMaskableImageNode(target.node)) return `「${target.node.name}」不是图片节点或带图片填充的形状/路径`
+    return null
+  }
   if (
     type !== 'node/update-content'
     && type !== 'node/update-style'
@@ -2460,6 +2537,112 @@ export function reduceFreeformDocument(
               insertSceneChildren(slide.nodes, action.parentPath, action.nodes, action.index),
             )
           : document
+      }
+      case 'node/align': {
+        if (
+          !validContainerPath(action.parentPath) ||
+          !validIdList(action.nodeIds) ||
+          !isNodeAlignment(action.alignment) ||
+          (action.relativeTo !== undefined && action.relativeTo !== 'selection' && action.relativeTo !== 'slide') ||
+          (action.margin !== undefined && (typeof action.margin !== 'number' || !Number.isFinite(action.margin) || action.margin < 0))
+        ) {
+          return document
+        }
+        const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+        if (!slide) return document
+        const selection = validateSelectionForParent(slide.nodes, action.parentPath, action.nodeIds)
+        if (!selection.ok) return document
+        const paths = selection.selectedNodes.map((node) => [...action.parentPath, node.id])
+        if (!canApplySceneAction(slide.nodes, { kind: 'geometry', paths })) return document
+        const relativeTo = action.relativeTo ?? (selection.selectedNodes.length === 1 ? 'slide' : 'selection')
+        const deltas = computeAlignDeltas(
+          slide.nodes,
+          action.parentPath,
+          selection.selectedNodes,
+          { width: slide.width, height: slide.height },
+          action.alignment,
+          relativeTo,
+          action.margin ?? 0,
+        )
+        if (!deltas) return document
+        const updaters = new Map<string, (node: FreeformSceneNode) => FreeformSceneNode>()
+        for (const node of selection.selectedNodes) {
+          const delta = deltas.get(node.id)
+          if (!delta || (delta.dx === 0 && delta.dy === 0)) continue
+          updaters.set(scenePathKey([...action.parentPath, node.id]), (current) => ({
+            ...current,
+            x: Math.round((current.x + delta.dx) * 10) / 10,
+            y: Math.round((current.y + delta.dy) * 10) / 10,
+          }))
+        }
+        if (updaters.size === 0) return document
+        const nodes = updateNodesAtPaths(slide.nodes, updaters, { recenterChangedGroups: true })
+        if (!nodes || nodes === slide.nodes || validateSceneNodesForMutation(nodes)) return document
+        return withSlideNodes(document, action.slideId, () => nodes)
+      }
+      case 'node/distribute': {
+        if (
+          !validContainerPath(action.parentPath) ||
+          !validIdList(action.nodeIds) ||
+          !isDistributeAxis(action.axis)
+        ) {
+          return document
+        }
+        const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+        if (!slide) return document
+        const selection = validateSelectionForParent(slide.nodes, action.parentPath, action.nodeIds)
+        if (!selection.ok) return document
+        const paths = selection.selectedNodes.map((node) => [...action.parentPath, node.id])
+        if (!canApplySceneAction(slide.nodes, { kind: 'geometry', paths })) return document
+        const deltas = computeDistributeDeltas(selection.selectedNodes, action.axis, {
+          gap: action.gap,
+          bounds: action.bounds,
+        })
+        if (!deltas) return document
+        const updaters = new Map<string, (node: FreeformSceneNode) => FreeformSceneNode>()
+        for (const node of selection.selectedNodes) {
+          const delta = deltas.get(node.id)
+          if (!delta || (delta.dx === 0 && delta.dy === 0)) continue
+          updaters.set(scenePathKey([...action.parentPath, node.id]), (current) => ({
+            ...current,
+            x: Math.round((current.x + delta.dx) * 10) / 10,
+            y: Math.round((current.y + delta.dy) * 10) / 10,
+          }))
+        }
+        if (updaters.size === 0) return document
+        const nodes = updateNodesAtPaths(slide.nodes, updaters, { recenterChangedGroups: true })
+        if (!nodes || nodes === slide.nodes || validateSceneNodesForMutation(nodes)) return document
+        return withSlideNodes(document, action.slideId, () => nodes)
+      }
+      case 'node/apply-mask': {
+        if (
+          !validScenePath(action.path) ||
+          !IMAGE_MASK_PRESETS.some((preset) => preset.id === action.mask)
+        ) {
+          return document
+        }
+        const slide = document.slides.find((candidate) => candidate.id === action.slideId)
+        if (!slide) return document
+        const pathIndex = buildScenePathIndex(slide.nodes)
+        const paths = [action.path]
+        if (
+          !canApplySceneAction(slide.nodes, { kind: 'style', paths }, pathIndex) ||
+          !canApplySceneAction(slide.nodes, { kind: 'geometry', paths }, pathIndex)
+        ) {
+          return document
+        }
+        const target = pathIndex.get(scenePathKey(action.path))?.node
+        if (!isMaskableImageNode(target)) return document
+        const maskId = action.mask as ImageMaskPresetId
+        if (activeImageMaskPreset(target) === maskId) return document
+        const masked = applyImageMaskPreset(target, maskId, target.id)
+        const nodes = updateNodesAtPaths(
+          slide.nodes,
+          new Map([[scenePathKey(action.path), () => masked]]),
+          { allowLeafTypeChange: true },
+        )
+        if (!nodes || nodes === slide.nodes || validateSceneNodesForMutation(nodes)) return document
+        return withSlideNodes(document, action.slideId, () => nodes)
       }
       case 'group/create': {
         if (!validContainerPath(action.parentPath) || !validIdList(action.nodeIds)) return document

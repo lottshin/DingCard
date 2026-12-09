@@ -320,6 +320,8 @@ export type SceneNodePathUpdater = (node: FreeformSceneNode) => FreeformSceneNod
 
 export interface SceneBatchUpdateOptions {
   recenterChangedGroups?: boolean
+  /** Allow replacing a leaf node with a different leaf type (e.g., image <-> masked shape/path). */
+  allowLeafTypeChange?: boolean
 }
 
 function updateNodeListAtPaths(
@@ -337,7 +339,13 @@ function updateNodeListAtPaths(
     const nodePath = [...parentPath, original.id]
     const updater = updaters.get(scenePathKey(nodePath))
     let updated = updater ? updater(original) : original
-    if (updated.id !== original.id || updated.type !== original.type) return null
+    if (updated.id !== original.id) return null
+    if (
+      updated.type !== original.type
+      && !(options.allowLeafTypeChange && original.type !== 'group' && updated.type !== 'group')
+    ) {
+      return null
+    }
 
     if (updated.type === 'group') {
       const children = updateNodeListAtPaths(

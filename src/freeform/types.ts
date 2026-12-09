@@ -841,6 +841,30 @@ export type FreeformAction =
       index?: number
     }
   | {
+      type: 'node/align'
+      slideId: string
+      parentPath: ScenePath
+      nodeIds: string[]
+      alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+      relativeTo?: 'selection' | 'slide'
+      margin?: number
+    }
+  | {
+      type: 'node/distribute'
+      slideId: string
+      parentPath: ScenePath
+      nodeIds: string[]
+      axis: 'horizontal' | 'vertical'
+      gap?: number
+      bounds?: { start: number; end: number }
+    }
+  | {
+      type: 'node/apply-mask'
+      slideId: string
+      path: ScenePath
+      mask: 'rect' | 'circle' | 'arch' | 'pill' | 'diamond' | 'hexagon' | 'star' | 'heart'
+    }
+  | {
       type: 'group/create'
       slideId: string
       parentPath: ScenePath
