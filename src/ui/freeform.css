@@ -1996,7 +1996,51 @@
 }
 
 .freeform-inspector .inspector-section:last-child {
+  padding-bottom: 24px;
   border-bottom: 0;
+}
+
+/* Remove double-margins when controls already live inside gap-spaced stacks. */
+.freeform-inspector :is(.paint-image, .cutout-panel, .image-tools-panel, .draw-panel) .seg.stretch,
+.freeform-inspector :is(.paint-image, .cutout-panel, .image-tools-panel, .draw-panel) .inspector-actions {
+  margin-top: 0;
+}
+
+.freeform-inspector :is(.cutout-panel, .image-tools-panel, .draw-panel) > .field-label {
+  margin-top: 4px;
+  margin-bottom: -2px;
+}
+
+.freeform-inspector :is(.cutout-panel, .image-tools-panel, .draw-panel) > .field-label:first-child {
+  margin-top: 0;
+}
+
+.freeform-inspector .cutout-outline-row .paint-color-button,
+.freeform-inspector .draw-color-row .paint-color-button {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.freeform-inspector .image-fade-btn {
+  height: 28px;
+  padding: 0 2px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.freeform-inspector .cutout-panel .cutout-ai-btn {
+  background: var(--accent-weak);
+  color: var(--accent-text);
+}
+
+.freeform-inspector .cutout-panel .cutout-ai-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.freeform-inspector .paint-image {
+  gap: 8px;
 }
 
 .freeform-inspector .inspector-section-title {

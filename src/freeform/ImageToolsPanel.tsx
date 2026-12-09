@@ -16,12 +16,12 @@ interface ImageToolsPanelProps {
   onApplyPalette: (palette: Palette) => void
 }
 
-const EDGE_FADES: ReadonlyArray<{ id: EdgeFadeDirection; label: string }> = [
-  { id: 'bottom', label: '底边渐隐' },
-  { id: 'top', label: '顶边渐隐' },
-  { id: 'left', label: '左边渐隐' },
-  { id: 'right', label: '右边渐隐' },
-  { id: 'vignette', label: '四周柔边' },
+const EDGE_FADES: ReadonlyArray<{ id: EdgeFadeDirection; shortLabel: string; label: string }> = [
+  { id: 'bottom', shortLabel: '底边', label: '底边渐隐' },
+  { id: 'top', shortLabel: '顶边', label: '顶边渐隐' },
+  { id: 'left', shortLabel: '左边', label: '左边渐隐' },
+  { id: 'right', shortLabel: '右边', label: '右边渐隐' },
+  { id: 'vignette', shortLabel: '四周', label: '四周柔边' },
 ]
 
 export function ImageToolsPanel({
@@ -74,9 +74,11 @@ export function ImageToolsPanel({
                 className="ghost image-fade-btn"
                 data-testid={`image-fade-${item.id}`}
                 disabled={locked}
+                title={t(item.label)}
+                aria-label={t(item.label)}
                 onClick={() => onEdgeFade(item.id)}
               >
-                {t(item.label)}
+                {t(item.shortLabel)}
               </button>
             ))}
           </div>

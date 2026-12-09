@@ -69,6 +69,51 @@ export function ImageCutoutPanel({
 
   return (
     <div className="cutout-panel" data-testid="image-cutout-panel">
+      <div className="inspector-actions cutout-primary-actions">
+        <button
+          className="ghost cutout-ai-btn"
+          type="button"
+          data-testid="freeform-cutout-ai"
+          disabled={locked}
+          onClick={() => trigger('ai')}
+        >
+          {busy ? t('处理中…') : t('AI 智能抠图')}
+        </button>
+        <button
+          className="ghost"
+          type="button"
+          data-testid="freeform-cutout-solid"
+          disabled={locked}
+          onClick={() => trigger('solid')}
+          title={t('0 MB 毫秒级去除白底或纯色背景')}
+        >
+          {t('纯色去背')}
+        </button>
+      </div>
+
+      <div className="inspector-actions">
+        <button
+          className="ghost"
+          type="button"
+          data-testid="freeform-cutout-refine"
+          disabled={locked}
+          onClick={onRefine}
+          title={t('打开魔棒点消、橡皮擦与原图还原画笔手动精修细节')}
+        >
+          {t('手动精修')}
+        </button>
+        <button
+          className="ghost"
+          type="button"
+          data-testid="freeform-cutout-sticker"
+          disabled={locked}
+          onClick={() => trigger('auto', { outlineWidth: outlineWidth > 0 ? outlineWidth : 16 })}
+          title={t('对当前透明抠图或纯色底图一键套用圆滑贴纸描边')}
+        >
+          {t('一键贴纸白边')}
+        </button>
+      </div>
+
       <div className="field-label">{t('AI 模型')}</div>
       <div className="seg stretch" role="group" aria-label={t('AI 抠图模型')}>
         <button
@@ -103,46 +148,6 @@ export function ImageCutoutPanel({
         </button>
       </div>
 
-      <div className="inspector-actions cutout-primary-actions">
-        <button
-          className="ghost cutout-ai-btn"
-          type="button"
-          data-testid="freeform-cutout-ai"
-          disabled={locked}
-          onClick={() => trigger('ai')}
-        >
-          {busy ? t('处理中…') : t('AI 智能抠图')}
-        </button>
-        <button
-          className="ghost"
-          type="button"
-          data-testid="freeform-cutout-solid"
-          disabled={locked}
-          onClick={() => trigger('solid')}
-          title={t('0 MB 毫秒级去除白底或纯色背景')}
-        >
-          {t('纯色去背')}
-        </button>
-      </div>
-
-      <label className="cutout-slider-row">
-        <span className="cutout-slider-label">
-          <span>{t('去背容差')}</span>
-          <span className="cutout-slider-value">{tolerance}</span>
-        </span>
-        <input
-          type="range"
-          min={8}
-          max={100}
-          step={2}
-          value={tolerance}
-          disabled={locked}
-          data-testid="cutout-tolerance"
-          aria-label={t('去背容差')}
-          onChange={(event) => setTolerance(Number(event.currentTarget.value))}
-        />
-      </label>
-
       <div className="field-label">{t('贴纸描边')}</div>
       <div className="cutout-outline-row">
         <div className="seg stretch" role="group" aria-label={t('贴纸描边粗细')}>
@@ -166,8 +171,26 @@ export function ImageCutoutPanel({
         />
       </div>
 
+      <label className="cutout-slider-row">
+        <span className="cutout-slider-label">
+          <span>{t('去背容差')}</span>
+          <span className="cutout-slider-value">{tolerance}</span>
+        </span>
+        <input
+          type="range"
+          min={8}
+          max={100}
+          step={2}
+          value={tolerance}
+          disabled={locked}
+          data-testid="cutout-tolerance"
+          aria-label={t('去背容差')}
+          onChange={(event) => setTolerance(Number(event.currentTarget.value))}
+        />
+      </label>
+
       <div className="cutout-toggles">
-        <label className="cutout-check">
+        <label className={trim ? 'cutout-pill-toggle is-on' : 'cutout-pill-toggle'}>
           <input
             type="checkbox"
             checked={trim}
@@ -175,9 +198,10 @@ export function ImageCutoutPanel({
             data-testid="cutout-trim-toggle"
             onChange={(event) => setTrim(event.currentTarget.checked)}
           />
+          <span className="cutout-pill-dot" aria-hidden="true" />
           <span>{t('紧裁透明边')}</span>
         </label>
-        <label className="cutout-check">
+        <label className={addDropShadow ? 'cutout-pill-toggle is-on' : 'cutout-pill-toggle'}>
           <input
             type="checkbox"
             checked={addDropShadow}
@@ -185,31 +209,9 @@ export function ImageCutoutPanel({
             data-testid="cutout-shadow-toggle"
             onChange={(event) => setAddDropShadow(event.currentTarget.checked)}
           />
+          <span className="cutout-pill-dot" aria-hidden="true" />
           <span>{t('附带投影')}</span>
         </label>
-      </div>
-
-      <div className="inspector-actions">
-        <button
-          className="ghost"
-          type="button"
-          data-testid="freeform-cutout-refine"
-          disabled={locked}
-          onClick={onRefine}
-          title={t('打开魔棒点消、橡皮擦与原图还原画笔手动精修细节')}
-        >
-          {t('手动精修')}
-        </button>
-        <button
-          className="ghost"
-          type="button"
-          data-testid="freeform-cutout-sticker"
-          disabled={locked}
-          onClick={() => trigger('auto', { outlineWidth: outlineWidth > 0 ? outlineWidth : 16 })}
-          title={t('对当前透明抠图或纯色底图一键套用圆滑贴纸描边')}
-        >
-          {t('一键贴纸白边')}
-        </button>
       </div>
 
       {(busy || statusNote) && (
