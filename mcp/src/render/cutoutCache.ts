@@ -17,7 +17,7 @@ const CUTOUT_ASSET_HOSTS = new Set([
   'huggingface.co',
 ])
 
-const CUTOUT_FETCH_TIMEOUT_MS = 60_000
+const CUTOUT_FETCH_TIMEOUT_MS = 120_000
 
 /** Where cutout models & WASM assets are cached: DINGCARD_MODEL_CACHE_DIR, else <cache>/dingcard/models. */
 export function modelCacheDir(env: NodeJS.ProcessEnv = process.env): string {
@@ -29,12 +29,14 @@ export function modelCacheDir(env: NodeJS.ProcessEnv = process.env): string {
 
 export function cutoutRuntimeEnvConfig(env: NodeJS.ProcessEnv = process.env): {
   ortBaseUrl?: string
-  modelUrls?: Partial<Record<'general' | 'portrait', string[]>>
+  modelUrls?: Partial<Record<'hd' | 'general' | 'portrait', string[]>>
 } {
   const ortBaseUrl = env.DINGCARD_ORT_BASE_URL?.trim() || undefined
+  const hd = env.DINGCARD_CUTOUT_HD_MODEL_URL?.trim() || undefined
   const general = env.DINGCARD_CUTOUT_MODEL_URL?.trim() || undefined
   const portrait = env.DINGCARD_CUTOUT_PORTRAIT_MODEL_URL?.trim() || undefined
-  const modelUrls: Partial<Record<'general' | 'portrait', string[]>> = {
+  const modelUrls: Partial<Record<'hd' | 'general' | 'portrait', string[]>> = {
+    ...(hd ? { hd: [hd] } : {}),
     ...(general ? { general: [general] } : {}),
     ...(portrait ? { portrait: [portrait] } : {}),
   }
@@ -103,6 +105,9 @@ export function canonicalCutoutCacheKey(rawUrl: string): string {
     const url = new URL(rawUrl)
     const base = path.posix.basename(url.pathname).toLowerCase()
     if (base === 'u2netp.onnx') return 'model:u2netp.onnx'
+    if (base === 'model_quantized.onnx' && url.pathname.toLowerCase().includes('ormbg')) {
+      return 'model:ormbg-quantized.onnx'
+    }
     if (base === 'model_quantized.onnx' && url.pathname.toLowerCase().includes('modnet')) {
       return 'model:modnet-quantized.onnx'
     }
@@ -129,6 +134,7 @@ export async function installCutoutAssetRoutes(
   const cfg = cutoutRuntimeEnvConfig(env)
   for (const maybeUrl of [
     cfg.ortBaseUrl,
+    ...(cfg.modelUrls?.hd ?? []),
     ...(cfg.modelUrls?.general ?? []),
     ...(cfg.modelUrls?.portrait ?? []),
   ]) {

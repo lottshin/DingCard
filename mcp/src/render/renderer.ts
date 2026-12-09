@@ -755,7 +755,7 @@ export async function cutoutImage(options: CutoutOptions): Promise<CutoutRenderR
       cutout: {
         src: workingSrc,
         mode: usedExternalApi ? 'auto' : (options.mode ?? 'auto'),
-        model: options.model ?? 'general',
+        model: options.model ?? 'hd',
         tolerance: options.tolerance,
         feather: options.feather,
         trim: options.trim ?? true,

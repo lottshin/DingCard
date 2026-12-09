@@ -19,6 +19,7 @@ interface ImageCutoutPanelProps {
   progress: CutoutProgress | null
   statusNote: string | null
   onRun: (request: CutoutRunRequest) => void
+  onRefine: () => void
 }
 
 const OUTLINE_PRESETS = [0, 12, 20, 32] as const
@@ -42,8 +43,9 @@ export function ImageCutoutPanel({
   progress,
   statusNote,
   onRun,
+  onRefine,
 }: ImageCutoutPanelProps) {
-  const [model, setModel] = useState<CutoutModelId>('general')
+  const [model, setModel] = useState<CutoutModelId>('hd')
   const [tolerance, setTolerance] = useState(36)
   const [outlineWidth, setOutlineWidth] = useState<number>(0)
   const [outlineColor, setOutlineColor] = useState('#ffffff')
@@ -71,13 +73,23 @@ export function ImageCutoutPanel({
       <div className="seg stretch" role="group" aria-label={t('AI 抠图模型')}>
         <button
           type="button"
+          className={model === 'hd' ? 'seg-btn on' : 'seg-btn'}
+          data-testid="cutout-model-hd"
+          disabled={locked}
+          onClick={() => setModel('hd')}
+          title={t('高精度 1024px 开源模型（ORMBG 约 42 MB，复杂镂空与细线更准，首次下载后本地缓存）')}
+        >
+          {t('精细高清')}
+        </button>
+        <button
+          type="button"
           className={model === 'general' ? 'seg-btn on' : 'seg-btn'}
           data-testid="cutout-model-general"
           disabled={locked}
           onClick={() => setModel('general')}
-          title={t('通用物体与商品（约 4.4 MB，首次下载后本地缓存）')}
+          title={t('极速轻量通用物体（约 4.4 MB，首次下载后本地缓存）')}
         >
-          {t('通用主体')}
+          {t('极速轻量')}
         </button>
         <button
           type="button"
@@ -178,6 +190,16 @@ export function ImageCutoutPanel({
       </div>
 
       <div className="inspector-actions">
+        <button
+          className="ghost"
+          type="button"
+          data-testid="freeform-cutout-refine"
+          disabled={locked}
+          onClick={onRefine}
+          title={t('打开魔棒点消、橡皮擦与原图还原画笔手动精修细节')}
+        >
+          {t('手动精修')}
+        </button>
         <button
           className="ghost"
           type="button"

@@ -1,7 +1,7 @@
-// Lazy AI background removal via Apache-2.0 ONNX models (u2netp 4.4 MB for
-// general subjects/products; MODNet int8 6.3 MB for portraits/hair) on top of
-// onnxruntime-web (MIT), loaded dynamically on first click with zero initial
-// bundle or npm/Docker size impact.
+// Lazy AI background removal via Apache-2.0 ONNX models (ORMBG int8 42.3 MB
+// 1024px for crisp detail/hollows; u2netp 4.4 MB fast fallback; MODNet int8
+// 6.3 MB for portraits/hair) on top of onnxruntime-web (MIT), loaded
+// dynamically on first click with zero initial bundle or npm/Docker impact.
 
 import {
   addStickerOutline,
@@ -16,7 +16,7 @@ import {
 } from './imageCutout'
 
 export type CutoutMode = 'auto' | 'solid' | 'ai'
-export type CutoutModelId = 'general' | 'portrait'
+export type CutoutModelId = 'hd' | 'general' | 'portrait'
 
 export interface CutoutRuntimeConfig {
   /** Base URL for onnxruntime-web dist/ (ort.wasm.min.mjs + .wasm files). */
@@ -56,12 +56,14 @@ export interface CutoutResult {
   modelUsed?: CutoutModelId
   trimmed: boolean
   hasTransparency: boolean
+  /** Placement of the trimmed cutout inside the pre-trim source dimensions (for lossless restore). */
+  trimOffset?: { x: number; y: number; sourceWidth: number; sourceHeight: number }
 }
 
 export interface CutoutModelSpec {
   id: CutoutModelId
   inputSize: number
-  norm: 'imagenet' | 'minus-one-to-one'
+  norm: 'imagenet' | 'minus-one-to-one' | 'zero-to-one'
   normalizeOutput: 'minmax' | 'clamp'
   approxMb: number
   mirrorsZh: readonly string[]
@@ -75,6 +77,21 @@ export const DEFAULT_ORT_BASES: readonly string[] = [
 ]
 
 export const CUTOUT_MODELS: Record<CutoutModelId, CutoutModelSpec> = {
+  hd: {
+    id: 'hd',
+    inputSize: 1024,
+    norm: 'zero-to-one',
+    normalizeOutput: 'clamp',
+    approxMb: 42.3,
+    mirrorsZh: [
+      'https://hf-mirror.com/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+      'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+    ],
+    mirrorsGlobal: [
+      'https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+      'https://hf-mirror.com/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx',
+    ],
+  },
   general: {
     id: 'general',
     inputSize: 320,
@@ -108,7 +125,7 @@ export const CUTOUT_MODELS: Record<CutoutModelId, CutoutModelSpec> = {
 }
 
 const MODEL_CACHE_NAME = 'dingcard-cutout-models-v1'
-const MODEL_FETCH_TIMEOUT_MS = 45_000
+const MODEL_FETCH_TIMEOUT_MS = 120_000
 const IMAGENET_MEAN = [0.485, 0.456, 0.406] as const
 const IMAGENET_STD = [0.229, 0.224, 0.225] as const
 
@@ -169,6 +186,10 @@ export function preprocessRgbaToNchw(
       tensor[i] = (r - IMAGENET_MEAN[0]) / IMAGENET_STD[0]
       tensor[area + i] = (g - IMAGENET_MEAN[1]) / IMAGENET_STD[1]
       tensor[2 * area + i] = (b - IMAGENET_MEAN[2]) / IMAGENET_STD[2]
+    } else if (norm === 'zero-to-one') {
+      tensor[i] = r
+      tensor[area + i] = g
+      tensor[2 * area + i] = b
     } else {
       tensor[i] = (r - 0.5) / 0.5
       tensor[area + i] = (g - 0.5) / 0.5
@@ -219,9 +240,11 @@ function envString(key: string): string | undefined {
 function runtimeConfig(override?: CutoutRuntimeConfig): CutoutRuntimeConfig {
   const globalCfg = typeof window !== 'undefined' ? window.__DINGCARD_CUTOUT_CONFIG__ : undefined
   const envOrt = envString('VITE_ORT_BASE_URL')
+  const envHd = envString('VITE_CUTOUT_HD_MODEL_URL')
   const envGeneral = envString('VITE_CUTOUT_GENERAL_MODEL_URL')
   const envPortrait = envString('VITE_CUTOUT_PORTRAIT_MODEL_URL')
   const modelUrls: Partial<Record<CutoutModelId, string[]>> = {
+    ...(envHd ? { hd: [envHd] } : {}),
     ...(envGeneral ? { general: [envGeneral] } : {}),
     ...(envPortrait ? { portrait: [envPortrait] } : {}),
     ...(globalCfg?.modelUrls ?? {}),
@@ -422,7 +445,7 @@ export async function runImageCutout(
   options: RunCutoutOptions = {},
 ): Promise<CutoutResult> {
   const mode = options.mode ?? 'auto'
-  const modelId = options.model ?? 'general'
+  const modelId = options.model ?? 'hd'
   const trim = options.trim ?? true
   const outlineWidth = Math.max(0, Math.min(64, Math.round(options.outlineWidth ?? 0)))
   const outlineColor = options.outlineColor ?? '#ffffff'
@@ -480,10 +503,14 @@ export async function runImageCutout(
   }
 
   let trimmed = false
+  let trimOffset: CutoutResult['trimOffset']
   if (trim) {
+    const sourceWidth = worked.width
+    const sourceHeight = worked.height
     const trimResult = trimTransparentBounds(worked.rgba, worked.width, worked.height, 2)
     worked = { rgba: trimResult.rgba, width: trimResult.width, height: trimResult.height }
     trimmed = trimResult.trimmed
+    trimOffset = { x: trimResult.bounds.x, y: trimResult.bounds.y, sourceWidth, sourceHeight }
   }
 
   if (outlineWidth > 0) {
@@ -503,5 +530,6 @@ export async function runImageCutout(
     modelUsed,
     trimmed,
     hasTransparency,
+    ...(trimOffset ? { trimOffset } : {}),
   }
 }

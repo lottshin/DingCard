@@ -888,7 +888,7 @@ export function createDingcardServer(): McpServer {
       slideId: z.string().optional().describe('Slide id when updating a document image node (defaults to first matching slide)'),
       nodeId: z.string().optional().describe('Image node id to cut out in place inside the document'),
       mode: z.enum(['auto', 'solid', 'ai']).optional().describe('auto (default: solid on uniform backdrop, else AI), solid (0 MB instant), or ai'),
-      model: z.enum(['general', 'portrait']).optional().describe('AI model: general (u2netp 4.4MB, default) or portrait (MODNet 6.3MB)'),
+      model: z.enum(['hd', 'general', 'portrait']).optional().describe('AI model: hd (ORMBG 1024px 42MB, default), general (u2netp 4.4MB fast), or portrait (MODNet 6.3MB)'),
       tolerance: z.number().min(4).max(140).optional().describe('Solid backdrop color tolerance (default 36)'),
       trim: z.boolean().optional().describe('Trim empty transparent margins around subject (default true)'),
       outlineWidth: z.number().int().min(0).max(64).optional().describe('Circular sticker border width in px (0 = none)'),

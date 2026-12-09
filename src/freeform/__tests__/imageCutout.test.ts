@@ -3,7 +3,9 @@ import {
   addStickerOutline,
   applyAlphaMask,
   detectUniformBackdrop,
+  floodEraseAtPoint,
   hasPaintedTransparency,
+  paintAlphaBrushStroke,
   perceptualColorDistance,
   removeSolidBackground,
   trimTransparentBounds,
@@ -155,6 +157,11 @@ describe('imageCutout', () => {
     expect(u2net[0]).toBeCloseTo((1 - 0.485) / 0.229, 3)
     expect(u2net[1]).toBeCloseTo((0 - 0.456) / 0.224, 3)
 
+    const ormbg = preprocessRgbaToNchw(px, 1, 1, 'zero-to-one')
+    expect(ormbg[0]).toBeCloseTo(1, 3)
+    expect(ormbg[1]).toBeCloseTo(0, 3)
+    expect(ormbg[2]).toBeCloseTo(128 / 255, 3)
+
     const mm = normalizeMatteOutput([2, 4, 6], 3, 'minmax')
     expect(Array.from(mm)).toEqual([0, 0.5, 1])
 
@@ -163,5 +170,32 @@ describe('imageCutout', () => {
     expect(clamped[1]).toBeCloseTo(0.4, 4)
     expect(clamped[2]).toBe(1)
     expect(perceptualColorDistance(255, 255, 255, 0, 0, 0)).toBeCloseTo(441.67, 1)
+  })
+
+  it('punches enclosed holes with magic-wand flood erase and erases/restores with alpha brush', () => {
+    // Dark ring with an enclosed white hole inside (like headphone earcup gap).
+    const original = makeCanvas(24, 24, [20, 20, 20, 255])
+    paintRect(original, 24, 8, 8, 8, 8, [245, 245, 245, 255])
+
+    const wand = floodEraseAtPoint(original, 24, 24, 12, 12, { tolerance: 30, feather: 10 })
+    expect(wand.erasedPixels).toBeGreaterThanOrEqual(64)
+    expect(alphaAt(wand.rgba, 24, 12, 12)).toBe(0)
+    expect(alphaAt(wand.rgba, 24, 2, 2)).toBe(255)
+
+    // Erase a dark stroke across (2,2)->(5,2), then restore it back from original!
+    paintAlphaBrushStroke(wand.rgba, original, 24, 24, { x: 2, y: 2 }, { x: 5, y: 2 }, {
+      mode: 'erase',
+      radius: 2,
+      hardness: 1,
+    })
+    expect(alphaAt(wand.rgba, 24, 3, 2)).toBe(0)
+
+    paintAlphaBrushStroke(wand.rgba, original, 24, 24, { x: 2, y: 2 }, { x: 5, y: 2 }, {
+      mode: 'restore',
+      radius: 2,
+      hardness: 1,
+    })
+    expect(alphaAt(wand.rgba, 24, 3, 2)).toBe(255)
+    expect(wand.rgba[(2 * 24 + 3) * 4]).toBe(20)
   })
 })

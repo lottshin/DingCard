@@ -35,6 +35,8 @@ describe('cutoutCache', () => {
   test('shares canonical cache keys across mirrors for the same model and ORT version', () => {
     expect(canonicalCutoutCacheKey('https://hf-mirror.com/edgetools/u2netp/resolve/main/u2netp.onnx'))
       .toBe(canonicalCutoutCacheKey('https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx'))
+    expect(canonicalCutoutCacheKey('https://hf-mirror.com/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx'))
+      .toBe(canonicalCutoutCacheKey('https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_quantized.onnx'))
     expect(canonicalCutoutCacheKey('https://hf-mirror.com/Xenova/modnet/resolve/main/onnx/model_quantized.onnx'))
       .toBe(canonicalCutoutCacheKey('https://huggingface.co/Xenova/modnet/resolve/main/onnx/model_quantized.onnx'))
     expect(canonicalCutoutCacheKey('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs'))

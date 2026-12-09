@@ -3361,6 +3361,170 @@ html.theme-anim * {
   font-size: 11px;
 }
 
+.cutout-refine-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 17, 21, 0.64);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.cutout-refine-modal {
+  width: min(920px, 100%);
+  height: min(760px, calc(100vh - 40px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+}
+
+.cutout-refine-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cutout-refine-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cutout-refine-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.cutout-refine-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cutout-refine-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.cutout-refine-slider input[type='range'] {
+  width: 110px;
+  accent-color: var(--accent);
+}
+
+.cutout-refine-undo {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.cutout-refine-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.cutout-refine-stage.is-checker {
+  background-color: #e5e7eb;
+  background-image:
+    linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+    linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+.cutout-refine-stage.is-dark {
+  background: #14171d;
+}
+
+.cutout-refine-stage.is-light {
+  background: #f8f7f4;
+}
+
+.cutout-refine-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  touch-action: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+}
+
+.cutout-refine-canvas.is-wand {
+  cursor: crosshair;
+}
+
+.cutout-refine-canvas.is-brush {
+  cursor: none;
+}
+
+.cutout-refine-cursor {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ef4444;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+}
+
+.cutout-refine-cursor.is-restore {
+  border-color: #16a34a;
+}
+
+.cutout-refine-msg {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cutout-refine-msg.is-error {
+  color: var(--danger);
+}
+
+.cutout-refine-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.cutout-refine-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cutout-refine-actions button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
 .freeform-inspector .inspector-delete {
   width: 100%;
   height: 32px;

@@ -129,6 +129,7 @@ import {
   type SceneNodePointerState,
 } from './FreeformSceneNodeView'
 import { ImageCropOverlay } from './ImageCropOverlay'
+import { CutoutRefineDialog, type CutoutOriginalBackup, type CutoutRefineApplyResult } from './CutoutRefineDialog'
 import { ImageCutoutPanel, type CutoutRunRequest } from './ImageCutoutPanel'
 import type { CutoutProgress } from './imageCutoutAi'
 import { runImageEdgeFade, type EdgeFadeDirection } from './imageCutout'
@@ -1458,6 +1459,14 @@ export function FreeformWorkspace({
   const [cutoutBusy, setCutoutBusy] = useState(false)
   const [cutoutProgress, setCutoutProgress] = useState<CutoutProgress | null>(null)
   const [cutoutStatus, setCutoutStatus] = useState<string | null>(null)
+  const cutoutOriginalsRef = useRef<Map<string, CutoutOriginalBackup>>(new Map())
+  const [cutoutRefineTarget, setCutoutRefineTarget] = useState<{
+    slideId: string
+    path: ScenePath
+    nodeId: string
+    currentSrc: string
+    backup: CutoutOriginalBackup | null
+  } | null>(null)
   const [extractedPalette, setExtractedPalette] = useState<{ nodeId: string; palette: ExtractedImagePalette } | null>(null)
   const [brushStyle, setBrushStyle] = useState<FreehandBrushStyle>({
     mode: 'pen',
@@ -3906,6 +3915,13 @@ export function FreeformWorkspace({
       const currentNode = currentSlide ? findNodeAtPath(currentSlide.nodes, targetPath) : null
       if (!currentNode || currentNode.id !== targetNodeId || currentNode.type !== 'image') return
 
+      // Remember pre-cutout original so "Refine cutout" can restore any over-erased details.
+      const existingBackup = cutoutOriginalsRef.current.get(currentNode.src)
+      cutoutOriginalsRef.current.set(storedSrc, {
+        src: existingBackup?.src ?? resolvedSrc,
+        trimOffset: result.trimOffset,
+      })
+
       const stylePatch: FreeformNodeStylePatch = {
         fit: 'contain',
         framing: createDefaultImageFraming(),
@@ -3940,6 +3956,57 @@ export function FreeformWorkspace({
     } finally {
       setCutoutBusy(false)
       setCutoutProgress(null)
+    }
+  }
+
+  function openSelectedImageCutoutRefine() {
+    if (cutoutBusy || !selectedPath || !isImageElement(selectedElement) || propertySelectionReadOnly) return
+    if (blockDocumentMutationDuringInteraction()) return
+    const resolvedSrc = ownerStore.images.resolve(selectedElement.src)
+    if (!resolvedSrc) {
+      setOperationNotice(t('图片尚未就绪，请稍后再试'))
+      return
+    }
+    setCutoutRefineTarget({
+      slideId: activeSlide.id,
+      path: [...selectedPath],
+      nodeId: selectedElement.id,
+      currentSrc: resolvedSrc,
+      backup: cutoutOriginalsRef.current.get(selectedElement.src) ?? null,
+    })
+  }
+
+  async function applyCutoutRefine(result: CutoutRefineApplyResult) {
+    const target = cutoutRefineTarget
+    if (!target) return
+    setCutoutRefineTarget(null)
+    const images = ownerStore
+    try {
+      if (images.remote) await retainImagesNow()
+      const storedSrc = await images.images.put(result.dataUrl)
+      if (result.trimOffset) {
+        cutoutOriginalsRef.current.set(storedSrc, {
+          src: target.backup?.src ?? target.currentSrc,
+          trimOffset: result.trimOffset,
+        })
+      } else if (target.backup) {
+        cutoutOriginalsRef.current.set(storedSrc, { src: target.backup.src })
+      }
+      applyActionGroup([
+        {
+          type: 'node/update-content',
+          slideId: target.slideId,
+          updates: [{ path: target.path, patch: { src: storedSrc } }],
+        },
+        {
+          type: 'node/update-style',
+          slideId: target.slideId,
+          updates: [{ path: target.path, patch: { fit: 'contain', framing: createDefaultImageFraming() } }],
+        },
+      ], t('抠图精修'))
+      setCutoutStatus(t('已应用手动精修（Cmd/Ctrl+Z 可撤回）'))
+    } catch (error) {
+      showOperationError(error, t('抠图失败，请稍后重试'))
     }
   }
 
@@ -7245,6 +7312,15 @@ export function FreeformWorkspace({
         onFixAll={() => fixLayoutIssues(layoutCheckIssues ?? [])}
       />
 
+      {cutoutRefineTarget && (
+        <CutoutRefineDialog
+          currentSrc={cutoutRefineTarget.currentSrc}
+          originalBackup={cutoutRefineTarget.backup}
+          onCancel={() => setCutoutRefineTarget(null)}
+          onApply={(result) => void applyCutoutRefine(result)}
+        />
+      )}
+
       {findReplaceOpen && (
         <FreeformFindReplaceDialog
           slideCount={doc.slides.length}
@@ -10266,6 +10342,7 @@ export function FreeformWorkspace({
                         progress={cutoutProgress}
                         statusNote={cutoutStatus}
                         onRun={(request) => void runSelectedImageCutout(request)}
+                        onRefine={openSelectedImageCutoutRefine}
                       />
                     </InspectorSection>
                   )}
@@ -10855,7 +10932,7 @@ export function FreeformWorkspace({
                   closeContextMenu()
                   void runSelectedImageCutout({
                     mode: 'ai',
-                    model: 'general',
+                    model: 'hd',
                     tolerance: 36,
                     trim: true,
                     outlineWidth: 0,

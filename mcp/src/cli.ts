@@ -39,7 +39,7 @@ Usage:
   dingcard markdown <file.md> [--template <id>] [--platform rednote|weibo|twitter] --out <dir> [--name <base>] [--json]
   dingcard check <doc.json> [--fix] [--write] [--json]
   dingcard render <doc.json> --out <dir> [render options]
-  dingcard cutout <image> --out <out.png> [--mode auto|solid|ai] [--model general|portrait] [--tolerance 36] [--outline 0] [--outline-color #ffffff] [--no-trim] [--json]
+  dingcard cutout <image> --out <out.png> [--mode auto|solid|ai] [--model hd|general|portrait] [--tolerance 36] [--outline 0] [--outline-color #ffffff] [--no-trim] [--json]
 
 Poster fields:
   --subtitle <text>  --body <text>  --recipient <text>  --cta <text>
@@ -473,7 +473,7 @@ async function cmdCutout(args: string[], io: CliIo): Promise<number> {
     options: {
       out: { type: 'string' },
       mode: { type: 'string', default: 'auto' },
-      model: { type: 'string', default: 'general' },
+      model: { type: 'string', default: 'hd' },
       tolerance: { type: 'string' },
       outline: { type: 'string' },
       'outline-color': { type: 'string', default: '#ffffff' },
@@ -491,8 +491,8 @@ async function cmdCutout(args: string[], io: CliIo): Promise<number> {
     return printError(io, asJson, `Invalid --mode "${mode}": expected auto, solid, or ai`)
   }
   const model = parsed.values.model
-  if (model !== 'general' && model !== 'portrait') {
-    return printError(io, asJson, `Invalid --model "${model}": expected general or portrait`)
+  if (model !== 'hd' && model !== 'general' && model !== 'portrait') {
+    return printError(io, asJson, `Invalid --model "${model}": expected hd, general, or portrait`)
   }
   const tolerance = parsed.values.tolerance !== undefined ? Number(parsed.values.tolerance) : undefined
   if (tolerance !== undefined && (!Number.isFinite(tolerance) || tolerance < 4 || tolerance > 140)) {

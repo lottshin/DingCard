@@ -642,3 +642,166 @@ export async function runImageEdgeFade(
   const faded = applyEdgeFade(rgba, width, height, direction, strength)
   return pixelsToPngDataUrl(faded.rgba, faded.width, faded.height)
 }
+
+export interface FloodEraseOptions {
+  /** Perceptual RGB tolerance from the clicked pixel (6–130, default 38). */
+  tolerance?: number
+  /** Soft transition feather band beyond tolerance (0–48, default 14). */
+  feather?: number
+}
+
+/**
+ * Magic-wand point eraser: removes a contiguous color region starting at
+ * (startX, startY) — ideal for punching out enclosed background holes (between
+ * headphone cups, chair legs, cup handles) that auto cutout missed.
+ */
+export function floodEraseAtPoint(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  startX: number,
+  startY: number,
+  options: FloodEraseOptions = {},
+): PixelBuffer & { erasedPixels: number } {
+  const out = new Uint8ClampedArray(rgba)
+  const sx = Math.round(startX)
+  const sy = Math.round(startY)
+  if (width <= 0 || height <= 0 || sx < 0 || sx >= width || sy < 0 || sy >= height) {
+    return { rgba: out, width, height, erasedPixels: 0 }
+  }
+  const seedIndex = sy * width + sx
+  const seedOff = seedIndex * 4
+  if (out[seedOff + 3] < 8) {
+    return { rgba: out, width, height, erasedPixels: 0 }
+  }
+
+  const target: RgbColor = [out[seedOff], out[seedOff + 1], out[seedOff + 2]]
+  const tolerance = clamp(options.tolerance ?? 38, 6, 130)
+  const feather = clamp(options.feather ?? 14, 0, 48)
+  const limit = tolerance + feather
+
+  const total = width * height
+  const visited = new Uint8Array(total)
+  const dists = new Float32Array(total)
+  const queue = new Int32Array(total)
+  let head = 0
+  let tail = 0
+
+  visited[seedIndex] = 1
+  dists[seedIndex] = 0
+  queue[tail++] = seedIndex
+
+  const tryVisit = (index: number) => {
+    if (visited[index]) return
+    const off = index * 4
+    if (out[off + 3] < 8) return
+    const dist = perceptualColorDistance(out[off], out[off + 1], out[off + 2], target[0], target[1], target[2])
+    if (dist <= limit) {
+      visited[index] = 1
+      dists[index] = dist
+      queue[tail++] = index
+    }
+  }
+
+  while (head < tail) {
+    const index = queue[head++]
+    const x = index % width
+    const y = (index - x) / width
+    if (x > 0) tryVisit(index - 1)
+    if (x + 1 < width) tryVisit(index + 1)
+    if (y > 0) tryVisit(index - width)
+    if (y + 1 < height) tryVisit(index + width)
+  }
+
+  let erasedPixels = 0
+  for (let i = 0; i < tail; i += 1) {
+    const index = queue[i]
+    const off = index * 4
+    const dist = dists[index]
+    if (dist <= tolerance || feather === 0) {
+      out[off + 3] = 0
+      erasedPixels += 1
+    } else {
+      const t = clamp((dist - tolerance) / feather, 0, 1)
+      const smooth = t * t * (3 - 2 * t)
+      const nextAlpha = clampByte(out[off + 3] * smooth)
+      if (nextAlpha < out[off + 3]) erasedPixels += 1
+      out[off + 3] = nextAlpha
+      if (nextAlpha > 0 && nextAlpha < 255) {
+        const a = Math.max(nextAlpha / 255, 0.28)
+        out[off] = clampByte((out[off] - target[0] * (1 - a)) / a)
+        out[off + 1] = clampByte((out[off + 1] - target[1] * (1 - a)) / a)
+        out[off + 2] = clampByte((out[off + 2] - target[2] * (1 - a)) / a)
+      }
+    }
+  }
+  return { rgba: out, width, height, erasedPixels }
+}
+
+export interface AlphaBrushStrokeOptions {
+  mode: 'erase' | 'restore'
+  /** Brush radius in image pixels. */
+  radius: number
+  /** 0 (very soft) to 1 (hard edge), default 0.72. */
+  hardness?: number
+}
+
+/**
+ * Paint a smooth circular erase or restore stroke in place on `rgba` along the
+ * segment `from → to`. In 'restore' mode, both RGB and alpha are blended back
+ * from `originalRgba` so accidentally removed details recover cleanly.
+ */
+export function paintAlphaBrushStroke(
+  rgba: Uint8ClampedArray,
+  originalRgba: Uint8ClampedArray | null,
+  width: number,
+  height: number,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  options: AlphaBrushStrokeOptions,
+): void {
+  const radius = Math.max(1, options.radius)
+  const hardness = clamp(options.hardness ?? 0.72, 0.05, 1)
+  const inner = radius * hardness
+  const featherSpan = Math.max(0.5, radius - inner)
+
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const dist = Math.hypot(dx, dy)
+  const steps = Math.max(1, Math.ceil(dist / Math.max(1, radius * 0.25)))
+
+  for (let s = 0; s <= steps; s += 1) {
+    const t = steps === 0 ? 0 : s / steps
+    const cx = from.x + dx * t
+    const cy = from.y + dy * t
+    const x0 = Math.max(0, Math.floor(cx - radius))
+    const x1 = Math.min(width - 1, Math.ceil(cx + radius))
+    const y0 = Math.max(0, Math.floor(cy - radius))
+    const y1 = Math.min(height - 1, Math.ceil(cy + radius))
+
+    for (let y = y0; y <= y1; y += 1) {
+      const py = y - cy
+      for (let x = x0; x <= x1; x += 1) {
+        const px = x - cx
+        const r = Math.hypot(px, py)
+        if (r > radius) continue
+        const strength = r <= inner ? 1 : 1 - (r - inner) / featherSpan
+        const weight = strength * strength * (3 - 2 * strength)
+        const off = (y * width + x) * 4
+        if (options.mode === 'erase') {
+          const nextAlpha = clampByte(rgba[off + 3] * (1 - weight))
+          if (nextAlpha < rgba[off + 3]) rgba[off + 3] = nextAlpha
+        } else if (originalRgba) {
+          const origA = originalRgba[off + 3]
+          const nextA = clampByte(rgba[off + 3] + (origA - rgba[off + 3]) * weight)
+          if (nextA > rgba[off + 3]) {
+            rgba[off] = originalRgba[off]
+            rgba[off + 1] = originalRgba[off + 1]
+            rgba[off + 2] = originalRgba[off + 2]
+            rgba[off + 3] = nextA
+          }
+        }
+      }
+    }
+  }
+}
