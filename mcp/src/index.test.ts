@@ -3,7 +3,7 @@
 // zod argument parsing, JSON result payloads). render_document, render_markdown
 // and check_document need a browser and are covered by the pipeline test instead.
 
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
@@ -27,8 +27,8 @@ async function call<T = Record<string, unknown>>(client: Client, name: string, a
   return parseContent((await client.callTool({ name, arguments: args })) as Content) as T
 }
 
-async function connect(): Promise<Client> {
-  const server: McpServer = createDingcardServer()
+async function connect(root?: string): Promise<Client> {
+  const server: McpServer = createDingcardServer(root)
   const client = new Client({ name: 'dingcard-mcp-test', version: '0.0.0' })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)])
@@ -258,8 +258,10 @@ describe('dingcard-mcp tool layer', () => {
     await client.close()
   })
 
-  test('create → inspect → apply_actions round trip, passing the documentId the server keeps', async () => {
-    const client = await connect()
+  test('create → inspect → apply_actions round trip, passing the documentId the server keeps', async ({ onTestFinished }) => {
+    const root = mkdtempSync(path.join(tmpdir(), 'dingcard-doc-'))
+    onTestFinished(() => rmSync(root, { force: true, recursive: true }))
+    const client = await connect(root)
 
     const created = await call<{ workspace: string; documentId: string; version: number; slides: Array<{ id: string; name: string }>; document?: unknown }>(
       client, 'create_document_from_template', { templateId: 'editorial-freeform' },
@@ -294,11 +296,20 @@ describe('dingcard-mcp tool layer', () => {
       client, 'get_document', { documentId: created.documentId },
     )
     expect(fetched.document.slides[0].nodes.find((node) => node.id === titleNode!.id)?.text).toBe('AI 改写的标题')
-    const file = path.join(mkdtempSync(path.join(tmpdir(), 'dingcard-doc-')), 'deck', 'cards.json')
+    const file = path.join(root, 'deck', 'cards.json')
     const written = await call<{ ok: boolean; path: string; bytes: number }>(client, 'get_document', { documentId: created.documentId, path: file })
     expect(written).toMatchObject({ ok: true, path: file })
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(fetched.document)
 
+    expect((await call(client, 'get_document', { documentId: created.documentId, path: file })).ok).toBe(false)
+    expect((await call(client, 'get_document', { documentId: created.documentId, path: '../outside.json' })).ok).toBe(false)
+    const elsewhere = mkdtempSync(path.join(tmpdir(), 'dingcard-other-'))
+    onTestFinished(() => rmSync(elsewhere, { force: true, recursive: true }))
+    symlinkSync(elsewhere, path.join(root, 'linked'), 'junction')
+    expect((await call(client, 'get_document', { documentId: created.documentId, path: 'linked/document.json' })).ok).toBe(false)
+    expect((await call(client, 'get_document', { documentId: created.documentId, path: 'readme.txt' })).ok).toBe(false)
+    writeFileSync(path.join(elsewhere, 'deck.json'), JSON.stringify(fetched.document))
+    expect((await call(client, 'validate_document', { documentPath: 'linked/deck.json' })).ok).toBe(false)
     // A file comes back in by documentPath, kept under a new id.
     const reopened = await call<{ ok: boolean; documentId: string; version: number }>(client, 'validate_document', { documentPath: file })
     expect(reopened.ok).toBe(true)
@@ -669,6 +680,8 @@ describe('dingcard-mcp tool layer', () => {
     const opened = await call<{ ok: boolean; url: string; documentUrl: string; appUrl: string; opened: boolean; documentId: string }>(
       client, 'open_in_editor', { documentId: created.documentId, title: '编辑部试稿', open: false },
     )
+    const invalid = await client.callTool({ name: 'open_in_editor', arguments: { documentId: created.documentId, appUrl: 'file:///', open: false } })
+    expect(invalid.isError).toBe(true)
     expect(opened).toMatchObject({ ok: true, opened: false, appUrl: 'http://127.0.0.1:5173', documentId: created.documentId })
     const link = new URL(opened.url)
     expect(link.origin).toBe('http://127.0.0.1:5173')

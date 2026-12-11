@@ -67,6 +67,7 @@ async function main() {
   })
   let body = await r.json()
   check('register returns user + token', r.ok && body.token && body.user?.id, body)
+  const imageCookie = r.headers.get('set-cookie')?.split(';')[0]
   const token = body.token
   const auth = { authorization: `Bearer ${token}` }
 
@@ -296,8 +297,12 @@ async function main() {
     path.basename(new URL(aliceImage.url, base).pathname),
   )
 
-  r = await fetch(`${base}${aliceImage.url}`)
+  r = await fetch(`${base}${aliceImage.url}`, { headers: auth })
   check('uploaded image URL is served by Fastify', r.status === 200, r.status)
+  r = await fetch(`${base}${aliceImage.url}`, { headers: { cookie: imageCookie } })
+  check('browser media cookie can read the owner image', r.ok && r.headers.get('cache-control')?.includes('no-store'))
+  r = await fetch(`${base}/api/drafts`, { headers: { authorization: 'Bearer ' + imageCookie.split('=')[1] } })
+  check('media cookie cannot be reused as an API credential', r.status === 401)
 
   r = await fetch(`${base}/api/images/retain`, {
     method: 'POST',
@@ -403,7 +408,7 @@ async function main() {
   const shareHtml = await r.text()
   check(
     'public share page renders the page image',
-    r.status === 200 && shareHtml.includes('早餐分享') && shareHtml.includes(uploaded.body.url),
+    r.status === 200 && shareHtml.includes('早餐分享') && shareHtml.includes(`${sharePagePath}/images/0`) && !shareHtml.includes(uploaded.body.url),
     r.status,
   )
   check(
@@ -415,6 +420,13 @@ async function main() {
       && shareHtml.includes('id="pager"'),
     'og/twitter meta, expiry line, save buttons, pager',
   )
+
+  r = await fetch(`${base}${sharePagePath}/images/0`)
+  check('share image is available while active and cannot be cached', r.ok && r.headers.get('cache-control')?.includes('no-store'))
+  r = await fetch(`${base}${uploaded.body.url}`)
+  check('direct upload requires its owner', r.status === 401)
+  r = await fetch(`${base}${uploaded.body.url}`, { headers: bobAuth })
+  check('another account cannot read original', r.status === 404)
 
   r = await fetch(`${base}/api/shares`, { headers: bobAuth })
   const bobShares = await r.json()
@@ -431,6 +443,8 @@ async function main() {
 
   r = await fetch(`${base}${sharePagePath}`)
   check('revoked share page answers 404', r.status === 404, r.status)
+  r = await fetch(`${base}${sharePagePath}/images/0`)
+  check('revoked share image answers 404', r.status === 404)
 
   // --- same-user concurrent uploads cannot both pass a stale quota check ---
   r = await fetch(`${base}/api/auth/register`, {
@@ -451,7 +465,7 @@ async function main() {
     concurrentStatuses,
   )
 
-  r = await fetch(`${base}${uploaded.body.url}`)
+  r = await fetch(`${base}${uploaded.body.url}`, { headers: auth })
   check('alice existing small-image flow still serves the surviving upload', r.status === 200, r.status)
 
   // --- API tokens: mint with the session, use scoped, revoke ---

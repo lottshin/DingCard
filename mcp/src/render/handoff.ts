@@ -81,6 +81,11 @@ export async function handOff(document: FreeformDocument, options: { title?: str
     throw error
   })
   const server = await running
+  const editor = new URL(options.appUrl?.trim() || process.env.DINGCARD_APP_URL?.trim() || server.origin)
+  if (!['http:', 'https:'].includes(editor.protocol) || editor.username || editor.password || editor.search || editor.hash) {
+    throw new Error('编辑器地址必须是 HTTP(S) 网页地址，不含账号、查询参数或片段')
+  }
+  const appUrl = editor.href.replace(/\/+$/, '')
   const token = randomUUID()
   server.documents.set(token, JSON.stringify(document))
   while (server.documents.size > KEPT_DOCUMENTS) {
@@ -88,7 +93,6 @@ export async function handOff(document: FreeformDocument, options: { title?: str
     if (oldest === undefined) break
     server.documents.delete(oldest)
   }
-  const appUrl = (options.appUrl?.trim() || process.env.DINGCARD_APP_URL?.trim() || server.origin).replace(/\/+$/, '')
   const documentUrl = `${server.origin}/documents/${token}.json`
   const query = new URLSearchParams({ url: documentUrl })
   if (options.title?.trim()) query.set('title', options.title.trim())
@@ -100,7 +104,7 @@ export function openInBrowser(url: string): boolean {
   const [command, args] = process.platform === 'darwin'
     ? ['open', [url]]
     : process.platform === 'win32'
-      ? ['cmd', ['/c', 'start', '""', url.replace(/&/g, '^&')]]
+      ? ['explorer.exe', [url]]
       : ['xdg-open', [url]]
   try {
     const child = spawn(command, args as string[], { detached: true, stdio: 'ignore' })

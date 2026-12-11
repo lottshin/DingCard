@@ -164,31 +164,42 @@ export default async function stockRoutes(fastify, options = {}) {
     } catch {
       return reply.code(502).send(DOWNLOAD_ERROR)
     }
-    if (!response.ok) return reply.code(502).send(DOWNLOAD_ERROR)
+    if (!response.ok) {
+      await response.body?.cancel()
+      return reply.code(502).send(DOWNLOAD_ERROR)
+    }
 
     const contentType = (response.headers.get('content-type') || '')
       .split(';', 1)[0].trim().toLowerCase()
     const mime = contentType === 'image/jpg' ? 'image/jpeg' : contentType
     const ext = MIME_EXT[mime]
     if (!ext) {
+      await response.body?.cancel()
       return reply.code(415).send({ error: '图库返回了不支持的图片格式', code: 'STOCK_UNSUPPORTED_TYPE' })
     }
 
     // The declared length lets oversized files be rejected without buffering
-    // them; the actual buffer is re-checked after the download.
+    // them; count streamed bytes as well when the header is absent or inaccurate.
     const declaredBytes = Number(response.headers.get('content-length'))
     if (Number.isFinite(declaredBytes) && declaredBytes > routeConfig.maxUploadBytes) {
+      await response.body?.cancel()
       return reply.code(413).send({ error: '图片过大', code: 'STOCK_IMAGE_TOO_LARGE' })
     }
 
     let buf
     try {
-      buf = Buffer.from(await response.arrayBuffer())
+      const chunks = []
+      let length = 0
+      for await (const chunk of response.body) {
+        length += chunk.byteLength
+        if (length > routeConfig.maxUploadBytes) {
+          return reply.code(413).send({ error: '图片过大', code: 'STOCK_IMAGE_TOO_LARGE' })
+        }
+        chunks.push(chunk)
+      }
+      buf = Buffer.concat(chunks, length)
     } catch {
       return reply.code(502).send(DOWNLOAD_ERROR)
-    }
-    if (buf.length > routeConfig.maxUploadBytes) {
-      return reply.code(413).send({ error: '图片过大', code: 'STOCK_IMAGE_TOO_LARGE' })
     }
 
     const userId = request.user.sub

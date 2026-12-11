@@ -25,6 +25,7 @@ import type { FreeformDocument } from '../../../src/freeform/types'
 import type { HtmlImportNote } from '../../../src/freeform/htmlImport'
 import { isMarkdownDocument } from '../../../src/drafts'
 import { gridCells, isGridPage } from '../../../src/exportGrid'
+import { installOfflineRoutes, type OfflineRenderPolicy } from './offlineRender'
 import { BrowserPool } from './browserPool'
 import { createStaticServer } from './staticServer'
 import { createCutoutAssetHandler, cutoutRuntimeEnvConfig } from './cutoutCache'
@@ -72,6 +73,9 @@ export type RenderResult =
   | { ok: false; error: string }
 
 export interface RenderOptions {
+  /** Offline browser context for documents submitted to the HTTP service. */
+  serverRender?: OfflineRenderPolicy
+  maxPages?: number
   outputDir: string
   baseName?: string
   slideIds?: string[]
@@ -191,23 +195,35 @@ function containerLaunchArgs() {
     : []
 }
 
-async function launchBrowser() {
+async function launchBrowser(restricted = false) {
+  const args = containerLaunchArgs()
+  const env: Record<string, string> = {}
+  if (restricted) {
+    for (const key of ['PATH', 'HOME', 'TMPDIR', 'TMP', 'TEMP', 'SystemRoot', 'LANG', 'LC_ALL', 'FONTCONFIG_PATH']) {
+      if (process.env[key]) env[key] = process.env[key]!
+    }
+    args.push('--disable-background-networking', '--dns-prefetch-disable', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp')
+  }
+  const launch = {
+    headless: true, args,
+    ...(restricted ? { env, chromiumSandbox: process.env.DINGCARD_IMAGE !== '1' } : {}),
+  }
   const chromePath = process.env.DINGCARD_CHROME_PATH?.trim()
   if (chromePath) {
     try {
-      return await chromium.launch({ executablePath: chromePath, headless: true, args: containerLaunchArgs() })
+      return await chromium.launch({ executablePath: chromePath, ...launch })
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       console.error(`[dingcard-mcp] DINGCARD_CHROME_PATH=${chromePath} 启动失败（${reason}），回退系统 Chrome`)
     }
   }
   try {
-    return await chromium.launch({ channel: 'chrome', headless: true, args: containerLaunchArgs() })
+    return await chromium.launch({ channel: 'chrome', ...launch })
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     console.error(`[dingcard-mcp] 系统 Chrome 不可用（${reason}），尝试默认 Chromium`)
     try {
-      return await chromium.launch({ headless: true, args: containerLaunchArgs() })
+      return await chromium.launch(launch)
     } catch {
       throw new Error(
         '无可用浏览器：渲染需要系统安装的 Google Chrome（推荐），'
@@ -299,7 +315,7 @@ export interface CutoutPageData {
 
 type RenderPayload =
   | { document: unknown; inspect?: boolean; output?: RenderPageOutput }
-  | { markdown: unknown }
+  | { markdown: unknown; maxPages?: number }
   | { html: { source: string; width?: number; height?: number } }
   | { cutout: CutoutRenderPayload }
 
@@ -323,27 +339,30 @@ type PageResult = {
 }
 
 const sharedBrowser = new BrowserPool<Browser>(launchBrowser)
+const offlineBrowser = new BrowserPool<Browser>(() => launchBrowser(true))
 
 /** Close the shared headless browser (if running) and cancel its idle timer. */
 export async function closeSharedBrowser(): Promise<void> {
-  await sharedBrowser.close()
+  await Promise.all([sharedBrowser.close(), offlineBrowser.close()])
 }
 
-async function runInBrowser(payload: RenderPayload, port: number): Promise<PageResult> {
-  const source = fontsSource()
-  return sharedBrowser.withBrowser(async (browser) => {
+async function runInBrowser(payload: RenderPayload, port: number, policy?: OfflineRenderPolicy): Promise<PageResult> {
+  const restricted = policy !== undefined
+  const source = restricted ? null : fontsSource()
+  return (restricted ? offlineBrowser : sharedBrowser).withBrowser(async (browser) => {
     // Each call gets a fresh BrowserContext so storage, routes and memory stay isolated.
     // The font fetcher must open its helper page on `browser` (its own BrowserContext),
     // not inside `context`: a second tab in the same BrowserContext backgrounds `page`
     // and triggers Chromium's background requestAnimationFrame throttling.
-    const context = await browser.newContext()
+    const context = await browser.newContext(restricted ? { offline: true, serviceWorkers: 'block', acceptDownloads: false } : {})
     const fetcher = browserFetcher(browser)
     const fonts = new WebFontRoutes(new FontCache(fontCacheDir()), fetcher.fetch, source)
     const page = await context.newPage()
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(String(error)))
     try {
-      await fonts.install(page)
+      const checkImages = policy ? await installOfflineRoutes(context, port, policy) : null
+      if (!policy) await fonts.install(page)
       // The callback and evaluate bodies below run inside the browser page; use
       // globalThis so this Node module needs no DOM type library.
       await page.addInitScript(
@@ -365,8 +384,9 @@ async function runInBrowser(payload: RenderPayload, port: number): Promise<PageR
       const raw = (await page.evaluate(
         () => (globalThis as unknown as Record<string, unknown>).__DINGCARD_RENDER_RESULT__,
       )) as PageResult
+      checkImages?.()
       if (!raw || raw.ok !== true) throw new Error(raw?.error ?? '渲染页未返回结果')
-      const fallback = fonts.fallback(payloadFontStacks(payload))
+      const fallback = restricted ? undefined : fonts.fallback(payloadFontStacks(payload))
       return fallback ? { ...raw, fonts: fallback } : raw
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error)
@@ -380,8 +400,8 @@ async function runInBrowser(payload: RenderPayload, port: number): Promise<PageR
   })
 }
 
-async function renderInBrowser(payload: RenderPayload, port: number): Promise<{ slides: RenderPageSlide[]; long?: RenderPageLong; fonts?: FontFallback }> {
-  const result = await runInBrowser(payload, port)
+async function renderInBrowser(payload: RenderPayload, port: number, policy?: OfflineRenderPolicy): Promise<{ slides: RenderPageSlide[]; long?: RenderPageLong; fonts?: FontFallback }> {
+  const result = await runInBrowser(payload, port, policy)
   if (!result.slides) throw new Error('渲染页未返回页面')
   return { slides: result.slides, long: result.long, fonts: result.fonts }
 }
@@ -578,7 +598,7 @@ async function runRender(
 
   const server = await createStaticServer(distDir)
   try {
-    const { slides: rendered, long, fonts } = await renderInBrowser(payload, server.port)
+    const { slides: rendered, long, fonts } = await renderInBrowser(payload, server.port, options.serverRender)
     if (rendered.length === 0) {
       return { ok: false, error: '没有可渲染的页面' }
     }
@@ -654,7 +674,7 @@ export async function renderMarkdownDocument(
   }
   // Page count is only known after in-browser pagination: write whatever
   // pages the render page produced, in produced order.
-  return runRender({ markdown: value }, null, options)
+  return runRender({ markdown: value, maxPages: options.maxPages }, null, options)
 }
 
 export interface CutoutOptions {

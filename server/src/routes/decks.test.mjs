@@ -293,3 +293,25 @@ test('POST renders decks one at a time per process', async (t) => {
   assert.equal(second.statusCode, 200)
   assert.equal(peak, 1)
 })
+
+test('bounds the render queue and releases slots after failure', async t => {
+  let release
+  let entered
+  const started = new Promise(resolve => { entered = resolve })
+  const gate = new Promise(resolve => { release = resolve })
+  const app = await buildApp(t, { renderDeck: async () => {
+    entered()
+    await gate
+    throw new Error('render failed')
+  } })
+  const submit = () => app.inject({ method: 'POST', url: '/api/decks', payload: { document: documentWithPages(1) } })
+  const batch = Array.from({ length: 5 }, () => submit().then(result => result.statusCode))
+  try {
+    await started
+    assert.equal(await Promise.race(batch), 429)
+  } finally {
+    release()
+  }
+  assert.deepEqual((await Promise.all(batch)).sort(), [429, 500, 500, 500, 500])
+  assert.equal((await submit()).statusCode, 500)
+})

@@ -19,7 +19,7 @@ const MIME_EXT = {
 }
 const MAX_RETAINED_PATHS = 500
 
-function requestOrigin(request) {
+export function requestOrigin(request) {
   const host = request.headers.host
   if (typeof host !== 'string' || host.trim() === '') return null
 

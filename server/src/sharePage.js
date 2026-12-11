@@ -7,6 +7,8 @@
 // share answers 410, an unknown or revoked one 404; both render the same
 // plain shell so the page never leaks whether a token ever existed.
 
+import { sendManagedImage } from './managedImage.js'
+import { config } from './config.js'
 import { stmts } from './db.js'
 
 const PAGE_CSS = `
@@ -207,8 +209,20 @@ export function registerSharePage(app, options = {}) {
   const renderMissing = options.renderMissingPage
     ?? (() => statePage('分享不存在', '链接不正确，或分享已被撤销'))
 
+  app.get('/share/:token/images/:position', async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store')
+    const { token, position } = request.params
+    if (!/^\d{1,2}$/.test(position) || token.length > 64) return reply.code(404).send()
+    const share = routeStmts.shareByToken.get(token)
+    if (!share) return reply.code(404).send()
+    if (!Number.isFinite(share.expires_at) || share.expires_at <= now()) return reply.code(410).send()
+    const image = routeStmts.shareImages.all(share.id)[Number(position)]
+    if (!image) return reply.code(404).send()
+    return sendManagedImage(reply, image.image_path, options.config ?? config)
+  })
+
   app.get('/share/:token', async (request, reply) => {
-    reply.header('X-Robots-Tag', 'noindex')
+    reply.header('X-Robots-Tag', 'noindex').header('Cache-Control', 'private, no-store').header('Referrer-Policy', 'no-referrer')
     const token = request.params.token
     if (typeof token !== 'string' || token === '' || token.length > 64) {
       reply.code(404).type('text/html; charset=utf-8').send(renderMissing())
@@ -225,7 +239,7 @@ export function registerSharePage(app, options = {}) {
       return
     }
 
-    const imagePaths = routeStmts.shareImages.all(row.id).map((image) => image.image_path)
+    const imagePaths = routeStmts.shareImages.all(row.id).map((_, index) => `/share/${encodeURIComponent(token)}/images/${index}`)
     if (imagePaths.length === 0) {
       reply.code(404).type('text/html; charset=utf-8').send(renderMissing())
       return

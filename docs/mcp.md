@@ -50,8 +50,8 @@ server_projects（list / open / save：人在编辑器里存的作品载入，�
 ## 文档句柄
 
 - 创建或修改自由画布文档的工具（`create_document_from_*`、`validate_document`、`apply_actions`、`check_document` 的 `fix`）把结果保存在服务端，返回 `documentId`（形如 `doc_1a2b3c4d5e6f`）和 `version`；默认不再附上整份文档，要的话传 `includeDocument: true`，或用 `get_document` 取。
-- 需要文档的工具都接受三种写法之一：`documentId`（推荐）、`document`（整份 JSON）、`documentPath`（JSON 文件路径，`~` 会展开）。用 `documentId` 修改时就地更新这份文档；传 `document` / `documentPath` 时另存为一份新文档。
-- 服务端最多保留 32 份文档（最久没用的先清掉），重启后清空。要长期保存，用 `get_document` 的 `path` 写成文件。
+- 需要文档的工具都接受三种写法之一：`documentId`（推荐）、`document`（整份 JSON）、`documentPath`（文档目录内的 JSON 文件路径）。用 `documentId` 修改时就地更新这份文档；传 `document` / `documentPath` 时另存为一份新文档。
+- 服务端最多保留 32 份文档（最久没用的先清掉），重启后清空。要长期保存，用 `get_document` 的 `path` 创建新文件。MCP 的文档读写目录默认是工作目录下的 `.dingcard-documents`，可用环境变量 `DINGCARD_DOCUMENT_DIR` 指定专用目录。相对路径以此目录为起点。导出同名文件时请换一个名字。
 
 ## 本机图片
 

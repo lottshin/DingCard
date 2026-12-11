@@ -120,7 +120,7 @@ Tool descriptions stay intentionally compact to keep context usage low; full sch
 
 ## Document Handles & Local Images
 
-- **Handles**: Creation and editing tools store up to 32 active documents in memory (LRU) and return `{ documentId, version }`. Tools accept `documentId` (recommended), inline `document` JSON, or `documentPath` (`~` expanded).
+- **Handles**: Creation and editing tools store up to 32 active documents in memory (LRU) and return `{ documentId, version }`. Tools accept `documentId` (recommended), inline `document` JSON, or `documentPath` (a JSON file inside the document directory).
 - **Local images**: Any `src` on an image node, shape image fill, or slide background can be a local path (`/path/to/photo.jpg`, `~/Pictures/a.png`, `./cover.webp`, or `file://…`). The server embeds PNG, JPEG, GIF, WebP, AVIF, and SVG files (up to 20 MB each) as data URLs so exported JSON stays portable.
 
 ---
@@ -168,3 +168,5 @@ npm --prefix mcp test  # fast unit suite
 - `create_document_from_html` renders HTML inside a script-disabled sandboxed frame (scripts and event handlers are stripped; only explicitly referenced local images/stylesheets are read).
 - `stdout` is strictly reserved for JSON-RPC messages; all logs and diagnostics go to `stderr`.
 - Without `DINGCARD_SERVER_URL`, the server never talks to any DingCard backend (only optional web-font fetches cached locally, with a 10s fallback to system fonts).
+
+The MCP document directory defaults to `.dingcard-documents` under the working directory. Set `DINGCARD_DOCUMENT_DIR` to select a dedicated directory. The `get_document` tool creates new JSON files there and preserves existing files.

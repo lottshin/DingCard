@@ -41,7 +41,7 @@
 │  Fastify 单进程                                      │
 │   ├── SPA 前端静态文件                                │
 │   ├── /api 认证、草稿和图片接口                       │
-│   └── /uploads 图片静态文件                           │
+│   └── /uploads 所有者图片接口                           │
 │                                                      │
 │  SQLite 数据库 /data                                  │
 │  上传目录       /data/uploads                         │
@@ -188,7 +188,7 @@ POST /api/images/retain   { urls: string[] }          → { retained: number }
 - retain 的 `urls` 不是数组时返回 400 + `INVALID_IMAGE_RETAIN_REQUEST`；单次托管路径超过 500 条时返回 400 + `IMAGE_RETAIN_LIMIT_EXCEEDED`；任一路径不存在或不属于当前用户时整批返回 409 + `IMAGE_RETAIN_CONFLICT`，不会部分续租。
 - 同一用户的草稿写入/删除、retain、上传共用一把资源锁。上传临界区完整覆盖“GC → 配额检查 → 文件持久化 → SQLite insert”，避免并发上传都基于旧配额通过；删除草稿后也在同一锁内触发 GC。
 - **降采样仍在前端做**（现有 `downscaleDataUrl` 保留）：Markdown 粘图默认限制到 1200px，自由编辑图片与形状填充限制到 1800px，上传前先缩图以节省带宽和磁盘。
-- 图片按 `/uploads/<id>.jpg` 存盘,`url` 直接可作 `<img src>`。Fastify static 在开发、联调和生产都提供该路径。
+- 原图路径 `/uploads/<id>.jpg` 由 Fastify 检查所有者凭证。浏览器的图片 Cookie 仅用于读取原图。公开分享使用 `/share/<token>/images/<position>`，每次读取都检查撤销和到期状态。
 
 ### 在线图库
 ```
