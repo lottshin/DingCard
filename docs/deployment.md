@@ -4,7 +4,7 @@
 
 这份文档用于部署叮卡的完整前后端。只需要前端时，使用 README「在线使用」一节的 Vercel 按钮即可，不必准备服务器。
 
-Docker Compose 会启动一个 `app` 容器。容器内的 Fastify 直接提供前端页面、`/uploads` 图片和 `/api` 接口。`db` 卷保存 SQLite 数据库，`uploads` 卷保存上传图片。
+Docker Compose 启动 `app` 和 `renderer` 两个容器。`app` 内的 Fastify 直接提供前端页面、`/uploads` 图片和 `/api` 接口。`db` 卷保存 SQLite 数据库，`uploads` 卷保存上传图片。
 
 ## 部署前准备
 
@@ -32,17 +32,22 @@ unset JWT_SECRET
 chmod 600 .env
 ```
 
-模板已经固定 `DINGCARD_VERSION=0.64.0`。先检查配置，再拉取预构建镜像并启动 `app`：
+模板中的 `DINGCARD_VERSION=0.64.0` 对应旧镜像，缺少新版入口。试用隔离功能时，在含有本改动的源码目录执行以下命令。两个服务共用刚构建的镜像。
 
 ```bash
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
 docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
-docker compose ps app
+docker compose build app
+docker compose up -d --no-build --pull never
+docker compose ps app renderer
 curl -f http://127.0.0.1:8080/api/health
 ```
 
-`docker compose pull` 返回非零时先停止部署，检查版本号、网络和 GHCR 包权限，解决后再重试。
+使用预构建镜像时，在 `.env` 中固定发行说明明确包含隔离功能的版本，执行 `docker compose pull`。启动前执行以下检查，确认镜像具备两个入口。
+
+```bash
+docker compose run --rm --no-deps --pull never --entrypoint node renderer -e "for (const f of ['src/isolatedApi.js', 'src/renderSupervisor.js']) require('node:fs').accessSync(f)"
+```
 
 健康检查应返回：
 
@@ -131,7 +136,7 @@ curl -f https://dingcard.example.com/api/health
 
 | 变量 | 用途 |
 |---|---|
-| `DINGCARD_VERSION` | GHCR 镜像版本，当前固定为 `0.64.0`。生产环境不要默认使用 `latest`。 |
+| `DINGCARD_VERSION` | 两个服务共用的镜像标签。本分支源码构建使用独立标签 `isolated-local`。 |
 | `JWT_SECRET` | JWT 签名密钥。必须随机生成，不要提交到 Git。 |
 | `WEB_PORT` | Compose 对外端口。接入 HTTPS 后使用 `127.0.0.1:8080`。 |
 | `JWT_EXPIRY` | 登录有效期，默认 `7d`。 |
@@ -139,7 +144,9 @@ curl -f https://dingcard.example.com/api/health
 | `MAX_UPLOAD_BYTES` | Fastify 接收的单张图片上限；修改后需要重建 `app`。 |
 | `DINGCARD_ADMIN_TOKEN` | 可选的管理员看板令牌。设置后打开 `/admin` 输入令牌即可查看实例总览（用户、作品、图片占用、分享链接、API 令牌的数量）；不设置则看板完全不注册。 |
 
-镜像自带无头 Chromium 与 CJK 字体：`POST /api/decks` 可以在服务端把一份自由画布文档 JSON 一步渲染成分享链接（接口契约见 `docs/backend-plan.md`），宿主机不需要装浏览器。渲染在容器内逐个排队，一台小机器同时只渲一份；内存余量建议 1 GB 以上。
+`POST /api/decks` 通过 Unix 套接字把本次文档及获准的图片交给 `renderer`。容器使用镜像内置的 Chromium 和 CJK 字体，仅有回环网络，根文件系统只读。数据库、上传卷及应用密钥仅供 `app` 使用。浏览器以 UID 65534 运行。每个任务结束后容器退出，由 Docker 重启，清空临时文件。默认上限为 2 GiB 内存、2 核 CPU 和 256 个进程，宿主还要为 API 和系统留出资源。
+
+`/api/health` 只检查 API。若导出返回 503，请用 `docker compose ps -a renderer` 和 `docker compose logs --tail=100 renderer` 检查。升级验收请用自己的账号分别导出自由画布和带自有上传图片的 Markdown 卡片。
 
 修改 `.env` 后先运行 `docker compose config --quiet`，再让容器读取新值：
 
@@ -191,14 +198,13 @@ ls -lh "$BACKUP_DIR"
 
 恢复会覆盖当前数据库和全部图片。先为当前数据再做一次备份，并确认目标目录同时包含两个归档文件。
 
-新服务器还没有 `app` 容器时，先执行：
+在新服务器上先恢复 `.env`，并按「首次部署」选定并准备兼容镜像。还没有 `app` 容器时，请先执行下面的命令。
 
 ```bash
-docker compose pull
-docker compose create --no-build app
+docker compose create --no-build --pull never app
 ```
 
-已有 `app` 容器时跳过上面两条命令。然后获取卷名并恢复归档：
+已有 `app` 容器时跳过上面这条命令。然后获取卷名并恢复归档。
 
 ```bash
 BACKUP_DIR="$(pwd)/backups/替换为备份目录"
@@ -217,7 +223,7 @@ test "$CONFIRM" = 'RESTORE'
 docker compose stop app
 docker run --rm -i -v "$DB_VOLUME:/target" alpine:3.22 sh -c 'rm -rf /target/* /target/.[!.]* /target/..?* && tar -xzf - -C /target' < "$BACKUP_DIR/db.tar.gz"
 docker run --rm -i -v "$UPLOADS_VOLUME:/target" alpine:3.22 sh -c 'rm -rf /target/* /target/.[!.]* /target/..?* && tar -xzf - -C /target' < "$BACKUP_DIR/uploads.tar.gz"
-docker compose start app
+docker compose up -d --no-build --pull never
 
 curl -f http://127.0.0.1:8080/api/health
 ```
@@ -226,16 +232,16 @@ curl -f http://127.0.0.1:8080/api/health
 
 ## 升级
 
-升级前先备份。先用当前版本的 Compose 配置停掉旧容器，再拉取新版代码和预构建镜像：
+先备份并确认目标源码包含隔离功能。以下命令从源码升级，保留原 Compose 项目名和数据卷。
 
 ```bash
 docker compose down --remove-orphans
 git pull --ff-only
-sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=0.64.0/' .env
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
 docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
-docker compose ps app
+docker compose build app
+docker compose up -d --no-build --pull never
+docker compose ps app renderer
 curl -f http://127.0.0.1:8080/api/health
 ```
 
@@ -246,11 +252,13 @@ curl -f http://127.0.0.1:8080/api/health
 需要验证本地修改或 GHCR 暂无目标版本时，可以从当前源码构建：
 
 ```bash
-docker compose up -d --build app
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
+docker compose build app
+docker compose up -d --no-build --pull never
 curl -f http://127.0.0.1:8080/api/health
 ```
 
-源码构建是单独的部署方式，不是镜像拉取失败后的自动回退。
+回滚到进程内渲染的旧版本前，在反向代理临时关闭 `POST /api/decks`（包括尾斜线），并确认应用端口只对代理开放。恢复兼容的新版本并验证导出后，再开放该接口。
 
 ## 日志和排查
 
@@ -279,10 +287,10 @@ docker compose up -d --force-recreate app
 
 ## 停止或卸载
 
-临时停止并保留数据：
+临时停止两个服务并保留数据：
 
 ```bash
-docker compose stop app
+docker compose stop app renderer
 ```
 
 移除容器和网络，但保留数据库与图片卷：

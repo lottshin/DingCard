@@ -53,7 +53,7 @@
 
 1. **不是死图，是活图层**：MCP 工具输出的是真实的文字、形状、图表、表格和 SVG 路径节点，调用 `open_in_editor` 就能在浏览器里接着改最后 10% 的细节。
 2. **真 Chrome 排版体检**：`check_document` 用导出时的真实字体渲染测量，自动找出裁字、重叠、低对比度（<4.5:1）、残留示例文字和大片意外留白；加 `fix: true` 自动把放不下的字缩到刚好放下。
-3. **本地优先、无厂商锁定**：开放 JSON 文档格式，纯浏览器即可离线使用；需要多端同步、图库搜索和手机扫码分享链接时，一个 Docker 容器即可自部署。
+3. **本地优先、无厂商锁定**：开放 JSON 文档格式，纯浏览器即可离线使用；需要多端同步、图库搜索和手机扫码分享链接时，可通过 Docker Compose 自部署。
 
 ## MCP 实拍输出
 
@@ -145,13 +145,7 @@
 
 ### Docker 部署
 
-需要真实账号、跨设备同步、服务端图片与手机扫码分享链接时，用单容器部署完整前后端（`linux/amd64` + `linux/arm64`）：
-
-```bash
-docker pull ghcr.io/lottshin/dingcard:0.64.0
-```
-
-`.env.example` 中的 `DINGCARD_VERSION=0.64.0` 固定使用已发布镜像：
+需要账号、跨设备同步和手机扫码分享时，Compose 会分别启动 `app` 和断网的 `renderer`。`.env.example` 中的 `DINGCARD_VERSION=0.64.0` 对应旧镜像 `ghcr.io/lottshin/dingcard:0.64.0`，缺少隔离服务的入口。在 Linux 上试用本版时，请从包含该改动的源码构建。
 
 ```bash
 git clone https://github.com/lottshin/DingCard.git
@@ -162,8 +156,10 @@ JWT_SECRET="$(openssl rand -hex 32)"
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=${JWT_SECRET}/" .env
 unset JWT_SECRET
 
-docker compose pull
-docker compose up -d --no-build
+chmod 600 .env
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
+docker compose build app
+docker compose up -d --no-build --pull never
 curl -f http://127.0.0.1:8080/api/health
 ```
 

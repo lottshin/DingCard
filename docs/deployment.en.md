@@ -2,7 +2,7 @@
 
 **English** · [简体中文](deployment.md)
 
-Deploy the full DingCard application (browser editor + Fastify API + SQLite + headless Chromium rendering) as a single Docker Compose service (`app`). One container serves the frontend, `/api`, and `/uploads`, persists data in named volumes (`db`, `uploads`), and requires no separate Nginx container or host browser.
+Deploy the full DingCard application with Docker Compose. The `app` service serves the frontend, `/api`, and `/uploads` and persists data in named volumes (`db`, `uploads`). The `renderer` service runs Chromium offline.
 
 Prebuilt multi-architecture images (`linux/amd64`, `linux/arm64`) are published to GHCR at `ghcr.io/lottshin/dingcard`.
 
@@ -23,17 +23,24 @@ unset JWT_SECRET
 chmod 600 .env
 ```
 
-`.env.example` pins a published release (`DINGCARD_VERSION=0.64.0`; avoid `latest` in production). Validate the config, pull the image, and start `app`:
+The published pin in `.env.example` (`DINGCARD_VERSION=0.64.0`) predates renderer isolation. In a checkout containing this change, build the shared image under a local tag.
 
 ```bash
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
 docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
-docker compose ps app
+docker compose build app
+docker compose up -d --no-build --pull never
+docker compose ps app renderer
 curl -f http://127.0.0.1:8080/api/health
 ```
 
-Expected health response:
+For a prebuilt deployment, set `DINGCARD_VERSION` to a published tag whose release notes include renderer isolation, then use `docker compose pull`. Before startup, verify that the image contains both entry points.
+
+```bash
+docker compose run --rm --no-deps --pull never --entrypoint node renderer -e "for (const f of ['src/isolatedApi.js', 'src/renderSupervisor.js']) require('node:fs').accessSync(f)"
+```
+
+Expected API health response:
 
 ```json
 {"ok":true}
@@ -114,7 +121,7 @@ See [`.env.example`](../.env.example) for the complete annotated list.
 
 | Variable | Purpose |
 | --- | --- |
-| `DINGCARD_VERSION` | Pinned GHCR image tag (currently `0.64.0`). Do not default to `latest`. |
+| `DINGCARD_VERSION` | Shared image tag for both services. This checkout uses `isolated-local` for source builds. |
 | `JWT_SECRET` | Random secret signing auth tokens. Required; never commit `.env`. |
 | `WEB_PORT` | Host port binding. Use `127.0.0.1:8080` behind a host reverse proxy. |
 | `JWT_EXPIRY` | Session token lifetime (default `7d`). |
@@ -123,7 +130,9 @@ See [`.env.example`](../.env.example) for the complete annotated list.
 | `DINGCARD_ADMIN_TOKEN` | Optional admin dashboard token. When set, `/admin` shows instance totals (users, drafts, uploads, shares, API tokens); when unset, `/admin` is not registered. |
 | `PIXABAY_KEY` / `UNSPLASH_KEY` / `PEXELS_KEY` | Optional stock-photo search keys (proxied server-side, never baked into the frontend). When all three are empty, stock search falls back to keyless CC0 Openverse. |
 
-The container bundles headless Chromium and CJK fonts so `POST /api/decks` can render and share freeform documents directly on the server. Renders run sequentially in a single queue; keep at least 1 GB of free RAM available.
+For `POST /api/decks`, the API sends the job and authorized image data over a Unix socket. The renderer has only loopback networking, a read-only root filesystem, bundled Chromium and CJK fonts. Only the API receives application secrets and mounts the database and uploads. Chromium runs as UID 65534. After every job Docker restarts the renderer and clears its temporary files. Budget for its 2 GiB memory, 2 CPU and 256 process limits plus the API and operating system.
+
+`/api/health` checks the API. For a render returning 503, inspect `docker compose ps -a renderer` and `docker compose logs --tail=100 renderer`. After upgrading, verify both a freeform export and a Markdown export referencing your own upload.
 
 Apply `.env` changes with:
 
@@ -168,8 +177,8 @@ Store `db.tar.gz`, `uploads.tar.gz`, and a protected copy of `.env` off-host.
 BACKUP_DIR="$(pwd)/backups/REPLACE_WITH_BACKUP_DIR"
 test -f "$BACKUP_DIR/db.tar.gz" && test -f "$BACKUP_DIR/uploads.tar.gz"
 
-# On a fresh host without an existing container, create it first:
-# docker compose pull && docker compose create --no-build app
+# On a fresh host, prepare the compatible image as in First Deployment, then run:
+# docker compose create --no-build --pull never app
 
 APP_ID="$(docker compose ps --all -q app)"
 DB_VOLUME="$(docker inspect "$APP_ID" --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}')"
@@ -178,7 +187,7 @@ UPLOADS_VOLUME="$(docker inspect "$APP_ID" --format '{{range .Mounts}}{{if eq .D
 docker compose stop app
 docker run --rm -i -v "$DB_VOLUME:/target" alpine:3.22 sh -c 'rm -rf /target/* /target/.[!.]* /target/..?* && tar -xzf - -C /target' < "$BACKUP_DIR/db.tar.gz"
 docker run --rm -i -v "$UPLOADS_VOLUME:/target" alpine:3.22 sh -c 'rm -rf /target/* /target/.[!.]* /target/..?* && tar -xzf - -C /target' < "$BACKUP_DIR/uploads.tar.gz"
-docker compose start app
+docker compose up -d --no-build --pull never
 curl -f http://127.0.0.1:8080/api/health
 ```
 
@@ -186,16 +195,16 @@ curl -f http://127.0.0.1:8080/api/health
 
 ## Upgrading
 
-Always back up first. Stop the old container before pulling updated Compose definitions (never pass `-v` or `--volumes`):
+Back up first. The commands below upgrade from source. Keep the Compose project name and volumes when replacing the old stack.
 
 ```bash
 docker compose down --remove-orphans
 git pull --ff-only
-sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=0.64.0/' .env
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
 docker compose config --quiet
-docker compose pull
-docker compose up -d --no-build
-docker compose ps app
+docker compose build app
+docker compose up -d --no-build --pull never
+docker compose ps app renderer
 curl -f http://127.0.0.1:8080/api/health
 ```
 
@@ -204,8 +213,12 @@ curl -f http://127.0.0.1:8080/api/health
 To test local changes or build an untagged commit directly:
 
 ```bash
-docker compose up -d --build app
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
+docker compose build app
+docker compose up -d --no-build --pull never
 curl -f http://127.0.0.1:8080/api/health
 ```
+
+Before rolling back to a release with in-process rendering, block `POST /api/decks` (including the trailing slash) at the reverse proxy and restrict direct API access. Reopen it after verifying exports on a compatible release.
 
 Online renders use bundled assets, system fonts, embedded images, and uploads owned by the caller. Embed external images before submitting the document. Original uploads require an owner session or an images-scoped bearer token. Forward both `/uploads/` and `/share/` to Fastify and disable public caching for these paths. Purge old image responses from CDN caches when upgrading.

@@ -85,6 +85,8 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 后端健康检查地址为 `http://127.0.0.1:3000/api/health`。
 
+单独启动 Fastify 时，账号、草稿、图片和已有分享均可联调。`POST /api/decks` 在线出图还需要一次性渲染服务。联调该接口时，按[部署指南](deployment.md)从当前源码构建并启动 `app` 和 `renderer`。缺少渲染服务时，这个接口返回 503。
+
 ### 数据与部署边界
 
 - 直跑后端默认把 SQLite 和上传文件写入 `server/data/`；可用 `DATA_DIR` 覆盖。

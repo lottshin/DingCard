@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end smoke for the single DingCard app container, including migration
-# from the legacy server/web topology. Every run uses isolated resources.
+# End-to-end smoke for the isolated rendering stack and legacy data migration.
+# Each run owns its Compose project, volumes and local smoke tag.
 set -u
 
 PROJECT="${COMPOSE_SMOKE_PROJECT:-dingcard-smoke-$$}"
@@ -53,7 +53,7 @@ EOF
 cleanup() {
   status=$?
   echo "=== 清理 ==="
-  if DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" down -v --remove-orphans >/dev/null 2>&1; then
+  if DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="127.0.0.1:$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" down -v --remove-orphans >/dev/null 2>&1; then
     echo "已清理 Compose 资源"
   else
     echo "  x Compose 资源清理失败" >&2
@@ -81,8 +81,10 @@ trap cleanup EXIT
 pass() { echo "  PASS $1"; }
 fail() { echo "  FAIL $1 <-- $2"; FAIL=1; }
 
-echo "=== build app image ==="
-if build_output=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" build app 2>&1); then
+echo "=== prepare app and renderer image ==="
+if [ -n "${COMPOSE_SMOKE_PUBLISHED_IMAGE:-}" ]; then
+  docker image tag "$COMPOSE_SMOKE_PUBLISHED_IMAGE" "$SMOKE_IMAGE" || exit 1
+elif build_output=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="127.0.0.1:$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" build app 2>&1); then
   printf '%s\n' "$build_output" | tail -4
 else
   printf '%s\n' "$build_output" | tail -4
@@ -112,9 +114,9 @@ fi
 legacy_reg=$(curl -sS --connect-timeout 2 --max-time 10 -X POST "$legacy_base/api/auth/register" -H 'content-type: application/json' \
   -d '{"username":"migration","password":"1234"}')
 legacy_token=$(printf '%s' "$legacy_reg" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{process.stdout.write(JSON.parse(s).token||'')}catch{}})")
-[ -n "$legacy_token" ] && pass "legacy account created" || fail "legacy registration" "$legacy_reg"
+[ -n "$legacy_token" ] && pass "legacy account created" || fail "legacy registration" "no token"
 
-node -e "require('fs').writeFileSync(process.argv[1],Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64'))" "$IMAGE_FILE"
+node -e "require('fs').writeFileSync(process.argv[1],Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAK0lEQVR4nGP4IbyKpohh1IJRC0YtGLVg1IJRC0YtGLVg1IJRC0YtGCoWAADxONRbJQr0lgAAAABJRU5ErkJggg==','base64'))" "$IMAGE_FILE"
 CURL_IMAGE_FILE="$IMAGE_FILE"
 if command -v cygpath >/dev/null 2>&1; then
   CURL_IMAGE_FILE="$(cygpath -w "$IMAGE_FILE")"
@@ -146,16 +148,19 @@ else
   exit "$FAIL"
 fi
 
-echo "=== start single app with migrated volumes ==="
-if up_output=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" up -d --no-build 2>&1); then
+echo "=== start app and renderer with migrated data ==="
+if up_output=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="127.0.0.1:$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" up -d --no-build --pull never 2>&1); then
   printf '%s\n' "$up_output" | tail -4
 else
   printf '%s\n' "$up_output" | tail -4
-  fail "single app startup" "docker compose failed"
+  fail "app/renderer startup" "docker compose failed"
   exit "$FAIL"
 fi
 
-APP_ID=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" ps -q app)
+APP_ID=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="127.0.0.1:$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" ps -q app)
+RENDERER_ID=$(DINGCARD_VERSION="$SMOKE_VERSION" WEB_PORT="127.0.0.1:$WEB_PORT" docker compose -p "$PROJECT" --env-file "$ENV_FILE" ps -q renderer)
+SMOKE_DIR="$(cd "$(dirname "$0")" && pwd)"
+node "$SMOKE_DIR/check-renderer-isolation.mjs" "$APP_ID" "$RENDERER_ID" || exit 1
 if [ -z "$APP_ID" ]; then
   fail "container lookup" "app container was not created"
   exit "$FAIL"
@@ -199,13 +204,13 @@ fi
 migration_login=$(curl -sS --connect-timeout 2 --max-time 10 -X POST "$base/api/auth/login" -H 'content-type: application/json' \
   -d '{"username":"migration","password":"1234"}')
 migration_token=$(printf '%s' "$migration_login" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{process.stdout.write(JSON.parse(s).token||'')}catch{}})")
-[ -n "$migration_token" ] && pass "migrated account can log in" || fail "migrated account" "$migration_login"
+[ -n "$migration_token" ] && pass "migrated account can log in" || fail "migrated account" "no token"
 
 migration_drafts=$(curl -sS --connect-timeout 2 --max-time 10 "$base/api/drafts" -H "authorization: Bearer $migration_token")
 migration_draft_ok=$(printf '%s' "$migration_drafts" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{const v=JSON.parse(s);process.stdout.write(v.some(d=>d.title==='Migration draft')?'true':'false')}catch{process.stdout.write('false')}})")
 [ "$migration_draft_ok" = true ] && pass "migrated draft is readable" || fail "migrated draft" "$migration_drafts"
 
-migration_image_code=$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' "$base$legacy_imgurl")
+migration_image_code=$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' -H "authorization: Bearer $migration_token" "$base$legacy_imgurl")
 [ "$migration_image_code" = 200 ] && pass "migrated upload is readable" || fail "migrated upload" "HTTP $migration_image_code"
 
 asset_path=$(node -e "const s=require('fs').readFileSync(process.argv[1],'utf8');const m=s.match(/(?:src|href)=[\"'](\/assets\/[^\"']+)[\"']/);if(m)process.stdout.write(m[1])" "$HOME_BODY_FILE")
@@ -219,7 +224,7 @@ fi
 reg=$(curl -sS --connect-timeout 2 --max-time 10 -X POST "$base/api/auth/register" -H 'content-type: application/json' \
   -d '{"username":"smoke","password":"1234"}')
 token=$(printf '%s' "$reg" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{process.stdout.write(JSON.parse(s).token||'')}catch{}})")
-[ -n "$token" ] && pass "registration returned a token" || fail "registration" "$reg"
+[ -n "$token" ] && pass "registration returned a token" || fail "registration" "no token"
 
 up=$(curl -sS --connect-timeout 2 --max-time 10 -X POST "$base/api/images" -H "authorization: Bearer $token" \
   -F "file=@$CURL_IMAGE_FILE;type=image/png;filename=smoke.png")
@@ -227,7 +232,9 @@ imgurl=$(printf '%s' "$up" | node -e "let s='';process.stdin.on('data',d=>s+=d);
 [ -n "$imgurl" ] && pass "upload returned $imgurl" || fail "upload" "$up"
 
 if [ -n "$imgurl" ]; then
-  image_code=$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' "$base$imgurl")
+  anon_code=$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' "$base$imgurl")
+  [ "$anon_code" = 401 ] && pass "original upload requires authentication" || fail "anonymous upload read" "HTTP $anon_code"
+  image_code=$(curl -sS --connect-timeout 2 --max-time 10 -o /dev/null -w '%{http_code}' -H "authorization: Bearer $token" "$base$imgurl")
   [ "$image_code" = 200 ] && pass "Fastify served the upload directly" || fail "uploaded image" "HTTP $image_code"
 fi
 
@@ -235,7 +242,22 @@ echo "=== deck render (server-side, the image's Chromium) ==="
 # deploy/smoke-deck.json is a one-page freeform document. If the document
 # schema ever rejects it, regenerate with the mcp outline creator:
 # createDocumentFromOutline('# 冒烟\n\n## 第一页\n\n- 你好容器', 'editorial-freeform').
-SMOKE_DIR="$(cd "$(dirname "$0")" && pwd)"
+restart_count() { docker inspect --format '{{.RestartCount}}' "$RENDERER_ID"; }
+wait_for_recycle() {
+  local previous="$1" deadline=$((SECONDS + 35)) current
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    current=$(restart_count) || return 1
+    if [ "$current" -gt "$previous" ] && docker exec "$RENDERER_ID" sh -c 'test -S /run/dingcard-render/worker.sock && test ! -e /tmp/dingcard-smoke-marker' 2>/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+mark_instance() {
+  docker exec -u 65534:65534 "$RENDERER_ID" sh -c 'touch /tmp/dingcard-smoke-marker && test ! -x /run/dingcard-render'
+}
+before=$(restart_count) && mark_instance || exit 1
 deck_body=$(node -e "const fs=require('fs');const document=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(JSON.stringify({document,title:'容器渲染',expiresInHours:6}))" "$SMOKE_DIR/smoke-deck.json")
 deck=$(curl -sS --connect-timeout 5 --max-time 180 -X POST "$base/api/decks" -H 'content-type: application/json' \
   -H "authorization: Bearer $token" -d "$deck_body")
@@ -251,9 +273,11 @@ if [ -n "$deck_url" ]; then
 fi
 
 echo "=== markdown deck render (server-side) ==="
+wait_for_recycle "$before" || { fail "freeform worker recycle" "restart or temporary cleanup failed"; exit 1; }
+before=$(restart_count) && mark_instance || exit 1
 # The same one-request render for a Markdown card envelope (what the Markdown
 # workspace and render_markdown use).
-md_body=$(node -e "process.stdout.write(JSON.stringify({document:{source:'# 容器冒烟\n\n第一页正文，验证 Markdown 管线。\n\n---\n\n第二页正文',platformId:'rednote',themeId:'light',fontFamily:'PingFang SC',radius:18,profile:{nickname:'冒烟',handle:'@smoke',location:'',avatarColor:'#26241f',avatarImage:null,verified:false,headerFirstPageOnly:false}},title:'容器 Markdown 渲染',expiresInHours:6}))")
+md_body=$(node -e "process.stdout.write(JSON.stringify({document:{source:'# 容器冒烟\n\n第一页正文，验证 Markdown 管线。\n\n![本次上传]('+process.argv[1]+')\n\n---\n\n第二页正文',platformId:'rednote',themeId:'light',fontFamily:'PingFang SC',radius:18,profile:{nickname:'冒烟',handle:'@smoke',location:'',avatarColor:'#26241f',avatarImage:null,verified:false,headerFirstPageOnly:false}},title:'容器 Markdown 渲染',expiresInHours:6}))" "$imgurl")
 md_deck=$(curl -sS --connect-timeout 5 --max-time 180 -X POST "$base/api/decks" -H 'content-type: application/json' \
   -H "authorization: Bearer $token" -d "$md_body")
 md_url=$(printf '%s' "$md_deck" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{try{process.stdout.write(JSON.parse(s).share.url||'')}catch{}})")
@@ -266,6 +290,19 @@ if [ -n "$md_url" ]; then
   md_page_code=$(curl -sS --connect-timeout 5 --max-time 10 -o /dev/null -w '%{http_code}' "$base$md_url")
   [ "$md_page_code" = 200 ] && pass "markdown deck share page is public" || fail "markdown deck share page" "HTTP $md_page_code"
 fi
+
+wait_for_recycle "$before" || { fail "Markdown worker recycle" "restart or temporary cleanup failed"; exit 1; }
+
+echo "=== renderer outage ==="
+docker stop -t 12 "$RENDERER_ID" >/dev/null || exit 1
+outage_code=$(curl -sS --connect-timeout 2 --max-time 175 -o /dev/null -w '%{http_code}' -X POST "$base/api/decks" \
+  -H 'content-type: application/json' -H "authorization: Bearer $token" -d "$deck_body")
+[ "$outage_code" = 503 ] && pass "renderer outage fails closed" || fail "deck during outage" "HTTP $outage_code"
+curl -fsS --max-time 5 "$base/api/health" >/dev/null && pass "API stays available" || fail "API during renderer outage" "unavailable"
+docker start "$RENDERER_ID" >/dev/null || exit 1
+recovery_code=$(curl -sS --connect-timeout 5 --max-time 180 -o /dev/null -w '%{http_code}' -X POST "$base/api/decks" \
+  -H 'content-type: application/json' -H "authorization: Bearer $token" -d "$deck_body")
+[[ "$recovery_code" = 2?? ]] && pass "render service recovered" || fail "render after recovery" "HTTP $recovery_code"
 
 echo "=== app maxUploadBytes ==="
 docker exec "$APP_ID" node -e "import('./src/config.js').then(m=>console.log(m.config.maxUploadBytes))" 2>&1 | tail -1

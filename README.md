@@ -53,7 +53,7 @@ Requires **Node.js 22+** and a local **Google Chrome** installation for headless
 
 1. **Same layers, human or AI**: MCP tools produce real text, shape, chart, table, and SVG path nodes rather than flattened images. `open_in_editor` hands the exact document to your browser so you can tweak the last 10% by hand.
 2. **Real Chrome layout checks**: `check_document` renders with the actual export fonts and flags clipped glyphs, overlapping text, low contrast (<4.5:1), leftover placeholder copy, and unintentional empty bands. With `fix: true`, overflowing text shrinks automatically.
-3. **Zero lock-in**: open JSON format, runs offline in the browser, or self-hosts as one Docker container (Fastify + SQLite) when you want accounts, cross-device sync, and mobile share links.
+3. **Zero lock-in**: open JSON format, runs offline in the browser, or self-hosts with Docker Compose (Fastify + SQLite and a separate renderer) when you want accounts, cross-device sync, and mobile share links.
 
 ## Made with DingCard MCP
 
@@ -145,7 +145,7 @@ Open the [live demo](https://dingcard.vercel.app) with zero setup—work stays i
 
 ### Docker (full app + accounts + share links)
 
-Deploy the Fastify + SQLite backend with bundled Chromium rendering in one container (`ghcr.io/lottshin/dingcard`, `linux/amd64` and `linux/arm64`). `.env.example` pins a published release via `DINGCARD_VERSION`:
+Compose runs Fastify and SQLite in `app` and Chromium in a separate, offline `renderer`. To try this source revision, build the shared image locally on Linux. The older published image pinned in `.env.example` lacks the required entry points.
 
 ```bash
 git clone https://github.com/lottshin/DingCard.git
@@ -156,8 +156,10 @@ JWT_SECRET="$(openssl rand -hex 32)"
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=${JWT_SECRET}/" .env
 unset JWT_SECRET
 
-docker compose pull
-docker compose up -d --no-build
+chmod 600 .env
+sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env
+docker compose build app
+docker compose up -d --no-build --pull never
 curl -f http://127.0.0.1:8080/api/health
 ```
 

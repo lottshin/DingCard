@@ -70,11 +70,11 @@ jobs:
       - run: npm --prefix mcp ci
       - run: npx playwright install --with-deps chrome
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - run: npm run build
+      - run: npm --prefix mcp run build
       - run: npm run test:e2e
         env:
           DINGCARD_FULL_E2E: "1"
-      - run: npm run build
-      - run: npm --prefix mcp run build
       # Render as the image does: PingFang SC (Apple only) set in Noto Sans CJK SC.
       - run: sudo cp deploy/fontconfig.conf /etc/fonts/local.conf
       - run: npm --prefix mcp run test:render

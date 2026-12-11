@@ -150,78 +150,42 @@ jobs:
 
   smoke:
     needs: publish
-    permissions: {}
-    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: linux/amd64
-            arch: amd64
+            runner: ubuntu-24.04
           - platform: linux/arm64
-            arch: arm64
+            runner: ubuntu-24.04-arm
     env:
       IMAGE: ${{ needs.publish.outputs.image }}
       VERSION: ${{ needs.publish.outputs.version }}
       PLATFORM: ${{ matrix.platform }}
-      CONTAINER_NAME: dingcard-smoke-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-      VOLUME_NAME: dingcard-smoke-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: docker/setup-qemu-action@v4
+      - uses: actions/checkout@v7
         with:
-          platforms: ${{ matrix.arch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
 
-      - name: Pull and run the public image anonymously
+      - name: Pull the public image anonymously and test isolated renders
         shell: bash
         run: |
           set -euo pipefail
           docker logout ghcr.io >/dev/null 2>&1 || true
           docker pull --platform "$PLATFORM" "$IMAGE:$VERSION"
-          docker volume create "$VOLUME_NAME"
-          docker run --detach \
-            --name "$CONTAINER_NAME" \
-            --platform "$PLATFORM" \
-            --env JWT_SECRET="anonymous-smoke-${{ github.run_id }}-${{ matrix.arch }}" \
-            --volume "$VOLUME_NAME:/data" \
-            -p 127.0.0.1::3000 \
-            "$IMAGE:$VERSION"
+          COMPOSE_SMOKE_PUBLISHED_IMAGE="$IMAGE:$VERSION" bash deploy/compose-smoke.sh
 
-          PORT="$(docker port "$CONTAINER_NAME" 3000/tcp | awk -F: 'NR == 1 { print $NF }')"
-          test -n "$PORT"
-          BASE_URL="http://127.0.0.1:$PORT"
-
-          READY=false
-          for ATTEMPT in $(seq 1 60); do
-            if curl --fail --silent --show-error --max-time 2 "$BASE_URL/api/health" >/dev/null; then
-              READY=true
-              break
-            fi
-            sleep 1
-          done
-          if [[ "$READY" != true ]]; then
-            docker logs "$CONTAINER_NAME"
-            exit 1
-          fi
-
-          HOMEPAGE="$(curl --fail --silent --show-error "$BASE_URL/")"
-          HEALTH="$(curl --fail --silent --show-error "$BASE_URL/api/health")"
-          jq -e '.ok == true' <<< "$HEALTH"
-          ASSET_PATH="$(printf '%s' "$HOMEPAGE" | grep -oE "/assets/[^\"'[:space:]]+" | sed -n '1p')"
-          test -n "$ASSET_PATH"
-          curl --fail --silent --show-error "$BASE_URL$ASSET_PATH" >/dev/null
-
-      - name: Clean up smoke resources
+      - name: Remove the pulled image
         if: ${{ always() }}
         shell: bash
         run: |
-          set -euo pipefail
-          if docker container inspect "$CONTAINER_NAME" >/dev/null 2>&1; then
-            docker rm -f "$CONTAINER_NAME"
-          fi
-          if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
-            docker volume rm "$VOLUME_NAME"
-          fi
           if docker image inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
             docker image rm "$IMAGE:$VERSION"
           fi
