@@ -2,11 +2,13 @@
 // files with dimensions matching the slide. Slow (may build the frontend once
 // and launches a real browser); run via `npm run test:render`.
 
-import { mkdtempSync, readFileSync } from 'node:fs'
+import type { ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { inflateSync as zlib_inflateSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, onTestFinished, test } from 'vitest'
 import { reduceFreeformDocument } from '../../../src/freeform/document'
 import { normalizeFreeformDocument } from '../../../src/freeform/sceneDocument'
 import { FILTER_PRESETS } from '../../../src/freeform/filterPresets'
@@ -1344,6 +1346,18 @@ describe('importHtml', () => {
   })
 })
 
+async function stopTestProcess(child: ChildProcess) {
+  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return
+  const stopped = once(child, 'exit')
+  child.kill('SIGTERM')
+  const timer = setTimeout(() => child.kill('SIGKILL'), 5000)
+  try {
+    await stopped
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 describe('share_document against a real server', () => {
   test(
     'renders, uploads, and puts the deck behind a public link',
@@ -1375,6 +1389,10 @@ describe('share_document against a real server', () => {
       })
       const serverStderr: string[] = []
       server.stderr.on('data', (chunk: Buffer) => serverStderr.push(String(chunk)))
+      onTestFinished(async () => {
+        await stopTestProcess(server)
+        rmSync(dataDir, { recursive: true, force: true })
+      })
 
       // Wait for the server to accept requests.
       let healthy = false
@@ -1385,10 +1403,18 @@ describe('share_document against a real server', () => {
       expect(healthy, serverStderr.join('')).toBe(true)
 
       const saved = {
-        url: process.env.DINGCARD_SERVER_URL,
-        username: process.env.DINGCARD_SERVER_USERNAME,
-        password: process.env.DINGCARD_SERVER_PASSWORD,
+        DINGCARD_SERVER_URL: process.env.DINGCARD_SERVER_URL,
+        DINGCARD_SERVER_USERNAME: process.env.DINGCARD_SERVER_USERNAME,
+        DINGCARD_SERVER_PASSWORD: process.env.DINGCARD_SERVER_PASSWORD,
+        DINGCARD_SERVER_TOKEN: process.env.DINGCARD_SERVER_TOKEN,
       }
+      onTestFinished(() => {
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key]
+          else process.env[key] = value
+        }
+      })
+      delete process.env.DINGCARD_SERVER_TOKEN
       process.env.DINGCARD_SERVER_URL = base
       process.env.DINGCARD_SERVER_USERNAME = 'mcp-share'
       process.env.DINGCARD_SERVER_PASSWORD = 'mcp-share-1234'
@@ -1396,7 +1422,6 @@ describe('share_document against a real server', () => {
       const mcp = createDingcardServer()
       const client = new Client({ name: 'dingcard-mcp-render-test', version: '0.0.0' })
       const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-      await Promise.all([mcp.connect(serverTransport), client.connect(clientTransport)])
 
       const callTool = async (name: string, arguments_: Record<string, unknown>) => {
         const response = await client.callTool({ name, arguments: arguments_ })
@@ -1405,6 +1430,7 @@ describe('share_document against a real server', () => {
       }
 
       try {
+        await Promise.all([mcp.connect(serverTransport), client.connect(clientTransport)])
         // The share client logs in itself; the account just has to exist.
         const register = await fetch(`${base}/api/auth/register`, {
           method: 'POST',
@@ -1441,7 +1467,13 @@ describe('share_document against a real server', () => {
         expect(page.status).toBe(200)
         const html = await page.text()
         expect(html).toContain('长按图片保存到相册')
-        expect(html).toMatch(/<img src="[^"]*\/uploads\//)
+        const publicImage = new URL(share.url + '/images/0')
+        expect(html).toContain(`<img src="${publicImage.pathname}"`)
+        const image = await fetch(publicImage)
+        expect(image.status).toBe(200)
+        expect(image.headers.get('content-type')).toBe('image/png')
+        const { width, height } = document.slides[0]
+        expect(pngIhdr(Buffer.from(await image.arrayBuffer()))).toEqual({ width, height })
 
         const list = await callTool('share_document', { action: 'list' })
         expect(list.ok).toBe(true)
@@ -1451,15 +1483,9 @@ describe('share_document against a real server', () => {
         const revoked = await callTool('share_document', { action: 'revoke', id: share.id })
         expect(revoked).toMatchObject({ ok: true, id: share.id })
         expect((await fetch(share.url)).status).toBe(404)
+        expect((await fetch(publicImage)).status).toBe(404)
       } finally {
         await client.close()
-        for (const [key, value] of Object.entries(saved)) {
-          if (value === undefined) delete process.env[key]
-          else process.env[key] = value
-        }
-        server.kill()
-        await new Promise((resolve) => server.once('exit', resolve))
-        rmSync(dataDir, { recursive: true, force: true })
       }
     },
     240_000,
@@ -1467,9 +1493,8 @@ describe('share_document against a real server', () => {
 })
 
 // The server route turns the pipeline into an agent-facing API: document JSON
-// in, stored pages plus a public share link out. This drives a real server
-// process, so it needs the mcp render library built (npm --prefix mcp run
-// build) and a system Chrome, exactly like the tests above.
+// in, stored pages plus a public share link out. This drives a real API and
+// one-job render supervisor with the built MCP render library and system Chrome.
 describe('server deck route', () => {
   test(
     'POST /api/decks renders a document and shares it in one request',
@@ -1482,7 +1507,9 @@ describe('server deck route', () => {
       const document = instantiation.document
 
       const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../server')
-      const dataDir = mkdtempSync(path.join(tmpdir(), 'dingcard-decks-e2e-'))
+      // A short path works with both Linux and macOS Unix socket length limits.
+      const dataDir = mkdtempSync('/tmp/dc-decks-')
+      const socketPath = path.join(dataDir, 'render.sock')
       const port = 3998
       const base = `http://127.0.0.1:${port}`
       const server = spawn(process.execPath, ['src/index.js'], {
@@ -1496,12 +1523,22 @@ describe('server deck route', () => {
           HOST: '127.0.0.1',
           USER_QUOTA_BYTES: '100000000',
           MAX_UPLOAD_BYTES: '10485760',
+          DINGCARD_RENDER_SOCKET: socketPath,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
       })
       let serverOutput = ''
       server.stdout?.on('data', (chunk) => { serverOutput += String(chunk) })
       server.stderr?.on('data', (chunk) => { serverOutput += String(chunk) })
+      const worker = spawn(process.execPath, ['src/renderSupervisor.js'], {
+        cwd: serverDir,
+        env: {
+          PATH: process.env.PATH, LANG: process.env.LANG, DINGCARD_CHROME_PATH: process.env.DINGCARD_CHROME_PATH,
+          DINGCARD_DIST_DIR: path.resolve(serverDir, '../dist'), DINGCARD_RENDER_SOCKET: socketPath,
+        },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      })
+      worker.stderr.on('data', (chunk) => { serverOutput += String(chunk) })
       try {
         let healthy = false
         for (let i = 0; i < 150 && !healthy; i++) {
@@ -1509,6 +1546,7 @@ describe('server deck route', () => {
           if (!healthy) await new Promise((resolve) => setTimeout(resolve, 100))
         }
         expect(healthy, serverOutput).toBe(true)
+        await expect.poll(() => statSync(socketPath, { throwIfNoEntry: false })?.isSocket(), { timeout: 10_000 }).toBe(true)
 
         const register = await fetch(`${base}/api/auth/register`, {
           method: 'POST',
@@ -1536,30 +1574,31 @@ describe('server deck route', () => {
         expect(body.share.expiresAt).toBeGreaterThan(started + 5 * 60 * 60 * 1000)
         expect(body.share.expiresAt).toBeLessThan(Date.now() + 7 * 60 * 60 * 1000)
 
-        for (const image of body.images as string[]) {
+        const shareUrl = new URL(body.share.url, base)
+        const shared = await fetch(shareUrl)
+        expect(shared.status).toBe(200)
+        const html = await shared.text()
+        expect(html).toContain('长按图片保存到相册')
+        for (const [index, image] of (body.images as string[]).entries()) {
           expect(image).toMatch(/^\/uploads\/[0-9a-f]+\.png$/)
-          const page = await fetch(`${base}${image}`)
+          expect(html).not.toContain(image)
+          const original = new URL(image, base)
+          expect((await fetch(original)).status).toBe(401)
+          const ownerImage = await fetch(original, { headers: { authorization: `Bearer ${token}` } })
+          expect(ownerImage.status).toBe(200)
+          const publicImage = new URL(`${shareUrl.pathname}/images/${index}`, shareUrl)
+          expect(html).toContain(`<img src="${publicImage.pathname}"`)
+          const page = await fetch(publicImage)
           expect(page.status).toBe(200)
           expect(page.headers.get('content-type')).toBe('image/png')
           const png = Buffer.from(await page.arrayBuffer())
           expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
           expect(pngIhdr(png)).toEqual({ width: 1080, height: 1440 })
+          expect(png.equals(Buffer.from(await ownerImage.arrayBuffer()))).toBe(true)
         }
-
-        const shared = await fetch(`${base}${body.share.url}`)
-        expect(shared.status).toBe(200)
-        const html = await shared.text()
-        expect(html).toContain('长按图片保存到相册')
-        expect(html).toContain(body.images[0])
+        await expect.poll(() => worker.exitCode).toBe(0)
       } finally {
-        server.kill('SIGTERM')
-        await new Promise((resolve) => {
-          const timer = setTimeout(() => server.kill('SIGKILL'), 5000)
-          server.once('exit', () => {
-            clearTimeout(timer)
-            resolve(undefined)
-          })
-        })
+        await Promise.all([stopTestProcess(worker), stopTestProcess(server)])
         rmSync(dataDir, { recursive: true, force: true })
       }
     },
