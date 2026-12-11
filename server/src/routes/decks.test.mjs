@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 
 import Fastify from 'fastify'
 
 import { createUserAssetLock } from '../userAssetLock.js'
-import deckRoutes from './decks.js'
+import deckRoutes, { renderOneAtATime } from './decks.js'
 
 const CONFIG = {
   uploadsPublicPath: '/uploads',
@@ -27,6 +30,7 @@ async function buildApp(t, {
   config = CONFIG,
   reclaimImages = async () => ({ reclaimedBytes: 0, aborted: false }),
   userId = 'user-1',
+  scopes,
   createShareToken = () => 'a-token',
   renderDeck = async () => ({ ok: true, pages: [] }),
   persistImageFile = async (deps, row) => {
@@ -35,7 +39,7 @@ async function buildApp(t, {
 } = {}) {
   const app = Fastify()
   app.decorate('authenticate', async (request) => {
-    request.user = { sub: userId }
+    request.user = { sub: userId, ...(scopes ? { via: 'token', scopes } : {}) }
   })
   await app.register(deckRoutes, {
     prefix: '/api/decks',
@@ -251,7 +255,7 @@ test('POST maps a render failure to 503 and stores nothing', async (t) => {
 
   assert.equal(response.statusCode, 503)
   assert.equal(response.json().code, 'DECK_RENDER_FAILED')
-  assert.ok(response.json().error.includes('无可用浏览器'))
+  assert.equal(response.json().error, '渲染未能完成')
   assert.equal(inserted.length, 0)
 })
 
@@ -312,6 +316,125 @@ test('bounds the render queue and releases slots after failure', async t => {
   } finally {
     release()
   }
-  assert.deepEqual((await Promise.all(batch)).sort(), [429, 500, 500, 500, 500])
-  assert.equal((await submit()).statusCode, 500)
+  assert.deepEqual((await Promise.all(batch)).sort(), [429, 503, 503, 503, 503])
+  assert.equal((await submit()).statusCode, 503)
+})
+
+test('only visible referenced uploads owned by the caller enter a job', async t => {
+  const uploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dingcard-deck-assets-'))
+  t.after(() => fs.rm(uploadsDir, { recursive: true, force: true }))
+  const expected = ['background', 'nested', 'fill', 'qr', 'legacy', 'avatar', 'markdown', 'html']
+  for (const name of expected) await fs.writeFile(path.join(uploadsDir, name + '.png'), name)
+  const sent = []
+  const app = await buildApp(t, {
+    config: { ...CONFIG, uploadsDir },
+    stmts: deckStatements({ imageByUserPath: { get(user, name) {
+      assert.equal(user, 'user-1')
+      assert.ok(expected.includes(path.basename(name, '.png')), name)
+      return { mime: 'image/png' }
+    } } }),
+    renderDeck: async (_doc, _kind, uploads) => {
+      sent.push(...uploads.images)
+      return { ok: true, pages: [{ bytes: Buffer.from('p') }] }
+    },
+  })
+  const submit = document => app.inject({ method: 'POST', url: '/api/decks', payload: { document } })
+  const a = await submit({ slides: [
+    { background: { type: 'image', src: '/uploads/background.png' }, nodes: [
+      { type: 'group', children: [
+        { type: 'image', src: '/uploads/nested.png' },
+        { type: 'shape', fill: { type: 'image', src: '/uploads/fill.png' } },
+        { type: 'path', fill: { type: 'image', src: '/uploads/fill.png' } },
+        { type: 'qrcode', logoSrc: '/uploads/qr.png' },
+        { type: 'image', src: 'https://elsewhere.example/uploads/other.png' },
+        { type: 'text', text: '/uploads/text.png' },
+        { type: 'image', hidden: true, src: '/uploads/hidden.png' },
+      ] },
+    ] },
+    { elements: [{ type: 'image', src: '/uploads/legacy.png' }] },
+  ] })
+  assert.equal(a.statusCode, 200, a.body)
+  const b = await submit({
+    source: '![](img:used)\n\n<img src="/uploads/html.png">\n\n' +
+      '    ![](/uploads/code.png)\n\n`<img src="/uploads/code.png">`\n\n[link](/uploads/unused.png)',
+    platformId: 'rednote', profile: { avatarImage: '/uploads/avatar.png' },
+    images: { 'img:used': '/uploads/markdown.png', 'img:unused': '/uploads/unused.png' },
+  })
+  assert.equal(b.statusCode, 200, b.body)
+  assert.deepEqual(sent.map(image => Buffer.from(image.data, 'base64').toString()).sort(), expected.sort())
+  for (const image of sent) assert.equal(image.type, 'image/png')
+})
+
+test('missing owner or image scope is rejected before the worker receives a job', async t => {
+  for (const scopes of [['decks'], ['decks', 'images']]) {
+    let lookedUp = 0
+    let dispatched = 0
+    const app = await buildApp(t, {
+      scopes,
+      stmts: deckStatements({ imageByUserPath: { get(user, name) {
+        lookedUp++
+        assert.deepEqual([user, name], ['user-1', '/uploads/private.png'])
+        return undefined
+      } } }),
+      renderDeck: async () => { dispatched++ },
+    })
+    const response = await app.inject({
+      method: 'POST', url: '/api/decks',
+      payload: { document: { slides: [{ nodes: [{ type: 'image', src: '/uploads/private.png' }] }] } },
+    })
+    assert.equal(response.statusCode, 403)
+    assert.equal(response.json().code, 'DECK_IMAGE_UNAVAILABLE')
+    assert.equal(dispatched, 0)
+    assert.equal(lookedUp, scopes.length - 1)
+  }
+})
+
+test('failed share creation rolls back only the newly staged files and image rows', async t => {
+  const uploadsDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dingcard-deck-rollback-'))
+  t.after(() => fs.rm(uploadsDir, { recursive: true, force: true }))
+  await fs.writeFile(path.join(uploadsDir, 'keep.png'), 'keep')
+  const inserted = []
+  const deleted = []
+  const app = await buildApp(t, {
+    config: { ...CONFIG, uploadsDir },
+    stmts: deckStatements({
+      createShare: () => { throw new Error('test transaction failed') },
+      insertImage: { run: row => inserted.push([row.id, row.user_id]) },
+      deleteImage: { run: (id, user) => deleted.push([id, user]) },
+    }),
+    persistImageFile: async (deps, row, bytes) => {
+      await deps.writeFile(row.diskPath, bytes)
+      await deps.insertImage(row)
+    },
+    renderDeck: async () => ({ ok: true, pages: [{ bytes: Buffer.from('p') }, { bytes: Buffer.from('q') }] }),
+  })
+  const reply = await app.inject({ method: 'POST', url: '/api/decks', payload: { document: documentWithPages(2) } })
+  assert.equal(reply.statusCode, 500)
+  assert.equal(inserted.length, 2)
+  assert.deepEqual(deleted, inserted)
+  assert.deepEqual(await fs.readdir(uploadsDir), ['keep.png'])
+})
+
+test('a disconnected queued caller releases its slot immediately and never runs', async () => {
+  const active = new AbortController()
+  const gone = new AbortController()
+  const gate = Promise.withResolvers()
+  const calls = []
+  const run = id => renderOneAtATime(active.signal, () => calls.push(id))
+  const first = renderOneAtATime(active.signal, () => gate.promise)
+  const cancelled = renderOneAtATime(gone.signal, () => calls.push('gone'))
+  const second = run('second')
+  const third = run('third')
+  let replacement
+  try {
+    assert.equal(run('full'), null)
+    gone.abort()
+    await assert.rejects(cancelled, { name: 'AbortError' })
+    replacement = run('replacement')
+    assert.ok(replacement)
+  } finally {
+    gate.resolve()
+    await Promise.all([first, second, third, replacement])
+  }
+  assert.deepEqual(calls, ['second', 'third', 'replacement'])
 })

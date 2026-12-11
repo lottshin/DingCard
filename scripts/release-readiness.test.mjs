@@ -368,22 +368,20 @@ test('tag releases publish and anonymously verify the multi-architecture GHCR im
   assert.doesNotMatch(publicManifestCheck, /GITHUB_TOKEN|secrets\.|docker\/login-action/)
 
   const smoke = workflowJob(workflow, 'smoke')
-  assert.match(smoke, /permissions:\s*\{\}/)
+  assert.match(smoke, /permissions:\n\s+contents: read/)
+  assert.match(smoke, /persist-credentials: false/)
+  assert.doesNotMatch(smoke, /packages:|id-token:|attestations:/)
   assert.match(smoke, /needs:\s*publish/)
   assert.match(smoke, /fail-fast:\s*false/)
   assert.match(smoke, /platform:\s*linux\/amd64/)
   assert.match(smoke, /platform:\s*linux\/arm64/)
-  assert.match(smoke, /docker\/setup-qemu-action@v4/)
+  assert.match(smoke, /runner: ubuntu-24\.04-arm/)
+  assert.match(smoke, /runner: ubuntu-24\.04$/m)
   assert.doesNotMatch(smoke, /docker\/login-action|GITHUB_TOKEN|password:/)
   assert.match(smoke, /docker logout ghcr\.io/)
   assert.match(smoke, /docker pull --platform "\$PLATFORM" "\$IMAGE:\$VERSION"/)
-  assert.match(smoke, /docker run[\s\S]*-p 127\.0\.0\.1::3000/)
-  assert.match(smoke, /docker port "\$CONTAINER_NAME" 3000\/tcp/)
-  assert.match(smoke, /"\$BASE_URL\/"/)
-  assert.match(smoke, /"\$BASE_URL\/api\/health"/)
-  assert.match(smoke, /\/assets\//)
+  assert.match(smoke, /COMPOSE_SMOKE_PUBLISHED_IMAGE="\$IMAGE:\$VERSION" bash deploy\/compose-smoke\.sh/)
   assert.match(smoke, /if:\s*\$\{\{ always\(\) \}\}/)
-  assert.match(smoke, /docker rm -f "\$CONTAINER_NAME"/)
   assert.match(smoke, /docker image rm "\$IMAGE:\$VERSION"/)
 })
 
@@ -452,8 +450,9 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     'git clone https://github.com/lottshin/DingCard.git',
     'cp .env.example .env',
     'openssl rand -hex 32',
-    'docker compose pull',
-    'docker compose up -d --no-build',
+    'DINGCARD_VERSION=isolated-local',
+    'docker compose build app',
+    'docker compose up -d --no-build --pull never',
     'curl -f http://127.0.0.1:8080/api/health',
     'docs/deployment.en.md',
   ]) {
@@ -474,8 +473,9 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     'cp .env.example .env',
     'openssl rand -hex 32',
     'DINGCARD_VERSION=0.64.0',
-    'docker compose pull',
-    'docker compose up -d --no-build',
+    'DINGCARD_VERSION=isolated-local',
+    'docker compose build app',
+    'docker compose up -d --no-build --pull never',
     'curl -f http://127.0.0.1:8080/api/health',
     'docs/deployment.md',
   ]) {
@@ -500,7 +500,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     '输入 RESTORE',
     'git pull --ff-only',
     'docker compose down -v',
-    'docker compose up -d --build app',
+    'docker compose build app',
     'docker compose logs --tail=100 app',
     'docker compose up -d --force-recreate app',
     'docker compose ps --all -q app',
@@ -520,7 +520,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
   assert.doesNotMatch(deployment, /deploy\/nginx\.conf/)
   assert.doesNotMatch(deployment, /MAX_UPLOAD_BYTES[^\n]*(?:Nginx|client_max_body_size)/i)
   assert.doesNotMatch(deployment, /\/api\/health[^\n]*502[^\n]*server/i)
-  assert.doesNotMatch(deployment, /Docker Compose[^\n]*两个容器/)
+  assert.match(deployment, /Docker Compose[^\n]*\x60app\x60[^\n]*\x60renderer\x60[^\n]*两个容器/)
 
   const firstDeploy = markdownSection(deployment, '首次部署')
   const restore = markdownSection(deployment, '恢复备份')
@@ -534,13 +534,17 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
   )
   assert.doesNotMatch(upgrade, /^docker compose down[^\n]*(?:\s-v(?:\s|$)|--volumes)/m)
   for (const section of [firstDeploy, upgrade]) {
-    assert.match(section, /docker compose pull/)
+    assert.match(section, /docker compose build app/)
+    assert.match(section, /DINGCARD_VERSION=isolated-local/)
     assert.match(section, /docker compose up -d --no-build/)
     assert.doesNotMatch(section, /docker compose up[^\n]*--build/)
   }
-  assert.match(sourceBuild, /docker compose up -d --build app/)
-  assert.match(restore, /^docker compose pull$/m)
-  assert.match(restore, /^docker compose create --no-build app$/m)
+  assert.match(sourceBuild, /docker compose build app/)
+  assert.match(sourceBuild, /docker compose up -d --no-build --pull never/)
+  assert.match(firstDeploy, /docker compose pull/)
+  assert.match(firstDeploy, /--entrypoint node renderer [^\n]*isolatedApi\.js[^\n]*renderSupervisor\.js/)
+  assert.match(restore, /^docker compose create --no-build --pull never app$/m)
+  assert.match(restore, /^docker compose up -d --no-build --pull never$/m)
   assert.doesNotMatch(restore, /^\s*#.*docker compose (?:pull|create)[^\n]*$/m)
   assert.doesNotMatch(restore, /docker compose create(?![^\n]*--no-build)[^\n]*\bapp\b/)
   assert.doesNotMatch(deployment, /docker compose pull[^\n]*(?:\|\||;)[^\n]*--build/)
@@ -684,11 +688,24 @@ test('verification report and compose smoke expose explicit execution contracts'
   assert.match(backendSmoke, /x-ratelimit-limit/)
 })
 
-test('compose packages the release as one pinned app service', () => {
+test('compose pins the API and the isolated one-job render service to the same image', () => {
   const compose = read('docker-compose.yml')
 
-  assert.deepEqual(composeServiceNames(compose), ['app'])
-  assert.match(compose, /image:\s*ghcr\.io\/lottshin\/dingcard:\$\{DINGCARD_VERSION:-0\.64\.0\}/)
+  assert.deepEqual(composeServiceNames(compose), ['app', 'renderer'])
+  assert.match(compose, /image: &dingcard_image ghcr\.io\/lottshin\/dingcard:\$\{DINGCARD_VERSION:-0\.64\.0\}/)
+  const [api, rest] = compose.split(/^  renderer:\s*$/m)
+  const renderer = rest.split(/^volumes:$/m)[0]
+  assert.match(api, /command: \["node", "src\/isolatedApi\.js"\]/)
+  assert.match(api, /target: \/run\/dingcard-render\n\s+read_only: true/)
+  assert.match(renderer, /image: \*dingcard_image/)
+  assert.match(renderer, /command: \["node", "src\/renderSupervisor\.js"\]/)
+  for (const entry of ['network_mode: none', 'read_only: true', 'user: "0:1000"', 'no-new-privileges:true',
+    'cap_drop: [ALL]', 'cap_add: [SETUID, SETGID, KILL]', 'pids_limit: 256', 'mem_limit: 2g',
+    'cpus: 2', 'source: render-socket', 'restart: unless-stopped', '/tmp:rw,nosuid,nodev,noexec']) {
+    assert.ok(renderer.includes(entry), entry)
+  }
+  assert.doesNotMatch(renderer, /environment:|env_file:|privileged:|ports:|\/data|docker\.sock/)
+  assert.match(compose, /mode=0750,uid=0,gid=1000/)
   assert.match(compose, /build:\s*\n\s+context:\s*\.\s*\n\s+args:\s*\n\s+VITE_API_BASE:\s*\/\s*$/m)
   assert.match(compose, /JWT_SECRET:\s*\$\{JWT_SECRET:\?[^}]+\}/)
   assert.match(compose, /NODE_ENV:\s*production/)
@@ -777,7 +794,7 @@ test('root Dockerfile builds the frontend and server into a non-root Node image'
   assert.match(dockerfile, /^USER node$/m)
   assert.match(dockerfile, /^EXPOSE 3000$/m)
   assert.match(dockerfile, /HEALTHCHECK[\s\S]*127\.0\.0\.1:3000\/api\/health/)
-  assert.match(dockerfile, /CMD \["node", "src\/index\.js"\]/)
+  assert.match(dockerfile, /CMD \["node", "src\/isolatedApi\.js"\]/)
   assert.doesNotMatch(dockerfile, /nginx/i)
 
   assert.equal(exists('server/Dockerfile'), false, 'server/Dockerfile must be removed')
@@ -830,7 +847,7 @@ test('compose smoke validates the app container without generated-name assumptio
   const composeCommands = smoke
     .split(/\r?\n/)
     .filter((line) => /\bdocker compose -p\b/.test(line))
-  assert.equal(composeCommands.length, 4, 'smoke must have only build/up/down/ps app Compose calls')
+  assert.ok(composeCommands.length > 0, 'smoke must address its own Compose project')
   for (const command of composeCommands) {
     assert.match(command, /DINGCARD_VERSION="\$SMOKE_VERSION"/)
   }
@@ -844,6 +861,12 @@ test('compose smoke validates the app container without generated-name assumptio
   assert.match(smoke, /docker compose[^\n]*up -d --no-build/)
   assert.match(smoke, /docker compose[^\n]*ps -q app/)
   assert.match(smoke, /APP_ID=\$\(/)
+  assert.match(smoke, /docker compose[^\n]*ps -q renderer/)
+  assert.match(smoke, /check-renderer-isolation\.mjs/)
+  assert.match(smoke, /wait_for_recycle "\$before"/)
+  assert.match(smoke, /docker stop -t 12 "\$RENDERER_ID"/)
+  assert.match(smoke, /"\$outage_code" = 503/)
+  assert.match(smoke, /docker image tag "\$COMPOSE_SMOKE_PUBLISHED_IMAGE" "\$SMOKE_IMAGE"/)
   assert.match(smoke, /docker exec "?\$APP_ID"?/)
   assert.match(smoke, /docker logs "?\$APP_ID"?/)
   assert.match(smoke, /<div id=["']root["']>/)

@@ -196,6 +196,9 @@ function containerLaunchArgs() {
 }
 
 async function launchBrowser(restricted = false) {
+  if (process.env.DINGCARD_IMAGE === '1' && (!restricted || process.getuid?.() !== 65534 || process.getgid?.() !== 65534)) {
+    throw new Error('容器内的浏览器仅允许由隔离渲染任务启动')
+  }
   const args = containerLaunchArgs()
   const env: Record<string, string> = {}
   if (restricted) {

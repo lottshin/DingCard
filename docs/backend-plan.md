@@ -49,7 +49,7 @@
 ```
 
 关键取舍:
-- Fastify 在同一进程提供 SPA、`/api` 和 `/uploads`，不再维护内部 Nginx 或第二个应用容器。
+- Fastify 在同一进程提供 SPA、`/api` 和 `/uploads`，通过 Unix 套接字将导出任务交给独立的 `renderer`。
 - 图片文件放在 `uploads` 卷，SQLite 只保存路径和元数据；`db`、`uploads` 两个卷一起备份。
 - 外层 Caddy、Nginx 或云负载均衡只负责 HTTPS 和转发，应用容器内不承担证书管理。
 - 100M 带宽足够承载单图 100–300KB 的常见卡片；带宽不足时再把 `/uploads` 迁到对象存储。
@@ -236,8 +236,8 @@ POST   /api/decks   { document, mode?, title?, expiresInHours? }  →  { images:
 ```
 - 一步到位的 agent 接口：把文档 JSON 直接 POST 进来，服务端用与编辑器导出、MCP 渲染同一条无头管线逐页渲染成 PNG，按 `POST /api/images` 的同一套规则落盘（配额、租约、GC 保护），再建好分享，返回图片路径和 `Share`。调用方不需要浏览器。
 - `document` 两种都收：自由画布文档（MCP `create_document_*` 生成的那种，v1–v44，带非空 `slides`，最多 50 页）或 Markdown 卡片信封（Markdown 工作台 / `render_markdown` 用的那种，`source` + `platformId`）。按形状区分；`mode: 'markdown-card'` / `'freeform-slide'` 可明说，与形状矛盾返回 400。`title` 缺省「叮卡分享」，`expiresInHours` 同分享（1–720，缺省 24）。请求体上限 8 MB。
-- 渲染需要服务端所在机器有 Chrome/Chromium（Docker 镜像内置 Chromium 与 CJK 字体）；没有可用浏览器或渲染失败返回 503 + `DECK_RENDER_FAILED`（信息里带原因）。渲染逐个排队（每进程同时一个浏览器），图片配额不足返回 413 + `IMAGE_QUOTA_EXCEEDED`。
-- 渲染库是 `mcp` 包构建出的 `mcp/dist/render.mjs`（`DINGCARD_DIST_DIR` 指向前端 dist；`DINGCARD_CHROME_PATH` 可指定浏览器路径），服务端路由第一次用到时才懒加载。
+- Compose 的 `renderer` 内置 Chromium 与 CJK 字体。每个容器实例处理一个任务，结束后由 Docker 重启。渲染器不可用时导出返回 503，图片配额不足返回 413 + `IMAGE_QUOTA_EXCEEDED`。
+- 渲染库是 `mcp` 包构建出的 `mcp/dist/render.mjs`，由独立容器中的子进程加载。`app` 通过 Unix 套接字提交文档及本次任务获准读取的图片。
 
 ### API 令牌（给程序的钥匙）
 ```
@@ -297,7 +297,7 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 
 ## 6. 部署(Docker,推荐)
 
-发布镜像把前端构建产物和 Fastify 服务放进同一个非 root Node 容器。Compose 只启动 `app`，并继续使用原有两个命名卷。
+前端构建产物和 Fastify 服务位于非 root 的 `app` 容器。Compose 另启无外部网络的 `renderer`。原有数据库和上传卷仅挂载到 `app`。
 
 ### 6.1 拓扑
 
@@ -311,6 +311,7 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 │   ├── /api/*       认证、草稿和图片接口               │
 │   └── /uploads/*   上传图片                           │
 │                                                      │
+│  app → Unix socket → renderer（逐任务重启）          │
 │  db 卷       → /data                                 │
 │  uploads 卷  → /data/uploads                         │
 └──────────────────────────────────────────────────────┘
@@ -322,8 +323,8 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 
 | 文件 | 作用 |
 |---|---|
-| `docker-compose.yml` | 编排 `app` 与 `db`、`uploads` 两个命名卷。 |
-| `Dockerfile` | 构建前端和服务端依赖，生成单个非 root Node 镜像。 |
+| `docker-compose.yml` | 编排 `app`、`renderer`、两个数据卷与通信套接字卷。 |
+| `Dockerfile` | 生成两个服务共用的镜像。API 与渲染子进程均使用非 root 身份。 |
 | `.env.example` / `server/.env.example` | Compose 与直跑后端的环境变量模板。 |
 | `deploy/compose-smoke.sh` | 构建单镜像，验证旧 `server/web` 数据迁移、页面、API、上传和静态资源后清理。 |
 
@@ -333,7 +334,7 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 
 | 键 | 说明 | 默认 |
 |---|---|---|
-| `DINGCARD_VERSION` | GHCR 发布镜像版本 | 0.15.0 |
+| `DINGCARD_VERSION` | 两个服务共用的镜像标签 | 本分支使用 `isolated-local` 源码构建 |
 | `JWT_SECRET` | **必填**,JWT 签名密钥,强随机 | 无(缺失则拒绝启动) |
 | `WEB_PORT` | 宿主机到 `app:3000` 的端口映射 | 8080 |
 | `JWT_EXPIRY` | 登录有效期 | 7d |
@@ -345,7 +346,7 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 
 ### 6.4 部署边界
 
-首次部署、端口绑定、HTTPS、备份恢复、升级和卸载步骤统一见[Docker 部署与维护](deployment.md)。生产默认拉取固定版本镜像；源码构建有单独入口。`db` 与 `uploads` 两个命名卷必须一起备份。
+首次部署、端口绑定、HTTPS、备份恢复、升级和卸载步骤统一见[Docker 部署与维护](deployment.md)。使用预构建镜像时，请选择包含两个隔离入口的版本。`db` 与 `uploads` 两个命名卷必须一起备份。
 
 ### 6.5 自动化验证入口
 
@@ -357,15 +358,15 @@ Markdown 粘贴图片、自由编辑普通图片和形状图片填充都统一�
 | `npm run test:acceptance` | 自由编辑布局、可访问控件、嵌套图层保存/重载和 5000 ms 导出预算。 |
 | `npm run test:e2e` | 默认 LocalStore、离线字体和自由编辑导出等浏览器回归。 |
 | `$env:JWT_SECRET='compose-validation-secret'; docker compose config` | 展开并校验 Compose 配置，确认环境变量进入 `app`。 |
-| `deploy/compose-smoke.sh` | 验证旧双服务停机后命名卷仍可由单个 `app` 读取，并检查首页、`/api`、上传和构建资源。 |
+| `deploy/compose-smoke.sh` | 验证数据卷迁移、上传权限、静态资源和两种文档导出，并检查渲染容器的权限、逐任务重启、临时文件清除和停机恢复。 |
 
 真实后端集成测试与用户预览端口隔离：后端固定使用 `5310`，前端固定使用 `5273`，二者统一从 `e2e-integration/ports.ts` 读取。该配置为每次运行创建临时数据目录，并仅在集成环境把 `IMAGE_LEASE_MS` 缩短为 `500`；生产默认值和常用的 `3100`/`5174` 本地服务不会被复用或停止。
 
 ### 6.6 资源占用
 
-单个 Node 镜像同时包含 Fastify、服务端依赖和前端静态产物。目标机器仍按 2 核、2GB 内存规划，实际容量以目标主机 smoke 和监控数据为准。
+渲染器默认最多使用 2 核和 2 GiB 内存，需另外为 API、数据库与系统留足资源。实际容量以目标主机的渲染耗时和内存监控为准。
 
-不用 Docker 时，可在宿主机运行 `node server/src/index.js`，用 `server/.env.example` 配置环境变量，再由 systemd 守护。宿主机反向代理仍负责 HTTPS。
+直跑 `node server/src/index.js` 时可用 `server/.env.example` 配置 API。没有隔离渲染服务时，整卡导出返回 503，其他 API 继续运行。
 
 ### 6.7 运营看板
 
@@ -549,7 +550,7 @@ UI 层只 import `store`,对两种模式无感。这正是之前"抽 StorageAdap
 5. ✅ **Docker 全栈容器化 + 部署文档** — 一条 `docker compose up` 起全套（见第 6 章），并提供 Compose 配置检查与全链路烟测入口
 6. ⏭️ **(可选,后置)接邮件** — 阿里云邮件推送 + `email_tokens` 表 + 找回密码 API(见第 9 章)
 
-第 1-5 步的实现与自动化入口已完成；本地模式和真实 Fastify 远程模式由仓库测试覆盖，CI 会运行 `deploy/compose-smoke.sh` 验证旧双服务到单容器的迁移，目标环境上线前也应再运行一次。第 6 步邮件等真有找回密码需求了再做。
+第 1-5 步的实现与自动化入口已完成；本地模式和真实 Fastify 远程模式由仓库测试覆盖，CI 会运行 `deploy/compose-smoke.sh` 验证旧服务的数据迁移和隔离容器的渲染，目标环境上线前也应再运行一次。第 6 步邮件等真有找回密码需求了再做。
 
 > 本次加固不会自动上传或迁移已有 localStorage 账号、草稿和图片。未来若提供迁移能力，必须是用户显式触发、可预览并可核对结果的独立导入流程。
 
