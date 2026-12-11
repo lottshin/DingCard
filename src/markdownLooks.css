@@ -280,13 +280,13 @@
   margin-inline: auto;
 }
 
-.card-content[data-look] .img-wrap[style=""] img {
+.card-content[data-look] .img-wrap:is(:not([style]), [style=""]) img {
   width: auto;
   max-height: 240px;
   margin-inline: auto;
 }
 
-.card-content[data-look][data-page-role="cover"] .img-wrap[style=""] img {
+.card-content[data-look][data-page-role="cover"] .img-wrap:is(:not([style]), [style=""]) img {
   max-height: 176px;
 }
 
