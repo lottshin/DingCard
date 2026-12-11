@@ -541,7 +541,8 @@ describe('RemoteStore errors and authentication', () => {
     await store.auth.logout()
 
     await expect(store.auth.current()).resolves.toBeNull()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(requestUrl(fetchMock.mock.calls[1] as FetchCall)).toBe(`${API_BASE}/api/auth/logout`)
   })
 })
 

@@ -87,7 +87,7 @@ describe('reading furniture in blocks', () => {
   it('carries a picture\'s description for a caption', () => {
     const [picture] = parseBlocks('![旧城区的老楼|320](/templates/editorial-building.webp)')
     expect(picture.html).toContain('data-alt="旧城区的老楼"')
-    expect(picture.html).toContain('style="width:320px;"')
+    expect(picture.html).toContain('style="width:320px"')
   })
 
   it('marks word boundaries in Chinese headings and quotes, not inside words, tags or entities', () => {
@@ -103,4 +103,10 @@ describe('reading furniture in blocks', () => {
     expect(quote.html).toContain('\u200B')
     expect(paragraph.html).not.toContain('\u200B')
   })
+})
+
+it('keeps Markdown formatting while filtering untrusted attributes, elements and link schemes', () => {
+  const html = parseBlocks('<section id="untrusted"><strong>safe</strong><iframe></iframe><a href="file:///example">document</a></section>')[0].html
+  expect(html).toContain('<strong>safe</strong>')
+  expect(html).not.toMatch(/iframe|untrusted|file:/)
 })

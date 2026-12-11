@@ -18,6 +18,20 @@ export default async function authRoutes(fastify, options = {}) {
   const routeConfig = options.config ?? config
   const routeStmts = options.stmts ?? stmts
 
+  function imageCookie(request, reply, userId, expiresAt) {
+    const secure = request.protocol === 'https' || request.headers['x-forwarded-proto'] === 'https'
+    const path = routeConfig.uploadsPublicPath || '/uploads'
+    const value = userId ? fastify.jwt.sign({ sub: userId, aud: 'dingcard-images', exp: expiresAt }) : ''
+    const flags = secure ? 'SameSite=None; Secure' : 'SameSite=Lax'
+    reply.header('Cache-Control', 'private, no-store')
+    reply.header('Set-Cookie', `dingcard_images=${value}; Path=${path}; HttpOnly; ${flags}${userId ? '' : '; Max-Age=0'}`)
+  }
+
+  fastify.post('/logout', { preHandler: fastify.authenticate }, async (request, reply) => {
+    imageCookie(request, reply, null)
+    return { ok: true }
+  })
+
   // POST /api/auth/register  { username, password } -> { user, token }
   fastify.post('/register', async (request, reply) => {
     const username = String(request.body?.username ?? '').trim()
@@ -39,6 +53,7 @@ export default async function authRoutes(fastify, options = {}) {
     routeStmts.insertUser.run(row)
 
     const token = await reply.jwtSign({ sub: row.id, username: row.username })
+    imageCookie(request, reply, row.id, fastify.jwt.decode(token).exp)
     return { user: publicUser(row), token }
   })
 
@@ -55,6 +70,7 @@ export default async function authRoutes(fastify, options = {}) {
     }
 
     const token = await reply.jwtSign({ sub: row.id, username: row.username })
+    imageCookie(request, reply, row.id, fastify.jwt.decode(token).exp)
     return { user: publicUser(row), token }
   })
 
@@ -62,6 +78,7 @@ export default async function authRoutes(fastify, options = {}) {
   fastify.get('/me', { preHandler: fastify.authenticate }, async (request, reply) => {
     const row = routeStmts.userById.get(request.user.sub)
     if (!row) return reply.code(401).send({ error: '用户不存在' })
+    if (!request.user.via) imageCookie(request, reply, row.id, request.user.exp)
     return { user: publicUser(row) }
   })
 }

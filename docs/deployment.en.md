@@ -207,3 +207,5 @@ To test local changes or build an untagged commit directly:
 docker compose up -d --build app
 curl -f http://127.0.0.1:8080/api/health
 ```
+
+Online renders use bundled assets, system fonts, embedded images, and uploads owned by the caller. Embed external images before submitting the document. Original uploads require an owner session or an images-scoped bearer token. Forward both `/uploads/` and `/share/` to Fastify and disable public caching for these paths. Purge old image responses from CDN caches when upgrading.

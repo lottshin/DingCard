@@ -49,8 +49,8 @@ test('an active share renders its pages in order with noindex headers', async (t
   assert.equal(response.headers['x-robots-tag'], 'noindex')
   const body = response.body
   assert.ok(body.includes('一周早餐 &lt;小结&gt;'))
-  assert.ok(body.includes('<img src="/uploads/page-1.png"'))
-  assert.ok(body.includes('<img src="/uploads/page-2.png"'))
+  assert.ok(body.includes('<img src="/share/tok/images/0"'))
+  assert.ok(body.includes('<img src="/share/tok/images/1"'))
   assert.ok(body.includes('长按图片保存到相册'))
   assert.ok(body.includes('<meta name="viewport"'))
   assert.ok(body.includes('<meta name="robots" content="noindex">'))
@@ -59,12 +59,12 @@ test('an active share renders its pages in order with noindex headers', async (t
   // Social preview meta: the first page doubles as the share card image.
   assert.ok(body.includes('<meta property="og:title" content="一周早餐 &lt;小结&gt;">'))
   assert.ok(body.includes('<meta property="og:description" content="2 张卡片">'))
-  assert.ok(body.includes('<meta property="og:image" content="http://cards.example.com/uploads/page-1.png">'))
+  assert.ok(body.includes('<meta property="og:image" content="http://cards.example.com/share/tok/images/0">'))
   assert.ok(body.includes('<meta property="og:url" content="http://cards.example.com/share/tok">'))
   assert.ok(body.includes('<meta name="twitter:card" content="summary_large_image">'))
   // Every page carries its own save button, plus a scroll position pill.
   assert.equal(body.match(/<button class="save" type="button"/g)?.length, 2)
-  assert.ok(body.includes('data-src="/uploads/page-2.png"'))
+  assert.ok(body.includes('data-src="/share/tok/images/1"'))
   assert.ok(body.includes('>保存这张</button>'))
   assert.ok(body.includes('id="pager"'))
   assert.ok(body.includes('1 / 2'))
@@ -95,7 +95,7 @@ test('the route hands the render function title, pages, and share metadata', asy
   assert.equal(response.statusCode, 200)
   assert.deepEqual(calls, [[
     '早餐',
-    ['/uploads/page-1.png'],
+    ['/share/tok/images/0'],
     { expiresAt: 2_000, origin: 'http://cards.example.com', token: 'tok' },
   ]])
   assert.equal(response.body, '<!doctype html><html><body>ok</body></html>')
@@ -112,6 +112,9 @@ test('an expired share answers 410 and an unknown one 404', async (t) => {
   const gone = await expired.inject({ method: 'GET', url: '/share/tok' })
   assert.equal(gone.statusCode, 410)
   assert.ok(gone.body.includes('分享已过期'))
+  const image = await expired.inject({ method: 'GET', url: '/share/tok/images/0' })
+  assert.equal(image.statusCode, 410)
+  assert.match(image.headers['cache-control'], /no-store/)
 
   const fresh = await buildApp(t)
   const missing = await fresh.inject({ method: 'GET', url: '/share/nope' })

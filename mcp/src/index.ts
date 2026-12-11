@@ -30,7 +30,7 @@ import {
 import { registerDingcardPrompts } from './prompts'
 import { composeDeck } from './core/compose'
 import { applyActions, inspectDocument, validateDocument } from './core/document'
-import { DocumentStore, expandPath, resolveDocumentInput, writeDocumentFile, type DocumentInput, type StoredDocument } from './core/documents'
+import { DocumentStore, expandPath, resolveDocumentInput, documentRoot, exportDocument, type DocumentInput, type StoredDocument } from './core/documents'
 import { absolutizeRootRelativeImages, embedLocalHtmlImages, embedLocalImages, embedLocalImageSource } from './core/localImages'
 import { listDecorations, placeDecorations } from './core/decorations'
 import { iconCatalogue, listIcons } from './core/icons'
@@ -166,7 +166,7 @@ const SERVER_INSTRUCTIONS = [
 ].join('\n')
 
 /** Build a dingcard MCP server with all tools, resources, and prompts registered. */
-export function createDingcardServer(): McpServer {
+export function createDingcardServer(root = documentRoot()): McpServer {
   const server = new McpServer(
     {
       name: 'dingcard-mcp',
@@ -181,13 +181,13 @@ export function createDingcardServer(): McpServer {
   const documentInput = {
     documentId: z.string().optional().describe('Document handle (recommended)'),
     document: z.unknown().optional().describe(`Freeform v${FREEFORM_DOCUMENT_VERSION} JSON`),
-    documentPath: z.string().optional().describe('Document JSON file path'),
+    documentPath: z.string().optional().describe('JSON in DINGCARD_DOCUMENT_DIR'),
   }
   const includeDocument = z.boolean().optional().describe('Return full document JSON (default false)')
 
   /** A tool's document, validated, with its pictures on disk embedded; or why not. */
   const documentFor = async (input: DocumentInput) => {
-    const resolved = await resolveDocumentInput(input, documents)
+    const resolved = await resolveDocumentInput(input, documents, root)
     if (!resolved.ok) return resolved
     const validated = validateDocument(resolved.value)
     if (!validated.ok) return validated
@@ -608,16 +608,22 @@ export function createDingcardServer(): McpServer {
 
   server.tool(
     'get_document',
-    'Retrieve the full JSON of a stored freeform document. Pass path to write it as a .json file (creating parent directories) that can be dragged into DingCard "My projects" or passed back via documentPath; omit path to return the JSON inline.',
+    'Return document JSON inline, or export a new .json file under DINGCARD_DOCUMENT_DIR.',
     {
       ...documentInput,
-      path: z.string().optional().describe('Write document JSON to this file path instead of returning it inline'),
+      path: z.string().optional().describe('New document file path'),
     },
     async ({ path: filePath, ...input }) => {
       const resolved = await documentFor(input)
       if (!resolved.ok) return jsonResult(resolved)
       const named = resolved.documentId ? { documentId: resolved.documentId } : {}
-      if (filePath) return jsonResult({ ok: true, ...named, ...(await writeDocumentFile(resolved.document, filePath)) })
+      if (filePath !== undefined) {
+        try {
+          return jsonResult({ ok: true, ...named, ...(await exportDocument(resolved.document, filePath, root)) })
+        } catch (error) {
+          return jsonResult({ ok: false, error: error instanceof Error ? error.message : String(error) })
+        }
+      }
       return jsonResult({ ok: true, ...named, document: resolved.document })
     },
   )
@@ -683,7 +689,7 @@ export function createDingcardServer(): McpServer {
           return errorResult(error)
         }
       }
-      const resolved = await resolveDocumentInput(input, documents)
+      const resolved = await resolveDocumentInput(input, documents, root)
       if (!resolved.ok) return jsonResult(resolved)
       // The pages only need to exist until they are uploaded.
       let tempDir: string | null = null

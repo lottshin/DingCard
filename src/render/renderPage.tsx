@@ -121,6 +121,7 @@ interface CutoutPageResult {
 
 interface RenderPayload {
   document?: unknown
+  maxPages?: number
   markdown?: unknown
   html?: HtmlImportPayload
   cutout?: CutoutPayload
@@ -383,7 +384,7 @@ function RenderApp({ document: doc, inspect, output }: { document: FreeformDocum
   )
 }
 
-function MarkdownRenderApp({ markdown }: { markdown: MarkdownCardDocument }) {
+function MarkdownRenderApp({ markdown, maxPages }: { markdown: MarkdownCardDocument; maxPages?: number }) {
   const [pages, setPages] = useState<Page[] | null>(null)
   const [index, setIndex] = useState(0)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -418,7 +419,7 @@ function MarkdownRenderApp({ markdown }: { markdown: MarkdownCardDocument }) {
     // an error naming it instead of pages that quietly lose it.
     let cancelled = false
     const blocks = parseBlocks(markdown.source)
-    void paginateWhenImagesSettled(blocks, config, markdown.profile.headerFirstPageOnly).then((next) => {
+    void paginateWhenImagesSettled(blocks, config, markdown.profile.headerFirstPageOnly, maxPages).then((next) => {
       if (cancelled) return
       const clipped = next.findIndex((candidate) => candidate.overflow)
       if (clipped >= 0) {
@@ -426,11 +427,11 @@ function MarkdownRenderApp({ markdown }: { markdown: MarkdownCardDocument }) {
         return
       }
       setPages(next)
-    })
+    }).catch((error: Error) => { if (!cancelled) writeResult({ ok: false, error: error.message }) })
     return () => {
       cancelled = true
     }
-  }, [markdown, config])
+  }, [markdown, config, maxPages])
 
   const page = pages ? pages[Math.min(index, pages.length - 1)] : null
 
@@ -538,7 +539,7 @@ if (!payload || typeof payload !== 'object') {
     writeResult({ ok: false, error: '文档未通过 Markdown 文档校验（缺少 source/platformId/themeId/fontFamily/profile/radius）' })
   } else {
     createRoot(document.getElementById('root')!).render(
-      <MarkdownRenderApp markdown={markdown} />,
+      <MarkdownRenderApp markdown={markdown} maxPages={payload.maxPages} />,
     )
   }
 } else {

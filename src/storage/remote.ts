@@ -114,7 +114,7 @@ export function createRemoteStore(apiBase: string): Storage {
 
     let response: Response
     try {
-      response = await fetch(`${base}${path}`, { ...requestInit, headers })
+      response = await fetch(`${base}${path}`, { credentials: 'include', ...requestInit, headers })
     } catch {
       throw new ApiError('网络请求失败，请检查网络后重试', null)
     }
@@ -190,7 +190,9 @@ export function createRemoteStore(apiBase: string): Storage {
     },
     async logout() {
       authGeneration += 1
+      const logout = currentToken() ? api('/api/auth/logout', { method: 'POST' }) : undefined
       setToken(null)
+      await logout?.catch(() => undefined)
     },
     async current() {
       let requestToken = currentToken()

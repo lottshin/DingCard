@@ -1,3 +1,4 @@
+import sanitizeHtml from 'sanitize-html'
 import { marked } from 'marked'
 import { store } from './storage'
 
@@ -429,7 +430,28 @@ export function parseBlocks(source: string): Block[] {
   }
   flush()
 
+  for (const block of blocks) {
+    if (block.html) block.html = sanitizeHtml(block.html, markdownHtmlPolicy)
+  }
   return blocks
+}
+
+const markdownHtmlPolicy: sanitizeHtml.IOptions = {
+  allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'input', 's', 'del', 'mark'],
+  allowedAttributes: {
+    a: ['href', 'title'], img: ['src', 'alt', 'title'],
+    span: ['class', 'data-alt', 'data-href', 'aria-hidden', 'style'],
+    li: ['class', 'data-done'], ul: ['class'], ol: ['start', 'class'],
+    code: ['class'], th: ['align'], td: ['align'], input: ['type', 'checked', 'disabled'],
+  },
+  allowedClasses: { span: ['img-wrap', 'img-handle'], code: ['language-*'], li: ['task'], ol: ['task-list'], ul: ['task-list'] },
+  allowedStyles: { span: { width: [/^\d+px$/] } },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  allowedSchemesByTag: { img: ['http', 'https', 'data', 'blob'] },
+  transformTags: {
+    input: (_tag, attrs) => ({ tagName: 'input', attribs: { type: 'checkbox', disabled: '', ...(attrs.checked !== undefined ? { checked: '' } : {}) } }),
+  },
+  allowProtocolRelative: false,
 }
 
 /**

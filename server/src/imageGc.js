@@ -64,7 +64,7 @@ function managedRoot(uploadsPublicPath) {
   }
 }
 
-function diskPathFor(rowPath, uploadsDir, uploadsPublicPath) {
+export function diskPathFor(rowPath, uploadsDir, uploadsPublicPath) {
   const pathname = normalizeManagedImagePath(rowPath, uploadsPublicPath)
   const root = managedRoot(uploadsPublicPath)
   if (!pathname || !root) return null

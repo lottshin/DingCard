@@ -34,3 +34,4 @@ Thumbs.db
 .env.*.local
 eval-out
 scripts/.e2e-audit.log
+.dingcard-documents/

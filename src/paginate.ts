@@ -116,7 +116,7 @@ const delay = (ms: number) => new Promise<undefined>((resolve) => setTimeout(() 
  * that can be neither cut nor shrunk keeps a page of its own, and that page
  * carries `overflow` so the caller can say so.
  */
-export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnly = false): Page[] {
+export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnly = false, maxPages = Infinity): Page[] {
   const probe = document.createElement('div')
   probe.className = 'card-content'
   probe.dataset.cardTheme = config.themeId
@@ -175,6 +175,7 @@ export function paginate(blocks: Block[], config: CardConfig, headerFirstPageOnl
     // Close a page, measuring it once more as the page it is: one that still
     // runs over says so instead of clipping quietly.
     const closePage = (pageBlocks: Block[], overflow?: PageOverflow) => {
+      if (pages.length >= maxPages) throw new Error(`一次最多渲染 ${maxPages} 页`)
       const closing = measure(pageBlocks)
       const over = overflow ?? (closing.height > pageLimit() ? overflowOf(pageBlocks[pageBlocks.length - 1]) : undefined)
       pages.push(over ? { blocks: pageBlocks, role: closing.role, overflow: over } : { blocks: pageBlocks, role: closing.role })
@@ -351,6 +352,7 @@ export async function paginateWhenImagesSettled(
   blocks: Block[],
   config: CardConfig,
   headerFirstPageOnly = false,
+  maxPages = Infinity,
 ): Promise<Page[]> {
   const sources = collectImageSources(blocks)
   // Two waits at most: a picture that is still on its way after the first
@@ -362,5 +364,5 @@ export async function paginateWhenImagesSettled(
     ])
     if (arrived !== undefined) break
   }
-  return paginate(blocks, config, headerFirstPageOnly)
+  return paginate(blocks, config, headerFirstPageOnly, maxPages)
 }

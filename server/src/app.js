@@ -4,7 +4,8 @@
 import cors from '@fastify/cors'
 import multipart from '@fastify/multipart'
 import rateLimit from '@fastify/rate-limit'
-import fastifyStatic from '@fastify/static'
+import { sendManagedImage } from './managedImage.js'
+import { requireScope } from './tokenGuards.js'
 import Fastify from 'fastify'
 import fs from 'node:fs/promises'
 
@@ -83,13 +84,25 @@ export async function buildApp({
     await app.register(rateLimit, { max: appConfig.rateLimitMax, timeWindow: '1 minute' })
     await app.register(authPlugin, { config: appConfig, stmts: appStmts })
 
-    // Upload URLs use randomized immutable filenames.
-    await app.register(fastifyStatic, {
-      root: appConfig.uploadsDir,
-      prefix: `${appConfig.uploadsPublicPath}/`,
-      decorateReply: false,
-      maxAge: '30d',
-      immutable: true,
+    app.get(`${appConfig.uploadsPublicPath}/:filename`, async (request, reply) => {
+      let owner
+      if (request.headers.authorization) {
+        await app.authenticate(request, reply)
+        if (reply.sent) return reply
+        await requireScope('images')(request, reply)
+        if (reply.sent) return reply
+        owner = request.user.sub
+      } else {
+        const token = /(?:^|;\s*)dingcard_images=([^;]+)/.exec(request.headers.cookie || '')?.[1]
+        try {
+          const claims = app.jwt.verify(token)
+          if (claims.aud === 'dingcard-images') owner = claims.sub
+        } catch { /* Missing or expired image cookie. */ }
+      }
+      if (!owner) return reply.code(401).header('Cache-Control', 'private, no-store').send()
+      const imagePath = `${appConfig.uploadsPublicPath}/${request.params.filename}`
+      if (!appStmts.imageByUserPath.get(owner, imagePath)) return reply.code(404).send()
+      return sendManagedImage(reply, imagePath, appConfig)
     })
 
     app.get('/api/health', async () => ({ ok: true }))
@@ -160,7 +173,7 @@ export async function buildApp({
     // SPA content), registered before the static site's not-found fallback
     // serves index.html. The dashboard only exists when DINGCARD_ADMIN_TOKEN
     // is set.
-    registerSharePage(app, { stmts: appStmts })
+    registerSharePage(app, { stmts: appStmts, config: appConfig })
     registerAdmin(app, { adminToken: appConfig.adminToken, stmts: appStmts })
 
     await registerStaticSite(app, {

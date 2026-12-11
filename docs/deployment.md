@@ -304,3 +304,5 @@ docker compose down -v
 本节只供仓库维护者使用，普通部署用户不需要执行。
 
 首次推送版本标签后，GitHub Packages 中的新包可能默认是 private。维护者需要把 `ghcr.io/lottshin/dingcard` 设为 public，然后重新运行发布工作流。只有匿名 manifest 检查以及 amd64、arm64 两个镜像 smoke job 都通过，才创建 GitHub Release。
+
+在线渲染使用内置资源、系统字体、文档内嵌图片和本账号上传的图片。请在提交文档前嵌入外部图片。上传原图需要所有者身份；浏览器通过登录时签发的图片 Cookie 读取，API 客户端可使用 Bearer 凭证。分享页和图片都由 Fastify 验证有效期。反向代理必须将 `/uploads/` 和 `/share/` 转发给应用，禁用这两个路径的公共缓存。升级时清除旧 CDN 图片缓存。

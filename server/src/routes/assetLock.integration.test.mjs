@@ -313,7 +313,7 @@ test('server app rejects image runtime startup when the web root is empty', asyn
   )
 })
 
-test('server app serves the SPA without shadowing APIs and caches uploads for 30 days', async (t) => {
+test('server app serves the SPA without shadowing APIs and protects original uploads', async (t) => {
   const { dataDir, dbPath, trackApp, webRoot, uploadsDir } = await createStaticRoots(t)
   await Promise.all([
     writeFile(path.join(webRoot, 'index.html'), '<!doctype html><title>DingCard app</title>'),
@@ -336,9 +336,8 @@ test('server app serves the SPA without shadowing APIs and caches uploads for 30
   assert.match(pageResponse.body, /<title>DingCard app<\/title>/)
 
   const uploadResponse = await app.inject({ method: 'GET', url: '/uploads/image.png' })
-  assert.equal(uploadResponse.statusCode, 200)
-  assert.equal(uploadResponse.body, 'uploaded-image')
-  assert.equal(uploadResponse.headers['cache-control'], 'public, max-age=2592000, immutable')
+  assert.equal(uploadResponse.statusCode, 401)
+  assert.equal(uploadResponse.headers['cache-control'], 'private, no-store')
 
   for (const url of ['/api/missing', '/uploads/missing.png']) {
     const missingResponse = await app.inject({
@@ -346,7 +345,7 @@ test('server app serves the SPA without shadowing APIs and caches uploads for 30
       url,
       headers: { accept: 'text/html' },
     })
-    assert.equal(missingResponse.statusCode, 404, url)
+    assert.equal(missingResponse.statusCode, url.startsWith('/uploads/') ? 401 : 404, url)
     assert.doesNotMatch(missingResponse.body, /<title>DingCard app<\/title>/, url)
   }
 })

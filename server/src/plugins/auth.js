@@ -50,6 +50,7 @@ async function authPlugin(fastify, options = {}) {
     }
     try {
       await request.jwtVerify()
+      if (request.user.aud === 'dingcard-images') return reply.code(401).send({ error: '需要登录凭证' })
     } catch {
       reply.code(401).send({ error: '未登录或登录已过期' })
     }
