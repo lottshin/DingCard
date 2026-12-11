@@ -584,16 +584,9 @@ test('a picture taller than a page is scaled down to fit instead of clipped', as
 
 test('content that can be neither split nor scaled marks its page and says so once', async ({ page }) => {
   await chooseTheme(page, '简约白')
-  // A raw SVG 900px tall inside one HTML block: no text to cut, no table rows,
-  // no picture wrapper to shrink. It keeps a page of its own, which the pager
-  // marks and a notice names; the rest of the article still lays out.
-  const svg = [
-    '<svg width="300" height="900" xmlns="http://www.w3.org/2000/svg">',
-    '<rect width="300" height="900" fill="#4080c0" />',
-    '</svg>',
-    '',
-  ]
-  await setDoc(page, [...svg, '后面的正文。'].join('\n'))
+  // These line breaks form one oversized HTML block with no text or rows to split.
+  const tallBlock = `<div>${'<br>'.repeat(80)}</div>`
+  await setDoc(page, `${tallBlock}\n\n后面的正文。`)
 
   const notice = page.locator('.operation-notice--error')
   await expect(notice).toBeVisible()
@@ -605,7 +598,7 @@ test('content that can be neither split nor scaled marks its page and says so on
   // Dismissed, it stays dismissed while typing elsewhere.
   await notice.getByRole('button', { name: '关闭提示' }).click()
   await expect(notice).toHaveCount(0)
-  await setDoc(page, [...svg, '后面的正文，又写了几个字。'].join('\n'))
+  await setDoc(page, `${tallBlock}\n\n后面的正文，又写了几个字。`)
   await page.locator('.page-dot').nth(1).click()
   await expect(page.locator('.stage .card-content')).toContainText('又写了几个字')
   await expect(notice).toHaveCount(0)
