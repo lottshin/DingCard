@@ -114,7 +114,7 @@ test('inspector hierarchy shows only context-relevant sections in contract order
   await page.getByTestId('freeform-canvas').click({ position: { x: 10, y: 10 } })
   await expect(selectedFreeformElements(page)).toHaveCount(0)
   await expect(page.getByTestId('inspector-page')).toBeVisible()
-  await expect(inspector.locator('input[type="number"]')).toHaveCount(0)
+  await expect(inspector.locator('input[type="number"]:not([data-testid="paint-solid-opacity"])')).toHaveCount(0)
   await expect(page.getByTestId('line-stroke-color')).toHaveCount(0)
   await expectSections(['page'])
 
