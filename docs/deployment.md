@@ -32,7 +32,7 @@ unset JWT_SECRET
 chmod 600 .env
 ```
 
-模板中的 `DINGCARD_VERSION=0.64.0` 对应旧镜像，缺少新版入口。试用隔离功能时，在含有本改动的源码目录执行以下命令。两个服务共用刚构建的镜像。
+模板中的 `DINGCARD_VERSION=0.65.0` 对应旧镜像，缺少新版入口。试用隔离功能时，在含有本改动的源码目录执行以下命令。两个服务共用刚构建的镜像。
 
 ```bash
 sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env

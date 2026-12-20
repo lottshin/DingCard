@@ -1,6 +1,6 @@
 services:
   app:
-    image: &dingcard_image ghcr.io/lottshin/dingcard:${DINGCARD_VERSION:-0.64.0}
+    image: &dingcard_image ghcr.io/lottshin/dingcard:${DINGCARD_VERSION:-0.65.0}
     command: ["node", "src/isolatedApi.js"]
     build:
       context: .

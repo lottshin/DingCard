@@ -23,7 +23,7 @@ unset JWT_SECRET
 chmod 600 .env
 ```
 
-The published pin in `.env.example` (`DINGCARD_VERSION=0.64.0`) predates renderer isolation. In a checkout containing this change, build the shared image under a local tag.
+The published pin in `.env.example` (`DINGCARD_VERSION=0.65.0`) predates renderer isolation. In a checkout containing this change, build the shared image under a local tag.
 
 ```bash
 sed -i 's/^DINGCARD_VERSION=.*/DINGCARD_VERSION=isolated-local/' .env

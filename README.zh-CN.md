@@ -11,10 +11,10 @@
     <a href="CHANGELOG.md">更新日志</a>
   </p>
   <p>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.65.0-e2570f" alt="叮卡版本 0.65.0"></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.66.0-e2570f" alt="叮卡版本 0.66.0"></a>
     <a href="https://github.com/lottshin/DingCard/actions/workflows/ci.yml"><img src="https://github.com/lottshin/DingCard/actions/workflows/ci.yml/badge.svg" alt="GitHub CI"></a>
     <a href="https://dingcard.vercel.app"><img src="https://img.shields.io/badge/demo-online-2f855a" alt="在线 Demo"></a>
-    <a href="https://github.com/lottshin/DingCard/pkgs/container/dingcard"><img src="https://img.shields.io/badge/GHCR-0.64.0-2496ED?logo=docker&amp;logoColor=white" alt="GHCR 镜像 0.64.0"></a>
+    <a href="https://github.com/lottshin/DingCard/pkgs/container/dingcard"><img src="https://img.shields.io/badge/GHCR-0.65.0-2496ED?logo=docker&amp;logoColor=white" alt="GHCR 镜像 0.65.0"></a>
     <a href="https://glama.ai/mcp/servers/lottshin/DingCard"><img src="https://glama.ai/mcp/servers/lottshin/DingCard/badges/score.svg" alt="Glama 上的叮卡 MCP 服务器评分"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-555555" alt="MIT 许可"></a>
   </p>
@@ -145,7 +145,7 @@
 
 ### Docker 部署
 
-需要账号、跨设备同步和手机扫码分享时，Compose 会分别启动 `app` 和断网的 `renderer`。`.env.example` 中的 `DINGCARD_VERSION=0.64.0` 对应旧镜像 `ghcr.io/lottshin/dingcard:0.64.0`，缺少隔离服务的入口。在 Linux 上试用本版时，请从包含该改动的源码构建。
+需要账号、跨设备同步和手机扫码分享时，Compose 会分别启动 `app` 和断网的 `renderer`。`.env.example` 中的 `DINGCARD_VERSION=0.65.0` 对应旧镜像 `ghcr.io/lottshin/dingcard:0.65.0`，缺少隔离服务的入口。在 Linux 上试用本版时，请从包含该改动的源码构建。
 
 ```bash
 git clone https://github.com/lottshin/DingCard.git

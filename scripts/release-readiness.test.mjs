@@ -63,11 +63,11 @@ test('release entry documentation matches current versions and commands', () => 
   const readmeZh = read('README.zh-CN.md')
   const changelog = read('CHANGELOG.md')
   const backendPlan = read('docs/backend-plan.md')
-  const releaseNotes = markdownSection(changelog, '[0.65.0] - 2026-12-09')
+  const releaseNotes = markdownSection(changelog, '[0.66.0] - 2026-12-20')
   const license = read('LICENSE')
-  assert.equal(frontend.version, '0.65.0')
-  assert.equal(frontendLock.version, '0.65.0')
-  assert.equal(frontendLock.packages[''].version, '0.65.0')
+  assert.equal(frontend.version, '0.66.0')
+  assert.equal(frontendLock.version, '0.66.0')
+  assert.equal(frontendLock.packages[''].version, '0.66.0')
   assert.equal(server.version, '0.3.0')
   assert.equal(serverLock.version, '0.3.0')
   assert.equal(serverLock.packages[''].version, '0.3.0')
@@ -82,11 +82,11 @@ test('release entry documentation matches current versions and commands', () => 
 
   assert.match(readmeZh, /public\/favicon\.svg/)
   assert.match(readmeZh, /href="README\.md"/)
-  assert.match(readmeZh, /version-0\.65\.0/)
+  assert.match(readmeZh, /version-0\.66\.0/)
   assert.match(readmeZh, /专栏[\s\S]*备忘录[\s\S]*信笺[\s\S]*手账/)
   assert.match(readmeZh, /自由画布[\s\S]*十套/)
   assert.match(readmeZh, /独立图片[\s\S]*裁剪[\s\S]*八个黑柄/)
-  assert.match(backendPlan, /当前源码版本：前端 `0\.65\.0`，后端 `0\.3\.0`/)
+  assert.match(backendPlan, /当前源码版本：前端 `0\.66\.0`，后端 `0\.3\.0`/)
   assert.match(readmeZh, /actions\/workflows\/ci\.yml\/badge\.svg/)
   assert.match(readmeZh, /Node\.js 22\+/)
   assert.match(readmeZh, /https:\/\/dingcard\.pages\.dev/)
@@ -112,12 +112,12 @@ test('release entry documentation matches current versions and commands', () => 
   assert.match(development, /VITE_API_BASE/)
   assert.match(development, /LocalStore[\s\S]*RemoteStore[\s\S]*不(?:会|自动)迁移/)
 
-  assert.match(releaseNotes, /总模板数达 118 套/)
-  assert.match(releaseNotes, /BiRefNet-lite/)
-  assert.match(releaseNotes, /shadow_presets/)
-  assert.match(releaseNotes, /remove_background/)
-  assert.match(releaseNotes, /镜像随 `v0\.65\.0` 标签发布/)
-  assert.match(releaseNotes, /GHCR[^\n]*`0\.64\.0`/)
+  assert.match(releaseNotes, /backdropBlur/)
+  assert.match(releaseNotes, /analyze_image/)
+  assert.match(releaseNotes, /renderer/)
+  assert.match(releaseNotes, /DINGCARD_DOCUMENT_DIR/)
+  assert.match(releaseNotes, /镜像随 `v0\.66\.0` 标签发布/)
+  assert.match(releaseNotes, /GHCR[^\n]*`0\.65\.0`/)
   assert.match(releaseNotes, /LocalStore[^\n]*RemoteStore[^\n]*不自动迁移/)
   assert.match(changelog, /混合尺寸[^\n]*确认/)
   assert.match(license, /MIT License/)
@@ -134,7 +134,7 @@ test('MCP automation package stays documented, versioned, and tested', () => {
 
   const mcp = JSON.parse(read('mcp/package.json'))
   assert.equal(mcp.name, 'dingcard-mcp')
-  assert.equal(mcp.version, '0.65.0')
+  assert.equal(mcp.version, '0.66.0')
   assert.equal(mcp.private, undefined, 'mcp package is published to npm (npx -y dingcard-mcp)')
   assert.equal(mcp.bin['dingcard-mcp'], 'dist/index.mjs', 'npx runs the bundled server')
   assert.equal(mcp.bin.dingcard, 'dist/cli.mjs', 'package exposes the dingcard CLI')
@@ -461,7 +461,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
   const readmeDeploy = markdownSection(readme, 'Use and deploy')
   assert.doesNotMatch(readmeDeploy, /docker compose (?:config|ps)|docker compose up[^\n]*--build/)
   const deploymentEn = read('docs/deployment.en.md')
-  for (const entry of ['JWT_SECRET', 'DINGCARD_VERSION=0.64.0', 'WEB_PORT=127.0.0.1:8080', 'docker compose pull', 'docker compose up -d --no-build', 'docker compose down --remove-orphans']) {
+  for (const entry of ['JWT_SECRET', 'DINGCARD_VERSION=0.65.0', 'WEB_PORT=127.0.0.1:8080', 'docker compose pull', 'docker compose up -d --no-build', 'docker compose down --remove-orphans']) {
     assert.match(deploymentEn, new RegExp(escapeRegExp(entry)), `docs/deployment.en.md must keep ${entry}`)
   }
 
@@ -472,7 +472,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
     'git clone https://github.com/lottshin/DingCard.git',
     'cp .env.example .env',
     'openssl rand -hex 32',
-    'DINGCARD_VERSION=0.64.0',
+    'DINGCARD_VERSION=0.65.0',
     'DINGCARD_VERSION=isolated-local',
     'docker compose build app',
     'docker compose up -d --no-build --pull never',
@@ -487,7 +487,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
   const deployment = read('docs/deployment.md')
   for (const entry of [
     'JWT_SECRET',
-    'DINGCARD_VERSION=0.64.0',
+    'DINGCARD_VERSION=0.65.0',
     'WEB_PORT=127.0.0.1:8080',
     'docker compose config --quiet',
     'docker compose pull',
@@ -572,7 +572,7 @@ test('deployment documentation keeps the shortest safe Docker path', () => {
   assert.match(httpsSection, /两条检查都输出匹配结果后再执行/)
 
   const envExample = read('.env.example')
-  assert.match(envExample, /^DINGCARD_VERSION=0\.64\.0$/m)
+  assert.match(envExample, /^DINGCARD_VERSION=0\.65\.0$/m)
   assert.match(envExample, /127\.0\.0\.1:8080/)
   assert.match(envExample, /app:3000/)
   assert.match(envExample, /Fastify[^\n]*统一限制[^\n]*\r?\nMAX_UPLOAD_BYTES=/)
@@ -692,7 +692,7 @@ test('compose pins the API and the isolated one-job render service to the same i
   const compose = read('docker-compose.yml')
 
   assert.deepEqual(composeServiceNames(compose), ['app', 'renderer'])
-  assert.match(compose, /image: &dingcard_image ghcr\.io\/lottshin\/dingcard:\$\{DINGCARD_VERSION:-0\.64\.0\}/)
+  assert.match(compose, /image: &dingcard_image ghcr\.io\/lottshin\/dingcard:\$\{DINGCARD_VERSION:-0\.65\.0\}/)
   const [api, rest] = compose.split(/^  renderer:\s*$/m)
   const renderer = rest.split(/^volumes:$/m)[0]
   assert.match(api, /command: \["node", "src\/isolatedApi\.js"\]/)

@@ -2,6 +2,29 @@
 
 本文件记录用户可感知的主要变化，不代替提交历史。
 
+## [0.66.0] - 2026-12-20
+
+### Added
+
+- 视觉表现力升级：颜色填充新增纯色不透明度（`solid.opacity`）与渐变单色标不透明度（`GradientStop.opacity`，可做径向光晕与半透明渐变遮罩）；形状节点新增真实毛玻璃背景模糊（`backdropBlur`，`0–80px`，编辑器与无头导出同源渲染）；页面与图案新增胶片颗粒（`grain`）、纸张纹理（`paper`）与半调网点（`halftone`）质感叠加层（`slide.texture`）；`create_document_from_html` 原生保留 `backdrop-filter: blur(...)`、半透明纯色与带透明度的渐变色标。
+- 自由画布新增路径弧形文字（`curve: -100..100`）：支持上弧/下弧圆形弯排渲染、画布双击就地编辑、属性面板弧度滑块与 MCP 读写。
+- 编辑器与 MCP 新增 6 款可编辑矢量设备样机（`phone-dark`、`phone-light`、`browser-light`、`browser-dark`、`laptop-dark`、`tablet-dark`），以原生编组节点插入画布，内置可一键替换/拖拽填充截图的「屏幕画面」图层，并同步暴露给 `list_assets("mockups")`。
+- MCP 排版原语与视觉智能升级（工具总数达 24 个）：新增 `analyze_image` 工具，可在本地无头画布上提取图片主色与 WCAG 对比色板、主体边界框与焦点（`focalPoint`），以及按视觉干净度排序的文字安全区（`safeZones` 与推荐文字色/是否需要渐变遮罩）；`apply_actions` 新增语义级 `node/align`、`node/distribute` 与 `node/apply-mask` 动作（支持 `list_assets("image_masks")`）；`remove_background` 同步支持 5 向 `edgeFade` 边缘渐隐与纯边缘渐隐模式（`mode: "none"`）。
+
+### Changed
+
+- 前端与 MCP 版本升至 `0.66.0`；服务端仍为 `0.3.0`，文档版本仍为 44。`0.66.0` 镜像随 `v0.66.0` 标签发布；README、Compose 和部署文档固定已发布的 GHCR `0.65.0` 镜像。LocalStore 与 RemoteStore 仍是独立数据源，切换模式时不自动迁移账号、草稿或图片。
+
+### Fixed
+
+- 胶片颗粒纹理（`grain`）改用无接缝 SVG `feTurbulence` 单色噪点瓦片，消除高分辨率海报放大时的周期性斑点重复。
+- 修复 Markdown HTML 净化后图片样式高度上限未生效的问题，保持卡片分页高度约束一致。
+
+### Security
+
+- 自部署在线渲染（`POST /api/decks/render` 等）隔离至独立的断网一次性 `renderer` 容器（`network_mode: none`、只读根文件系统、`cap_drop: [ALL]`、非特权临时作业进程、单次渲染结束后自动退出回收），通过 Unix 域套接字（`/run/dingcard-render`）仅传递经过校验的私有图片资产，隔离浏览器渲染面与数据库/密钥。
+- 全面收紧文档、图片与渲染访问边界：Markdown 渲染引入 `sanitize-html` 净化；`/uploads` 原图改为校验登录态或 `HttpOnly` 媒体 Cookie 仅限所有者访问，托管图片读取强制 `O_NOFOLLOW | O_NONBLOCK` 与常规文件校验防止符号链接越界；分享页改经独立受控接口提供图片并附带 `Cache-Control: private, no-store` 与沙箱 CSP；离线渲染开启严格网络拦截与 CSP；在线图库代理增加流式响应字节上限；MCP 文档路径读写（`documentPath` / `get_document`）收口至 `DINGCARD_DOCUMENT_DIR` 环境变量允许的目录范围。
+
 ## [0.65.0] - 2026-12-09
 
 ### Added
